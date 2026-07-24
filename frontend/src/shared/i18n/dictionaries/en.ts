@@ -1,0 +1,35 @@
+export const en = {
+    common: {
+        nothingFound: 'Nothing found',
+        openList: 'Open list',
+        closeList: 'Close list',
+    },
+    auth: {
+        login: 'Login',
+        nextStep: 'Next',
+        searchCountry: 'Search country',
+        phone: 'Your phone number',
+        phonePlaceholder: 'Enter your phone number',
+        phoneStepHint: 'Please confirm your country code and enter your phone number',
+        codeStepHint: 'Enter the code from the message sent to your phone',
+        verificationCode: 'Verification code',
+        editPhone: 'Edit phone number',
+        sendCodeError: 'Could not send the code. Please try again',
+        invalidCode: 'Invalid or expired code',
+        invalidPhone: 'Check your phone number',
+        networkError: 'No connection to the server',
+        verifyError: 'Could not verify the code. Please try again',
+        logout: 'Log out',
+    },
+    onboarding: {
+        hint: 'Tell us a bit about yourself',
+        firstName: 'First name',
+        lastName: 'Last name',
+        chooseAvatar: 'Choose avatar',
+        continue: 'Continue',
+        saveError: 'Could not save your profile. Please try again',
+    },
+    settings: {
+        language: 'Language',
+    },
+} as const;

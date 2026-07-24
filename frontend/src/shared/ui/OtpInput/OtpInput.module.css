@@ -1,0 +1,92 @@
+.root {
+    width: 100%;
+}
+
+.cells {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.cell {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-width: 0;
+    min-height: var(--field-min-height);
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-border-radius);
+    background-color: var(--background);
+    transition: border-color 0.25s ease;
+    box-sizing: border-box;
+    cursor: text;
+}
+
+.cell:focus-within {
+    border-color: var(--field-border-focus);
+}
+
+.digit {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: var(--field-font-weight);
+    line-height: 1;
+    color: var(--field-text);
+    pointer-events: none;
+    animation: digitRise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.input {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: var(--field-min-height);
+    border: none;
+    padding: 0;
+    font-size: 22px;
+    font-weight: var(--field-font-weight);
+    line-height: 1;
+    text-align: center;
+    color: transparent;
+    caret-color: var(--field-text);
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.input:focus {
+    outline: none;
+}
+
+.input:disabled {
+    cursor: not-allowed;
+}
+
+.cell:has(.input:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@keyframes digitRise {
+    from {
+        transform: translateY(55%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .digit {
+        animation: none;
+    }
+}

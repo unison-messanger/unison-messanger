@@ -1,0 +1,24 @@
+{
+  "name": "@unison-messanger/core",
+  "version": "1.1.2",
+  "description": "Core utilities and shared setup",
+  "keywords": [],
+  "author": {
+    "name": "Arseny",
+    "email": "khalinarseny@yandex.ru"
+  },
+  "license": "ISC",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "prettier": "^3.0.0"
+  },
+  "dependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^5.2.2"
+  },
+  "exports": {
+    "./prettier": "./src/prettier.config.mjs"
+  }
+}

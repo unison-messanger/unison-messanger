@@ -1,0 +1,1 @@
+export { fetchCountryByIp } from './fetchCountryByIp';

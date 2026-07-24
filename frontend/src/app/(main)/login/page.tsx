@@ -1,0 +1,53 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { getAuthenticatedLandingPath } from '@/entities/user';
+import { LoginForm } from '@/features/auth/ui/LoginForm';
+import { ensureAccessToken } from '@/shared/auth';
+import { UnisonLogo } from '@/shared/ui';
+import styles from './page.module.css';
+
+export default function LoginPage() {
+    const router = useRouter();
+    const [isReady, setIsReady] = useState(false);
+
+    useEffect(() => {
+        let isCancelled = false;
+
+        const ensureGuest = async () => {
+            const accessToken = await ensureAccessToken();
+
+            if (isCancelled) {
+                return;
+            }
+
+            if (accessToken) {
+                router.replace(getAuthenticatedLandingPath(accessToken));
+                return;
+            }
+
+            setIsReady(true);
+        };
+
+        ensureGuest();
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [router]);
+
+    if (!isReady) {
+        return null;
+    }
+
+    return (
+        <div className={styles.page}>
+            <div className={styles.brand}>
+                <UnisonLogo size={72} />
+                <h1 className={styles.title}>Unison</h1>
+            </div>
+            <LoginForm />
+        </div>
+    );
+}

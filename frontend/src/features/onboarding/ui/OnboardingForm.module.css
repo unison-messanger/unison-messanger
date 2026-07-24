@@ -1,0 +1,29 @@
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.subtitle {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--field-label);
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+}
+
+.error {
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #dc2626;
+}

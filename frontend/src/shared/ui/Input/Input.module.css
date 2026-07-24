@@ -1,0 +1,23 @@
+.field {
+    position: relative;
+    width: 100%;
+}
+
+.input {
+    width: 100%;
+    min-height: var(--field-min-height);
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-border-radius);
+    padding: 0 var(--field-padding-x) 0;
+    font-size: var(--field-font-size);
+    font-weight: var(--field-font-weight);
+    color: var(--field-text);
+    background-color: var(--background);
+    transition: border-color 0.25s ease;
+    box-sizing: border-box;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--field-border-focus);
+}

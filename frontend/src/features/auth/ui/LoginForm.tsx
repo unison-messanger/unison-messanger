@@ -1,0 +1,160 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { getCountryDialCode } from '@/entities/country';
+import { getAuthenticatedLandingPath } from '@/entities/user';
+import { sendOtp, verifyOtp } from '@/features/auth/api';
+import { clearAuthSession } from '@/features/auth/model/authSession';
+import { getAuthErrorMessageKey } from '@/features/auth/model/getAuthErrorMessageKey';
+import { useAuthFlow } from '@/features/auth/model/useAuthFlow';
+import { setAccessToken } from '@/shared/auth';
+import { useTranslation } from '@/shared/i18n';
+import { toE164Phone } from '@/shared/lib/phone';
+import { CodeStep } from './CodeStep';
+import { PhoneStep } from './PhoneStep';
+import styles from './LoginForm.module.css';
+
+export const LoginForm = () => {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const {
+        isReady,
+        step,
+        countryCode,
+        phone,
+        code,
+        setCode,
+        setCountryCode,
+        setPhone,
+        goToCodeStep,
+        goToPhoneStep,
+    } = useAuthFlow();
+    const [shouldAnimate, setShouldAnimate] = useState(false);
+    const [isSendingOtp, setIsSendingOtp] = useState(false);
+    const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+    const [phoneError, setPhoneError] = useState<string | null>(null);
+    const [codeError, setCodeError] = useState<string | null>(null);
+    const isVerifyingRef = useRef(false);
+
+    useEffect(() => {
+        const frameId = requestAnimationFrame(() => {
+            setShouldAnimate(true);
+        });
+
+        return () => cancelAnimationFrame(frameId);
+    }, []);
+
+    if (!isReady) {
+        return null;
+    }
+
+    const getE164Phone = () => {
+        const dialCode = getCountryDialCode(countryCode);
+        return toE164Phone(dialCode, phone);
+    };
+
+    const handlePhoneSubmit = async () => {
+        if (isSendingOtp) {
+            return;
+        }
+
+        setIsSendingOtp(true);
+        setPhoneError(null);
+
+        try {
+            await sendOtp({
+                region: countryCode,
+                phone: getE164Phone(),
+            });
+            goToCodeStep();
+        } catch (error) {
+            setPhoneError(t(getAuthErrorMessageKey(error, 'auth.sendCodeError')));
+        } finally {
+            setIsSendingOtp(false);
+        }
+    };
+
+    const handleCodeSubmit = async (nextCode: string) => {
+        if (isVerifyingRef.current) {
+            return;
+        }
+
+        isVerifyingRef.current = true;
+        setIsVerifyingOtp(true);
+        setCodeError(null);
+
+        try {
+            const { accessToken } = await verifyOtp({
+                phone: getE164Phone(),
+                code: nextCode,
+            });
+
+            setAccessToken(accessToken);
+            clearAuthSession();
+            router.replace(getAuthenticatedLandingPath(accessToken));
+        } catch (error) {
+            setCodeError(t(getAuthErrorMessageKey(error, 'auth.verifyError')));
+            setCode('');
+        } finally {
+            isVerifyingRef.current = false;
+            setIsVerifyingOtp(false);
+        }
+    };
+
+    const handleBackToPhone = () => {
+        setCodeError(null);
+        goToPhoneStep();
+    };
+
+    const trackClassName = [
+        styles.track,
+        step === 2 ? styles.trackStep2 : '',
+        shouldAnimate ? styles.trackAnimated : '',
+    ]
+        .filter(Boolean)
+        .join(' ');
+
+    return (
+        <div className={styles.form}>
+            <div className={styles.viewport}>
+                <div className={trackClassName}>
+                    <div
+                        className={styles.slide}
+                        aria-hidden={step !== 1}
+                        inert={step !== 1 ? true : undefined}
+                    >
+                        <p className={styles.subtitle}>{t('auth.phoneStepHint')}</p>
+                        <PhoneStep
+                            countryCode={countryCode}
+                            phone={phone}
+                            isSubmitting={isSendingOtp}
+                            error={phoneError}
+                            onCountryCodeChange={setCountryCode}
+                            onPhoneChange={setPhone}
+                            onSubmit={handlePhoneSubmit}
+                        />
+                    </div>
+                    <div
+                        className={styles.slide}
+                        aria-hidden={step !== 2}
+                        inert={step !== 2 ? true : undefined}
+                    >
+                        <p className={styles.subtitle}>{t('auth.codeStepHint')}</p>
+                        <CodeStep
+                            countryCode={countryCode}
+                            phone={phone}
+                            code={code}
+                            isActive={step === 2}
+                            isSubmitting={isVerifyingOtp}
+                            error={codeError}
+                            onCodeChange={setCode}
+                            onBack={handleBackToPhone}
+                            onSubmit={handleCodeSubmit}
+                        />
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};

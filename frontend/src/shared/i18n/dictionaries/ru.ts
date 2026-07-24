@@ -1,0 +1,35 @@
+export const ru = {
+    common: {
+        nothingFound: 'Ничего не найдено',
+        openList: 'Открыть список',
+        closeList: 'Закрыть список',
+    },
+    auth: {
+        login: 'Вход',
+        nextStep: 'Далее',
+        searchCountry: 'Поиск страны',
+        phone: 'Ваш номер телефона',
+        phonePlaceholder: 'Введите ваш номер телефона',
+        phoneStepHint: 'Подтвердите код страны и введите номер телефона',
+        codeStepHint: 'Введите код из сообщения, отправленного на ваш номер',
+        verificationCode: 'Код подтверждения',
+        editPhone: 'Изменить номер',
+        sendCodeError: 'Не удалось отправить код. Попробуйте ещё раз',
+        invalidCode: 'Неверный или просроченный код',
+        invalidPhone: 'Проверьте номер телефона',
+        networkError: 'Нет соединения с сервером',
+        verifyError: 'Не удалось подтвердить код. Попробуйте ещё раз',
+        logout: 'Выйти',
+    },
+    onboarding: {
+        hint: 'Расскажите немного о себе',
+        firstName: 'Имя',
+        lastName: 'Фамилия',
+        chooseAvatar: 'Выбрать аватар',
+        continue: 'Продолжить',
+        saveError: 'Не удалось сохранить профиль. Попробуйте ещё раз',
+    },
+    settings: {
+        language: 'Язык',
+    },
+} as const;

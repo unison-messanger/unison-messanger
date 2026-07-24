@@ -1,0 +1,95 @@
+:root {
+  --background: #f4f4f5;
+  --foreground: #171717;
+  --icon-color: #171717;
+  --border: #000000;
+  --field-text: #171717;
+  --field-border: #000000;
+  --field-border-focus: #171717;
+  --field-label: #949494;
+  --field-label-active: #171717;
+  --field-dropdown-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --field-border-radius: 15px;
+  --field-font-size: 16px;
+  --field-font-weight: 600;
+  --field-label-font-weight: 500;
+  --field-padding-top: 20px;
+  --field-padding-bottom: 10px;
+  --field-padding-x: 12px;
+  --field-min-height: 52px;
+  --button-primary-bg: #171717;
+  --button-primary-text: #f5f5f5;
+  --button-primary-hover: #3f3f46;
+  --button-secondary-bg: transparent;
+  --button-secondary-text: #171717;
+  --button-secondary-border: #000000;
+  --button-secondary-hover: color-mix(in srgb, #171717 6%, transparent);
+  --button-ghost-text: #171717;
+  --button-ghost-hover: color-mix(in srgb, #171717 6%, transparent);
+  --button-link-text: #171717;
+  --logo-mark: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e;
+    --foreground: #f5f5f5;
+    --icon-color: #f5f5f5;
+    --border: #949494;
+    --field-text: #f5f5f5;
+    --field-border: #949494;
+    --field-border-focus: #f5f5f5;
+    --field-label: #949494;
+    --field-label-active: #f5f5f5;
+    --field-dropdown-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --button-primary-bg: #f5f5f5;
+    --button-primary-text: #171717;
+    --button-primary-hover: #c4c4c8;
+    --button-secondary-bg: transparent;
+    --button-secondary-text: #f5f5f5;
+    --button-secondary-border: #949494;
+    --button-secondary-hover: color-mix(in srgb, #f5f5f5 8%, transparent);
+    --button-ghost-text: #f5f5f5;
+    --button-ghost-hover: color-mix(in srgb, #f5f5f5 8%, transparent);
+    --button-link-text: #f5f5f5;
+    --logo-mark: #f5f5f5;
+  }
+}
+
+html {
+  height: 100%;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}

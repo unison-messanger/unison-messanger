@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Unison">
+  <path
+    fill="#171717"
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M28 6H72C84.15 6 94 15.85 94 28V72C94 84.15 84.15 94 72 94H28C15.85 94 6 84.15 6 72V28C6 15.85 15.85 6 28 6ZM30 28H70C74.42 28 78 31.58 78 36V58C78 62.42 74.42 66 70 66H42L28 78V66H30C25.58 66 22 62.42 22 58V36C22 31.58 25.58 28 30 28Z"
+  />
+</svg>

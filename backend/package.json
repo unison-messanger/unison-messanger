@@ -1,0 +1,17 @@
+{
+  "name": "unison-messanger-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "concurrently -k -n auth,gateway,notification,chat -c cyan,green,yellow,magenta \"yarn --cwd auth-service start:dev\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn start:chat\"",
+    "start:auth": "yarn --cwd auth-service start:dev",
+    "start:gateway": "yarn --cwd gateway-service start:dev",
+    "start:notification": "yarn --cwd notification-service start:dev",
+    "start:chat": "cd chat-service && go run ./cmd/server",
+    "docker:up": "docker compose -f docker/docker-compose.yaml up -d",
+    "docker:down": "docker compose -f docker/docker-compose.yaml down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
