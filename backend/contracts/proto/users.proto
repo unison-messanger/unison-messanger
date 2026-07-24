@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package users.v1;
+
+service UsersService {
+    rpc GetMe (GetMeRequest) returns (UserProfile);
+    rpc CreateProfile (CreateProfileRequest) returns (UserProfile);
+    rpc UpdateProfile (UpdateProfileRequest) returns (UserProfile);
+    rpc DeleteProfile (DeleteProfileRequest) returns (DeleteProfileResponse);
+    rpc DeleteAvatar (DeleteAvatarRequest) returns (UserProfile);
+}
+
+message GetMeRequest {
+    string user_id = 1;
+}
+
+message CreateProfileRequest {
+    string user_id = 1;
+    string username = 2;
+    string display_name = 3;
+    optional string bio = 4;
+}
+
+message DeleteProfileRequest {
+    string user_id = 1;
+}
+
+message DeleteProfileResponse {
+    bool ok = 1;
+}
+
+message DeleteAvatarRequest {
+    string user_id = 1;
+    string avatar_id = 2;
+}
+
+message UpdateProfileRequest {
+    string user_id = 1;
+    optional string username = 2;
+    optional string display_name = 3;
+    optional string bio = 4;
+}
+
+message Avatar {
+    string id = 1;
+    string url = 2;
+    string created_at = 3;
+}
+
+message UserProfile {
+    string id = 1;
+    string username = 2;
+    string display_name = 3;
+    string avatar = 4;
+    string bio = 5;
+    string created_at = 6;
+    string updated_at = 7;
+    repeated Avatar avatars = 8;
+}
