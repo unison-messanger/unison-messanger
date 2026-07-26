@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import {
 	AuthServiceClient,
+	LogoutRequest,
 	RefreshRequest,
 	SendOtpRequest,
 	VerifyOtpRequest
@@ -30,5 +31,9 @@ export class AuthClientGrpc implements OnModuleInit {
 
 	public refresh(request: RefreshRequest) {
 		return this.authService.refresh(request);
+	}
+
+	public logout(request: LogoutRequest) {
+		return this.authService.logout(request);
 	}
 }

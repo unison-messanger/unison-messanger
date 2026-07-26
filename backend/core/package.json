@@ -13,10 +13,10 @@
     "access": "public"
   },
   "peerDependencies": {
-    "prettier": "^3.0.0"
+    "prettier": "3.0.0"
   },
   "dependencies": {
-    "@trivago/prettier-plugin-sort-imports": "^5.2.2"
+    "@trivago/prettier-plugin-sort-imports": "5.2.2"
   },
   "exports": {
     "./prettier": "./src/prettier.config.mjs"

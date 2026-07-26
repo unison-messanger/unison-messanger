@@ -19,6 +19,7 @@ import { MediaService } from '@/infrastructure/media/media.service';
 import type { Avatar, User } from '../../../prisma/generated/client';
 
 import { CreateUserDto, UpdateUserDto } from './dto';
+import { assertAvatarImage } from './avatar-file';
 import { UsersRepository, type UserWithAvatars } from './users.repository';
 
 const MAX_AVATARS = 10;
@@ -154,6 +155,8 @@ export class UsersService {
 		userId: string,
 		file: Express.Multer.File
 	): Promise<UserProfile> {
+		assertAvatarImage(file);
+
 		const existing = await this.usersRepository.findById(userId);
 
 		if (!existing) {

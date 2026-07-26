@@ -26,6 +26,7 @@ import {
 	JwtAuthGuard,
 	type JwtPayload
 } from 'src/shared/auth';
+import { assertAvatarImage, avatarFileFilter } from 'src/shared/utils';
 
 import { UpdateProfileRequest } from './dto';
 import { CreateProfileRequest } from './dto/requests/create-profile.request';
@@ -55,15 +56,23 @@ export class UsersController {
 	@ApiOperation({
 		summary: 'Create user profile',
 		description:
-			'Creates a profile after OTP verification. Returns 409 if profile already exists'
+			'Creates a profile after OTP verification. Optionally accepts a JPEG/PNG/WebP/GIF avatar. Returns 409 if profile already exists'
 	})
+	@ApiConsumes('multipart/form-data')
+	@ApiBody({ type: CreateProfileRequest })
 	@Post('me')
 	@HttpCode(HttpStatus.CREATED)
+	@UseInterceptors(
+		FileInterceptor('file', {
+			fileFilter: avatarFileFilter
+		})
+	)
 	public async createProfile(
 		@CurrentUser() user: JwtPayload,
-		@Body() dto: CreateProfileRequest
+		@Body() dto: CreateProfileRequest,
+		@UploadedFile() file?: Express.Multer.File
 	) {
-		return lastValueFrom(
+		const profile = await lastValueFrom(
 			this.client.createProfile({
 				userId: user.userId,
 				username: dto.username,
@@ -71,6 +80,14 @@ export class UsersController {
 				bio: dto.bio
 			})
 		);
+
+		if (!file) {
+			return profile;
+		}
+
+		assertAvatarImage(file);
+
+		return this.httpClient.uploadAvatar(user.userId, file);
 	}
 
 	@ApiOperation({
@@ -96,7 +113,7 @@ export class UsersController {
 	@ApiOperation({
 		summary: 'Upload avatar',
 		description:
-			'Uploads a new avatar. The latest upload becomes the primary avatar'
+			'Uploads a JPEG/PNG/WebP/GIF avatar. The latest upload becomes the primary avatar'
 	})
 	@ApiConsumes('multipart/form-data')
 	@ApiBody({
@@ -113,7 +130,11 @@ export class UsersController {
 	})
 	@Post('me/avatars')
 	@HttpCode(HttpStatus.CREATED)
-	@UseInterceptors(FileInterceptor('file'))
+	@UseInterceptors(
+		FileInterceptor('file', {
+			fileFilter: avatarFileFilter
+		})
+	)
 	public async uploadAvatar(
 		@CurrentUser() user: JwtPayload,
 		@UploadedFile() file?: Express.Multer.File
@@ -121,6 +142,8 @@ export class UsersController {
 		if (!file) {
 			throw new BadRequestException('file is required');
 		}
+
+		assertAvatarImage(file);
 
 		return this.httpClient.uploadAvatar(user.userId, file);
 	}
