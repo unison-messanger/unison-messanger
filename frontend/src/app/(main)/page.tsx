@@ -2,15 +2,16 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import {
-    getAuthenticatedLandingPath,
-    getUserIdFromAccessToken,
-    getUserProfile,
-} from '@/entities/user';
-import { ensureAccessToken, logoutSession } from '@/shared/auth';
+import { getMe } from '@/entities/user';
+import { isApiError } from '@/shared/api';
+import { clearAccessToken, ensureAccessToken, logoutSession } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { Button, UnisonLogo } from '@/shared/ui';
 import styles from './page.module.css';
+
+function getGreetingName(displayName: string): string {
+    return displayName.trim().split(/\s+/)[0] ?? '';
+}
 
 export default function HomePage() {
     const { t } = useTranslation();
@@ -34,19 +35,25 @@ export default function HomePage() {
                 return;
             }
 
-            const landingPath = getAuthenticatedLandingPath(accessToken);
+            try {
+                const profile = await getMe();
 
-            if (landingPath !== '/') {
-                router.replace(landingPath);
-                return;
-            }
+                if (!isCancelled) {
+                    setGreetingName(getGreetingName(profile.displayName));
+                    setIsReady(true);
+                }
+            } catch (error) {
+                if (isCancelled) {
+                    return;
+                }
 
-            const userId = getUserIdFromAccessToken(accessToken);
-            const profile = userId ? getUserProfile(userId) : null;
+                if (isApiError(error) && error.statusCode === 404) {
+                    router.replace('/onboarding');
+                    return;
+                }
 
-            if (!isCancelled) {
-                setGreetingName(profile?.firstName ?? '');
-                setIsReady(true);
+                clearAccessToken();
+                router.replace('/login');
             }
         };
 

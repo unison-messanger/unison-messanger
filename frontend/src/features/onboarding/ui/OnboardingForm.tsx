@@ -2,42 +2,47 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createProfile } from '@/entities/user';
 import {
-    getUserIdFromAccessToken,
-    getUserProfile,
-    saveUserProfile,
-} from '@/entities/user';
-import { getAccessToken } from '@/shared/auth';
+    createLetterAvatarDataUrl,
+    createRandomAvatarGradient,
+} from '@/features/onboarding/lib/createLetterAvatarDataUrl';
+import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
+import { getOnboardingErrorMessageKey } from '@/features/onboarding/lib/getOnboardingErrorMessageKey';
 import { useTranslation } from '@/shared/i18n';
-import { Form, Input } from '@/shared/ui';
+import { Form, Input, TextArea } from '@/shared/ui';
 import { AvatarPicker } from './AvatarPicker';
 import styles from './OnboardingForm.module.css';
+
+const MIN_USERNAME_LENGTH = 3;
+const MAX_USERNAME_LENGTH = 32;
+const MAX_NAME_LENGTH = 32;
+const MAX_BIO_LENGTH = 50;
+
+function buildDisplayName(firstName: string, lastName: string): string {
+    return [firstName, lastName].filter(Boolean).join(' ').trim();
+}
 
 export const OnboardingForm = () => {
     const { t } = useTranslation();
     const router = useRouter();
-    const accessToken = getAccessToken();
-    const userId = accessToken ? getUserIdFromAccessToken(accessToken) : null;
-    const initialProfile = userId ? getUserProfile(userId) : null;
 
-    const [firstName, setFirstName] = useState(initialProfile?.firstName ?? '');
-    const [lastName, setLastName] = useState(initialProfile?.lastName ?? '');
-    const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(
-        initialProfile?.avatarDataUrl ?? null,
-    );
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [username, setUsername] = useState('');
+    const [bio, setBio] = useState('');
+    const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
+    const [avatarGradient] = useState(createRandomAvatarGradient);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const trimmedFirstName = firstName.trim();
+    const trimmedUsername = username.trim();
     const isComplete =
-        firstName.trim().length > 0 && lastName.trim().length > 0 && Boolean(avatarDataUrl);
+        trimmedFirstName.length > 0 && trimmedUsername.length >= MIN_USERNAME_LENGTH;
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (!isComplete || isSubmitting) {
-            return;
-        }
-
-        if (!userId) {
-            setError(t('onboarding.saveError'));
             return;
         }
 
@@ -45,15 +50,24 @@ export const OnboardingForm = () => {
         setError(null);
 
         try {
-            saveUserProfile(userId, {
-                firstName: firstName.trim(),
-                lastName: lastName.trim(),
-                avatarDataUrl,
-                completedAt: new Date().toISOString(),
+            const trimmedLastName = lastName.trim();
+            const displayName = buildDisplayName(trimmedFirstName, trimmedLastName);
+            const resolvedAvatarDataUrl =
+                avatarDataUrl ??
+                createLetterAvatarDataUrl(trimmedFirstName, trimmedLastName, avatarGradient);
+            const avatarFile = dataUrlToFile(resolvedAvatarDataUrl, 'avatar');
+            const trimmedBio = bio.trim();
+
+            await createProfile({
+                username: trimmedUsername,
+                displayName,
+                bio: trimmedBio || undefined,
+                avatarFile,
             });
+
             router.replace('/');
-        } catch {
-            setError(t('onboarding.saveError'));
+        } catch (submitError) {
+            setError(t(getOnboardingErrorMessageKey(submitError)));
             setIsSubmitting(false);
         }
     };
@@ -62,35 +76,67 @@ export const OnboardingForm = () => {
         <div className={styles.root}>
             <p className={styles.subtitle}>{t('onboarding.hint')}</p>
             <Form
-                className={styles.fields}
-                onSubmit={handleSubmit}
+                className={styles.form}
+                onSubmit={() => {
+                    void handleSubmit();
+                }}
                 submitLabel={t('onboarding.continue')}
                 showSubmit={isComplete}
                 submitDisabled={isSubmitting}
             >
-                <AvatarPicker
-                    value={avatarDataUrl}
-                    disabled={isSubmitting}
-                    onChange={setAvatarDataUrl}
-                />
-                <Input
-                    label={t('onboarding.firstName')}
-                    name="firstName"
-                    id="firstName"
-                    autoComplete="given-name"
-                    autoFocus
-                    value={firstName}
-                    onChange={setFirstName}
-                />
-                <Input
-                    label={t('onboarding.lastName')}
-                    name="lastName"
-                    id="lastName"
-                    autoComplete="family-name"
-                    value={lastName}
-                    onChange={setLastName}
-                />
-                {error ? <p className={styles.error}>{error}</p> : null}
+                <div className={styles.layout}>
+                    <div className={styles.avatarColumn}>
+                        <AvatarPicker
+                            value={avatarDataUrl}
+                            firstName={firstName}
+                            lastName={lastName}
+                            gradient={avatarGradient}
+                            disabled={isSubmitting}
+                            onChange={setAvatarDataUrl}
+                        />
+                    </div>
+                    <div className={styles.fieldsColumn}>
+                        <Input
+                            label={t('onboarding.firstName')}
+                            name="firstName"
+                            id="firstName"
+                            autoComplete="given-name"
+                            autoFocus
+                            maxLength={MAX_NAME_LENGTH}
+                            value={firstName}
+                            onChange={setFirstName}
+                        />
+                        <Input
+                            label={t('onboarding.lastName')}
+                            name="lastName"
+                            id="lastName"
+                            autoComplete="family-name"
+                            maxLength={MAX_NAME_LENGTH}
+                            value={lastName}
+                            onChange={setLastName}
+                        />
+                        <Input
+                            label={t('onboarding.username')}
+                            name="username"
+                            id="username"
+                            autoComplete="username"
+                            maxLength={MAX_USERNAME_LENGTH}
+                            value={username}
+                            onChange={setUsername}
+                        />
+                        <TextArea
+                            label={t('onboarding.bio')}
+                            name="bio"
+                            id="bio"
+                            autoComplete="off"
+                            maxLength={MAX_BIO_LENGTH}
+                            showCounter
+                            value={bio}
+                            onChange={setBio}
+                        />
+                        {error ? <p className={styles.error}>{error}</p> : null}
+                    </div>
+                </div>
             </Form>
         </div>
     );

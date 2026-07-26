@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { getAuthenticatedLandingPath } from '@/entities/user';
+import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { LoginForm } from '@/features/auth/ui/LoginForm';
-import { ensureAccessToken } from '@/shared/auth';
+import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
 import { UnisonLogo } from '@/shared/ui';
 import styles from './page.module.css';
 
@@ -22,12 +22,30 @@ export default function LoginPage() {
                 return;
             }
 
-            if (accessToken) {
-                router.replace(getAuthenticatedLandingPath(accessToken));
+            if (!accessToken) {
+                setIsReady(true);
                 return;
             }
 
-            setIsReady(true);
+            try {
+                const landingPath = await resolveAuthenticatedLandingPath();
+
+                if (isCancelled) {
+                    return;
+                }
+
+                if (landingPath === '/login') {
+                    clearAccessToken();
+                    setIsReady(true);
+                    return;
+                }
+
+                router.replace(landingPath);
+            } catch {
+                if (!isCancelled) {
+                    setIsReady(true);
+                }
+            }
         };
 
         ensureGuest();

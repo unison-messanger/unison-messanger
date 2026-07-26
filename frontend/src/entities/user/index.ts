@@ -1,14 +1,8 @@
-export type { UserProfile } from './model/types';
-export { emptyUserProfile } from './model/types';
+export type { UserAvatar, UserProfile } from './model/types';
 export { getUserIdFromAccessToken } from './model/getUserIdFromAccessToken';
 export {
-    clearUserProfile,
-    getUserProfile,
-    isOnboardingCompleted,
-    saveUserProfile,
-    subscribeUserProfiles,
-} from './model/profileStorage';
-export {
-    getAuthenticatedLandingPath,
+    resolveAuthenticatedLandingPath,
     type AuthenticatedLandingPath,
-} from './model/getAuthenticatedLandingPath';
+} from './model/resolveAuthenticatedLandingPath';
+export { getMe, createProfile } from './api';
+export type { CreateProfileParams } from './api';

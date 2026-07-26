@@ -29,6 +29,11 @@ export type TranslationKey =
     | 'onboarding.hint'
     | 'onboarding.firstName'
     | 'onboarding.lastName'
+    | 'onboarding.username'
+    | 'onboarding.bio'
     | 'onboarding.chooseAvatar'
+    | 'onboarding.removeAvatar'
     | 'onboarding.continue'
-    | 'onboarding.saveError';
+    | 'onboarding.saveError'
+    | 'onboarding.usernameTaken'
+    | 'onboarding.invalidProfile';

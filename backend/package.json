@@ -3,15 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "concurrently -k -n auth,gateway,notification,chat -c cyan,green,yellow,magenta \"yarn --cwd auth-service start:dev\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn start:chat\"",
+    "start": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn --cwd auth-service start:dev\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
     "start:auth": "yarn --cwd auth-service start:dev",
     "start:gateway": "yarn --cwd gateway-service start:dev",
     "start:notification": "yarn --cwd notification-service start:dev",
+    "start:users": "yarn --cwd users-service start:dev",
     "start:chat": "cd chat-service && go run ./cmd/server",
+    "start:media": "cd media-service && go run ./cmd/server",
     "docker:up": "docker compose -f docker/docker-compose.yaml up -d",
     "docker:down": "docker compose -f docker/docker-compose.yaml down"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "9.2.1"
   }
 }

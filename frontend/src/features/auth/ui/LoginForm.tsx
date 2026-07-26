@@ -3,12 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { getCountryDialCode } from '@/entities/country';
-import { getAuthenticatedLandingPath } from '@/entities/user';
+import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { sendOtp, verifyOtp } from '@/features/auth/api';
 import { clearAuthSession } from '@/features/auth/model/authSession';
 import { getAuthErrorMessageKey } from '@/features/auth/model/getAuthErrorMessageKey';
 import { useAuthFlow } from '@/features/auth/model/useAuthFlow';
-import { setAccessToken } from '@/shared/auth';
+import { clearAccessToken, setAccessToken } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { toE164Phone } from '@/shared/lib/phone';
 import { CodeStep } from './CodeStep';
@@ -92,7 +92,17 @@ export const LoginForm = () => {
 
             setAccessToken(accessToken);
             clearAuthSession();
-            router.replace(getAuthenticatedLandingPath(accessToken));
+
+            const landingPath = await resolveAuthenticatedLandingPath();
+
+            if (landingPath === '/login') {
+                clearAccessToken();
+                setCodeError(t('auth.verifyError'));
+                setCode('');
+                return;
+            }
+
+            router.replace(landingPath);
         } catch (error) {
             setCodeError(t(getAuthErrorMessageKey(error, 'auth.verifyError')));
             setCode('');

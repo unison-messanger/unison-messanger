@@ -3,6 +3,12 @@
     justify-content: center;
 }
 
+.picker {
+    position: relative;
+    width: 96px;
+    height: 96px;
+}
+
 .trigger {
     position: relative;
     width: 96px;
@@ -25,6 +31,60 @@
     font-weight: 300;
     line-height: 1;
     color: var(--field-label);
+}
+
+.letterAvatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--avatar-from), var(--avatar-to));
+    color: #fff;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.letterAvatarWide {
+    font-size: 32px;
+    letter-spacing: 0.04em;
+}
+
+.clear {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--field-border);
+    border-radius: 50%;
+    background-color: var(--background);
+    color: var(--field-text);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.clear:hover:not(:disabled) {
+    border-color: var(--field-border-focus);
+}
+
+.clear:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.clear:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: 2px;
 }
 
 .input {

@@ -1,13 +1,16 @@
-export interface UserProfile {
-    firstName: string;
-    lastName: string;
-    avatarDataUrl: string | null;
-    completedAt: string | null;
+export interface UserAvatar {
+    id: string;
+    url: string;
+    createdAt: string;
 }
 
-export const emptyUserProfile: UserProfile = {
-    firstName: '',
-    lastName: '',
-    avatarDataUrl: null,
-    completedAt: null,
-};
+export interface UserProfile {
+    id: string;
+    username: string;
+    displayName: string;
+    avatar: string;
+    bio: string;
+    createdAt: string;
+    updatedAt: string;
+    avatars: UserAvatar[];
+}
