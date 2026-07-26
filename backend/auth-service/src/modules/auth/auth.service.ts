@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { RpcStatus } from '@unison-messanger/common';
 import {
+	LogoutRequest,
+	LogoutResponse,
 	RefreshRequest,
 	RefreshResponse,
 	SendOtpRequest,
@@ -15,6 +17,7 @@ import { JwtService } from '../jwt/jwt.service';
 import { OtpService } from '../otp/otp.service';
 
 import { AuthRepository } from './auth.repository';
+import { TokenBlacklistService } from './token-blacklist.service';
 
 @Injectable()
 export class AuthService {
@@ -22,7 +25,8 @@ export class AuthService {
 		private readonly authRepo: AuthRepository,
 		private readonly otpService: OtpService,
 		private readonly jwtService: JwtService,
-		private readonly messagingService: MessagingService
+		private readonly messagingService: MessagingService,
+		private readonly tokenBlacklistService: TokenBlacklistService
 	) {}
 
 	public async sendOtp(data: SendOtpRequest) {
@@ -38,7 +42,7 @@ export class AuthService {
 		}
 
 		const code = await this.otpService.send(phone);
-		console.log("CODE: ", code);
+		console.log('CODE: ', code);
 
 		if (!code) {
 			throw new RpcException({
@@ -87,7 +91,21 @@ export class AuthService {
 	public async refresh(data: RefreshRequest): Promise<RefreshResponse> {
 		const { refreshToken } = data;
 
+		if (!refreshToken) {
+			throw new RpcException({
+				code: RpcStatus.UNAUTHENTICATED,
+				details: 'Refresh token is required'
+			});
+		}
+
 		try {
+			if (await this.tokenBlacklistService.isBlacklisted(refreshToken)) {
+				throw new RpcException({
+					code: RpcStatus.UNAUTHENTICATED,
+					details: 'Refresh token has been revoked'
+				});
+			}
+
 			const result = this.jwtService.verifyToken(refreshToken);
 
 			const account = await this.authRepo.findByPhone(result.phone);
@@ -103,15 +121,36 @@ export class AuthService {
 				phone: result.phone
 			};
 
+			const accessToken = this.jwtService.generateToken('access', payload);
+			const newRefreshToken = this.jwtService.generateToken(
+				'refresh',
+				payload
+			);
+
+			await this.tokenBlacklistService.blacklist(refreshToken);
+
 			return {
-				accessToken: this.jwtService.generateToken('access', payload),
-				refreshToken: this.jwtService.generateToken('refresh', payload)
+				accessToken,
+				refreshToken: newRefreshToken
 			};
-		} catch {
+		} catch (error) {
+			if (error instanceof RpcException) {
+				throw error;
+			}
+
 			throw new RpcException({
 				code: RpcStatus.UNAUTHENTICATED,
 				details: 'Invalid refresh token'
 			});
 		}
+	}
+
+	public async logout(data: LogoutRequest): Promise<LogoutResponse> {
+		await Promise.all([
+			this.tokenBlacklistService.blacklist(data.accessToken),
+			this.tokenBlacklistService.blacklist(data.refreshToken)
+		]);
+
+		return { ok: true };
 	}
 }

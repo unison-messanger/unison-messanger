@@ -1,6 +1,7 @@
 import {
 	Body,
 	Controller,
+	Headers,
 	HttpCode,
 	HttpStatus,
 	Post,
@@ -8,7 +9,7 @@ import {
 	Res
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiOperation } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { lastValueFrom } from 'rxjs';
 
@@ -91,11 +92,29 @@ export class AuthController {
 
 	@ApiOperation({
 		summary: 'Logout',
-		description: 'Clears the refresh token and logs user out'
+		description:
+			'Revokes access and refresh tokens (Redis blacklist) and clears the refresh cookie. Send Bearer access token.'
 	})
+	@ApiBearerAuth()
 	@Post('logout')
 	@HttpCode(HttpStatus.OK)
-	public async logout(@Res({ passthrough: true }) res: Response) {
+	public async logout(
+		@Headers('authorization') authorization: string | undefined,
+		@Req() req: Request,
+		@Res({ passthrough: true }) res: Response
+	) {
+		const accessToken = authorization?.startsWith('Bearer ')
+			? authorization.slice('Bearer '.length)
+			: '';
+		const refreshToken = req.cookies?.refreshToken ?? '';
+
+		await lastValueFrom(
+			this.client.logout({
+				accessToken,
+				refreshToken
+			})
+		);
+
 		res.cookie('refreshToken', '', {
 			httpOnly: true,
 			secure:
@@ -103,7 +122,7 @@ export class AuthController {
 				'development',
 			domain: this.configService.getOrThrow<string>('COOKIES_DOMAIN'),
 			sameSite: 'lax',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			maxAge: 0
 		});
 
 		return { ok: true };

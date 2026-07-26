@@ -35,4 +35,14 @@ export class JwtService {
 			secret: this.configService.get('jwt.secret', { infer: true })
 		});
 	}
+
+	public getRemainingTtlSeconds(token: string): number {
+		const decoded = this.jwtService.decode<{ exp?: number }>(token);
+
+		if (!decoded?.exp) {
+			return 0;
+		}
+
+		return decoded.exp - Math.floor(Date.now() / 1000);
+	}
 }
