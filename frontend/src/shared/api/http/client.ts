@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '@/shared/config';
+import { getAccessToken } from '@/shared/auth/accessToken';
 import { ApiError } from './errors';
 
 interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
@@ -20,15 +21,24 @@ function getErrorMessage(payload: ErrorPayload | null, fallback: string): string
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
     const { body, headers, ...rest } = options;
+    const accessToken = getAccessToken();
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
         ...rest,
         credentials: 'include',
         headers: {
             Accept: 'application/json',
-            ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            ...(body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
             ...headers,
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body:
+            body === undefined
+                ? undefined
+                : isFormData
+                  ? (body as FormData)
+                  : JSON.stringify(body),
     });
 
     const contentType = response.headers.get('content-type') ?? '';

@@ -7,6 +7,7 @@ export { OtpInput } from './OtpInput';
 export { PageShell } from './PageShell';
 export { Select } from './Select';
 export { TelephoneInput } from './TelephoneInput';
+export { TextArea } from './TextArea';
 export { UnisonLogo } from './Logo';
 export type { OtpInputHandle, OtpInputProps } from './OtpInput';
 export type { SelectOption } from './Select';
