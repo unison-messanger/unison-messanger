@@ -9,6 +9,7 @@ import {
 	Param,
 	Patch,
 	Post,
+	Query,
 	UploadedFile,
 	UseGuards,
 	UseInterceptors
@@ -18,7 +19,8 @@ import {
 	ApiBearerAuth,
 	ApiBody,
 	ApiConsumes,
-	ApiOperation
+	ApiOperation,
+	ApiQuery
 } from '@nestjs/swagger';
 import { lastValueFrom } from 'rxjs';
 import {
@@ -43,6 +45,35 @@ export class UsersController {
 	) {}
 
 	@ApiOperation({
+		summary: 'Search users',
+		description:
+			'Finds user profiles by username or display name. Excludes the current user'
+	})
+	@ApiQuery({ name: 'q', required: true, description: 'Search query' })
+	@ApiQuery({
+		name: 'limit',
+		required: false,
+		description: 'Max results (1-20, default 20)'
+	})
+	@Get('search')
+	@HttpCode(HttpStatus.OK)
+	public async searchUsers(
+		@CurrentUser() user: JwtPayload,
+		@Query('q') query = '',
+		@Query('limit') limit?: string
+	) {
+		const parsedLimit = limit ? Number(limit) : 20;
+
+		return lastValueFrom(
+			this.client.searchUsers({
+				userId: user.userId,
+				query,
+				limit: Number.isFinite(parsedLimit) ? parsedLimit : 20
+			})
+		);
+	}
+
+	@ApiOperation({
 		summary: 'Get current user profile',
 		description:
 			'Returns the profile of the authenticated user. Returns 404 if profile is not created yet'
@@ -50,7 +81,7 @@ export class UsersController {
 	@Get('me')
 	@HttpCode(HttpStatus.OK)
 	public async getMe(@CurrentUser() user: JwtPayload) {
-		return lastValueFrom(this.client.getMe({ userId: user.userId }));
+		return lastValueFrom(this.client.getUser({ userId: user.userId }));
 	}
 
 	@ApiOperation({

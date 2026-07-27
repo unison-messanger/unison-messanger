@@ -3,14 +3,15 @@ syntax = "proto3";
 package users.v1;
 
 service UsersService {
-    rpc GetMe (GetMeRequest) returns (UserProfile);
+    rpc GetUser (GetUserRequest) returns (UserProfile);
     rpc CreateProfile (CreateProfileRequest) returns (UserProfile);
     rpc UpdateProfile (UpdateProfileRequest) returns (UserProfile);
     rpc DeleteProfile (DeleteProfileRequest) returns (DeleteProfileResponse);
     rpc DeleteAvatar (DeleteAvatarRequest) returns (UserProfile);
+    rpc SearchUsers (SearchUsersRequest) returns (SearchUsersResponse);
 }
 
-message GetMeRequest {
+message GetUserRequest {
     string user_id = 1;
 }
 
@@ -39,6 +40,16 @@ message UpdateProfileRequest {
     optional string username = 2;
     optional string display_name = 3;
     optional string bio = 4;
+}
+
+message SearchUsersRequest {
+    string user_id = 1;
+    string query = 2;
+    int32 limit = 3;
+}
+
+message SearchUsersResponse {
+    repeated UserProfile items = 1;
 }
 
 message Avatar {

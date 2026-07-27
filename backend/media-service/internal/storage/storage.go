@@ -28,10 +28,11 @@ type UploadResult struct {
 }
 
 type Storage struct {
-	client   *awss3.Client
-	bucket   string
-	endpoint string
-	log      logger.Logger
+	client        *awss3.Client
+	bucket        string
+	endpoint      string
+	publicBaseURL string
+	log           logger.Logger
 }
 
 func New(cfg *config.Config, log logger.Logger) *Storage {
@@ -52,10 +53,11 @@ func New(cfg *config.Config, log logger.Logger) *Storage {
 	})
 
 	return &Storage{
-		client:   client,
-		bucket:   cfg.S3BucketName,
-		endpoint: endpoint,
-		log:      log.With("component", "storage"),
+		client:        client,
+		bucket:        cfg.S3BucketName,
+		endpoint:      endpoint,
+		publicBaseURL: strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/"),
+		log:           log.With("component", "storage"),
 	}
 }
 
@@ -124,7 +126,7 @@ func (s *Storage) Delete(ctx context.Context, key string) error {
 }
 
 func (s *Storage) ObjectURL(key string) string {
-	return fmt.Sprintf("%s/%s/%s", strings.TrimRight(s.endpoint, "/"), s.bucket, strings.TrimLeft(key, "/"))
+	return fmt.Sprintf("%s/files/%s", s.publicBaseURL, strings.TrimLeft(key, "/"))
 }
 
 func SanitizeKey(filename string) string {

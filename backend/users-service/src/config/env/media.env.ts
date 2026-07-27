@@ -7,7 +7,11 @@ import { MediaValidator } from '../validators';
 export const mediaEnv = registerAs<MediaConfig>('media', () => {
 	validateEnv(process.env, MediaValidator);
 
+	const baseUrl = process.env.MEDIA_SERVICE_URL!;
+
 	return {
-		baseUrl: process.env.MEDIA_SERVICE_URL
+		baseUrl,
+		publicUrl: process.env.MEDIA_PUBLIC_URL || baseUrl,
+		jwtSecret: process.env.JWT_SECRET!
 	};
 });

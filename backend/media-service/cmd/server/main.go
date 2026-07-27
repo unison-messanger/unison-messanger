@@ -25,7 +25,7 @@ func main() {
 	}
 
 	store := storage.New(cfg, log)
-	handler := api.NewHandler(store, log)
+	handler := api.NewHandler(store, log, cfg.JWTSecret, cfg.AllowedOrigins)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.HTTPPort,

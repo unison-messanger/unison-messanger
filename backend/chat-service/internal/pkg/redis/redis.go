@@ -25,17 +25,16 @@ type CacheInterface interface {
 }
 
 func NewRedisClient(cfg *config.Config, log logger.Logger) (*RedisClient, error) {
-
-	log.Info("[REDIS] Connection was successfully established")
-
 	return newSingleClient(cfg, log)
 }
 
 func newSingleClient(cfg *config.Config, log logger.Logger) (*RedisClient, error) {
 	options := &redis.Options{
-		Addr: fmt.Sprintf("%s:%d", cfg.Redis.Host, cfg.Redis.Port),
+		Addr:     fmt.Sprintf("%s:%d", cfg.Redis.Host, cfg.Redis.Port),
+		Username: cfg.Redis.User,
 		Password: cfg.Redis.Password,
-		DB: 1,
+		DB:       cfg.Redis.DB,
+		PoolSize: 20,
 	}
 
 	client := redis.NewClient(options)
@@ -44,12 +43,14 @@ func newSingleClient(cfg *config.Config, log logger.Logger) (*RedisClient, error
 	defer cancel()
 
 	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
 		return nil, fmt.Errorf("redis ping failed: %w", err)
 	}
+	log.Info("Redis connection pool established", "address", options.Addr, "db", options.DB)
 
 	return &RedisClient{
 		Client: client,
-		log: log   ,
+		log:    log,
 	}, nil
 }
 
@@ -80,13 +81,12 @@ func (c *RedisClient) Exists(ctx context.Context, keys ...string) (bool, error) 
 
 // Close закрывает соединение
 func (c *RedisClient) Close() error {
-	
 	if err := c.Client.Close(); err != nil {
 		c.log.Error("[REDIS] Closing connections has failed", "err", err)
 		return err
 	}
 
-	c.log.Error("[REDIS] Connection was closed")
+	c.log.Info("Redis connection closed")
 
 	return nil
 }
