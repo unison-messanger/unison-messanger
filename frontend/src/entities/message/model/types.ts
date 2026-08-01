@@ -1,0 +1,35 @@
+export type MessageKind = 'text' | 'image' | 'video' | 'file' | 'voice';
+
+export interface MessageAttachment {
+    id: string;
+    kind: MessageKind;
+    mediaKey: string;
+    url?: string;
+    mimeType: string;
+    sizeBytes: number;
+    fileName?: string;
+    durationMs?: number;
+    width?: number;
+    height?: number;
+    sortOrder: number;
+}
+
+export interface MessageReaction {
+    messageId: string;
+    userId: string;
+    reaction: string;
+    createdAt: string;
+}
+
+export interface Message {
+    id: string;
+    chatId: string;
+    senderId: string;
+    content: string;
+    kind: MessageKind;
+    attachments: MessageAttachment[];
+    reactions: MessageReaction[];
+    createdAt: string;
+    isMine: boolean;
+    isRead: boolean;
+}

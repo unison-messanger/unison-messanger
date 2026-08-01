@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/crucified999/chat-service/internal/pkg/config"
+	"github.com/crucified999/chat-service/internal/pkg/logger"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,7 +20,7 @@ type Database struct {
 func NewDatabase(cfg *config.Config, logger logger.Logger) (*Database, error) {
 	connStr := fmt.Sprintf(
 		"postgres://%s:%s@%s:%d/%s?sslmode=%s",
-		cfg.DB.User, cfg.DB.Password, cfg.DB.Host, cfg.DB.Port, cfg.DB.DBName, cfg.DB.SslMode,
+		cfg.DB.User, cfg.DB.Password, cfg.DB.Host, cfg.DB.Port, cfg.DB.DBName, cfg.DB.SSLMode,
 	)
 
 	poolConfig, err := pgxpool.ParseConfig(connStr)
@@ -27,12 +28,16 @@ func NewDatabase(cfg *config.Config, logger logger.Logger) (*Database, error) {
 		return nil, fmt.Errorf("[DATABASE] parse config: %w", err)
 	}
 
-	poolConfig.HealthCheckPeriod = time.Minute * 5
+	poolConfig.MaxConns = cfg.DB.MaxConnections
+	poolConfig.MinConns = cfg.DB.MinConnections
+	poolConfig.MaxConnLifetime = cfg.DB.MaxConnLifetime
+	poolConfig.MaxConnIdleTime = 5 * time.Minute
+	poolConfig.HealthCheckPeriod = 30 * time.Second
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	pool, err := pgxpool.NewWithConfig(context.Background(), poolConfig)
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return nil, fmt.Errorf("[DATABASE] create connection pool: %w", err)
 	}
@@ -41,7 +46,10 @@ func NewDatabase(cfg *config.Config, logger logger.Logger) (*Database, error) {
 		return nil, fmt.Errorf("[DATABASE] ping database: %w", err)
 	}
 
-	logger.Info("[DATABASE] PostgreSQL connections was successfully established")
+	logger.Info("PostgreSQL connection pool established",
+		"max_connections", poolConfig.MaxConns,
+		"min_connections", poolConfig.MinConns,
+	)
 
 	return &Database{
 		Pool:   pool,
@@ -60,8 +68,8 @@ func (db *Database) HealthCheck(ctx context.Context) error {
 	return db.Pool.Ping(ctx)
 }
 
-// Transaction выполняет функцию в транзакции
-func (db *Database) Transaction(ctx context.Context, fn func(context.Context) error) error {
+// Transaction executes fn atomically and always rolls a failed transaction back.
+func (db *Database) Transaction(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := db.Pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("[DATABASE] begin transaction: %w", err)
@@ -74,9 +82,9 @@ func (db *Database) Transaction(ctx context.Context, fn func(context.Context) er
 		}
 	}()
 
-	if err := fn(ctx); err != nil {
+	if err := fn(tx); err != nil {
 		if rbErr := tx.Rollback(ctx); rbErr != nil {
-			db.logger.Error("[DATABASE] rollback transaction error", err)
+			db.logger.Error("database rollback failed", "err", rbErr)
 		}
 		return err
 	}

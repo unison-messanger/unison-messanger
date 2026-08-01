@@ -1,90 +1,195 @@
 package wsserver
 
 import (
-	"log"
+	"context"
+	"encoding/json"
+	"errors"
+	"sync"
 	"time"
 
+	"github.com/crucified999/chat-service/internal/chat"
+	"github.com/crucified999/chat-service/internal/models"
+	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/gorilla/websocket"
 )
 
 const (
-	writeWait      = 1 * time.Second
+	writeWait      = 10 * time.Second
 	pongWait       = 60 * time.Second
 	pingPeriod     = (pongWait * 9) / 10
-	maxMessageSize = 512
+	maxMessageSize = 32 * 1024
+	commandTimeout = 10 * time.Second
 )
 
 type Client struct {
-	Hub  *Hub
-	Id   string
-	Conn *websocket.Conn
-	Send chan []byte
+	Hub       *Hub
+	UserID    string
+	SessionID string
+	Conn      *websocket.Conn
+	Service   *chat.Service
+	Send      chan []byte
+	Done      chan struct{}
+	Log       logger.Logger
+	once      sync.Once
+	leaveOnce sync.Once
+}
+
+type clientCommand struct {
+	Type        string                   `json:"type"`
+	RequestID   string                   `json:"request_id,omitempty"`
+	RoomID      string                   `json:"room_id"`
+	ClientID    *string                  `json:"client_id,omitempty"`
+	Content     string                   `json:"content,omitempty"`
+	Kind        string                   `json:"kind,omitempty"`
+	Attachments []models.AttachmentInput `json:"attachments,omitempty"`
+	MessageID   string                   `json:"message_id,omitempty"`
+	IsTyping    *bool                    `json:"is_typing,omitempty"`
 }
 
 func (c *Client) ReadPump() {
 	defer func() {
-		c.Hub.Unregister <- c
-		c.Conn.Close()
+		c.Hub.Unregister(c)
 	}()
 
 	c.Conn.SetReadLimit(maxMessageSize)
-
-	c.Conn.SetReadDeadline(time.Now().Add(pongWait))
-
+	_ = c.Conn.SetReadDeadline(time.Now().Add(pongWait))
 	c.Conn.SetPongHandler(func(string) error {
-		c.Conn.SetReadDeadline(time.Now().Add(pongWait))
-		return nil
+		return c.Conn.SetReadDeadline(time.Now().Add(pongWait))
 	})
 
 	for {
 		_, message, err := c.Conn.ReadMessage()
-
 		if err != nil {
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-				log.Printf("error: %v", err)
+				c.Log.Warn("WebSocket read failed", "err", err)
 			}
-			break
+			return
 		}
-
-		c.Hub.Broadcast <- message
+		c.handleCommand(message)
 	}
 }
 
 func (c *Client) WritePump() {
 	ticker := time.NewTicker(pingPeriod)
-
 	defer func() {
 		ticker.Stop()
-		c.Conn.Close()
+		c.Hub.Unregister(c)
 	}()
 
 	for {
 		select {
-		case message, ok := <-c.Send:
-			c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
-
-			if !ok {
-				c.Conn.WriteMessage(websocket.CloseMessage, []byte{})
-				return
-			}
-
-			w, err := c.Conn.NextWriter(websocket.TextMessage)
-
-			if err != nil {
-				return
-			}
-
-			w.Write(message)
-
-			if err := w.Close(); err != nil {
+		case message := <-c.Send:
+			_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
+			if err := c.Conn.WriteMessage(websocket.TextMessage, message); err != nil {
 				return
 			}
 		case <-ticker.C:
-			c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
-
+			_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if err := c.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}
+		case <-c.Done:
+			_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
+			_ = c.Conn.WriteMessage(websocket.CloseMessage, []byte{})
+			return
 		}
+	}
+}
+
+func (c *Client) handleCommand(raw []byte) {
+	var command clientCommand
+	if err := json.Unmarshal(raw, &command); err != nil {
+		c.sendError(command.RequestID, "invalid_json", "invalid JSON command")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+	defer cancel()
+
+	var err error
+	switch command.Type {
+	case "message.send":
+		_, err = c.Service.SendMessage(ctx, c.UserID, command.RoomID, models.SendMessageInput{
+			ClientID:    command.ClientID,
+			Content:     command.Content,
+			Kind:        command.Kind,
+			Attachments: command.Attachments,
+		})
+	case "typing.set":
+		if command.IsTyping == nil {
+			err = chat.ErrInvalidInput
+		} else {
+			err = c.Service.SetTyping(ctx, c.UserID, command.RoomID, *command.IsTyping)
+		}
+	case "message.read":
+		err = c.Service.MarkRead(ctx, c.UserID, command.RoomID, command.MessageID)
+	default:
+		c.sendError(command.RequestID, "unsupported_command", "unsupported command type")
+		return
+	}
+	if err != nil {
+		code, message := publicError(err)
+		c.sendError(command.RequestID, code, message)
+	}
+}
+
+func (c *Client) sendError(requestID, code, message string) {
+	payload, _ := json.Marshal(map[string]any{
+		"type": "error",
+		"data": map[string]string{
+			"request_id": requestID,
+			"code":       code,
+			"message":    message,
+		},
+	})
+	_ = c.Enqueue(payload)
+}
+
+func (c *Client) Enqueue(message []byte) bool {
+	select {
+	case <-c.Done:
+		return false
+	default:
+	}
+	select {
+	case c.Send <- message:
+		return true
+	default:
+		return false
+	}
+}
+
+func (c *Client) Close() {
+	c.once.Do(func() {
+		close(c.Done)
+		_ = c.Conn.Close()
+	})
+}
+
+func (c *Client) leavePresence() {
+	c.leaveOnce.Do(func() {
+		if c.Service == nil || c.SessionID == "" {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+		defer cancel()
+		if err := c.Service.HandleDisconnect(ctx, c.UserID, c.SessionID); err != nil {
+			c.Log.Warn("failed to update presence on disconnect", "err", err)
+		}
+	})
+}
+
+func publicError(err error) (string, string) {
+	switch {
+	case errors.Is(err, chat.ErrInvalidInput):
+		return "invalid_input", err.Error()
+	case errors.Is(err, chat.ErrForbidden):
+		return "forbidden", "room access denied"
+	case errors.Is(err, chat.ErrNotFound):
+		return "not_found", "resource not found"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout", "operation timed out"
+	default:
+		return "internal_error", "internal server error"
 	}
 }

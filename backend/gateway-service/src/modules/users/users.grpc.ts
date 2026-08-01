@@ -4,7 +4,8 @@ import type {
 	CreateProfileRequest,
 	DeleteAvatarRequest,
 	DeleteProfileRequest,
-	GetMeRequest,
+	GetUserRequest,
+	SearchUsersRequest,
 	UpdateProfileRequest,
 	UsersServiceClient
 } from '@unison-messanger/contracts/gen/users';
@@ -22,8 +23,8 @@ export class UsersClientGrpc implements OnModuleInit {
 			this.client.getService<UsersServiceClient>('UsersService');
 	}
 
-	public getMe(request: GetMeRequest) {
-		return this.usersService.getMe(request);
+	public getUser(request: GetUserRequest) {
+		return this.usersService.getUser(request);
 	}
 
 	public createProfile(request: CreateProfileRequest) {
@@ -40,5 +41,9 @@ export class UsersClientGrpc implements OnModuleInit {
 
 	public deleteAvatar(request: DeleteAvatarRequest) {
 		return this.usersService.deleteAvatar(request);
+	}
+
+	public searchUsers(request: SearchUsersRequest) {
+		return this.usersService.searchUsers(request);
 	}
 }

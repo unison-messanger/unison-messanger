@@ -10,6 +10,7 @@ import { getAuthErrorMessageKey } from '@/features/auth/model/getAuthErrorMessag
 import { useAuthFlow } from '@/features/auth/model/useAuthFlow';
 import { clearAccessToken, setAccessToken } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
+import { AuthLoading } from '@/shared/ui';
 import { toE164Phone } from '@/shared/lib/phone';
 import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';
@@ -46,7 +47,7 @@ export const LoginForm = () => {
     }, []);
 
     if (!isReady) {
-        return null;
+        return <AuthLoading />;
     }
 
     const getE164Phone = () => {
@@ -91,7 +92,6 @@ export const LoginForm = () => {
             });
 
             setAccessToken(accessToken);
-            clearAuthSession();
 
             const landingPath = await resolveAuthenticatedLandingPath();
 
@@ -102,6 +102,7 @@ export const LoginForm = () => {
                 return;
             }
 
+            clearAuthSession();
             router.replace(landingPath);
         } catch (error) {
             setCodeError(t(getAuthErrorMessageKey(error, 'auth.verifyError')));
@@ -109,6 +110,27 @@ export const LoginForm = () => {
         } finally {
             isVerifyingRef.current = false;
             setIsVerifyingOtp(false);
+        }
+    };
+
+    const handleResendOtp = async () => {
+        if (isSendingOtp || isVerifyingOtp) {
+            return;
+        }
+
+        setIsSendingOtp(true);
+        setCodeError(null);
+
+        try {
+            await sendOtp({
+                region: countryCode,
+                phone: getE164Phone(),
+            });
+        } catch (error) {
+            setCodeError(t(getAuthErrorMessageKey(error, 'auth.sendCodeError')));
+            throw error;
+        } finally {
+            setIsSendingOtp(false);
         }
     };
 
@@ -157,9 +179,11 @@ export const LoginForm = () => {
                             code={code}
                             isActive={step === 2}
                             isSubmitting={isVerifyingOtp}
+                            isResending={isSendingOtp}
                             error={codeError}
                             onCodeChange={setCode}
                             onBack={handleBackToPhone}
+                            onResend={handleResendOtp}
                             onSubmit={handleCodeSubmit}
                         />
                     </div>

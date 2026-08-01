@@ -84,3 +84,22 @@
 .link:active:not(:disabled) {
     transform: none;
 }
+
+.icon {
+    min-height: auto;
+    min-width: auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--icon-color, var(--field-label));
+    cursor: pointer;
+}
+
+.icon:hover:not(:disabled) {
+    cursor: pointer;
+    color: var(--field-text);
+}
+
+.icon:active:not(:disabled) {
+    transform: none;
+}

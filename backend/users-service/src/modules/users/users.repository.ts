@@ -29,6 +29,50 @@ export class UsersRepository {
 		});
 	}
 
+	public async search(params: {
+		query: string;
+		excludeUserId: string;
+		limit: number;
+	}): Promise<UserWithAvatars[]> {
+		const query = params.query.trim();
+
+		if (!query) {
+			return [];
+		}
+
+		return await this.prismaService.user.findMany({
+			where: {
+				AND: [
+					{ id: { not: params.excludeUserId } },
+					{ username: { not: null } },
+					{
+						OR: [
+							{
+								username: {
+									contains: query,
+									mode: 'insensitive'
+								}
+							},
+							{
+								displayName: {
+									contains: query,
+									mode: 'insensitive'
+								}
+							}
+						]
+					}
+				]
+			},
+			include: {
+				avatars: {
+					orderBy: { createdAt: 'desc' }
+				}
+			},
+			orderBy: { username: 'asc' },
+			take: params.limit
+		});
+	}
+
 	public async create(data: CreateUserDto): Promise<UserWithAvatars> {
 		return await this.prismaService.user.create({
 			data: {

@@ -1,3 +1,5 @@
+import { createHmac, randomUUID } from 'node:crypto';
+
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
@@ -16,6 +18,7 @@ export class MediaService {
 	) {}
 
 	public async upload(
+		userId: string,
 		key: string,
 		file: Express.Multer.File
 	): Promise<MediaUploadResult> {
@@ -36,6 +39,9 @@ export class MediaService {
 		try {
 			response = await fetch(`${baseUrl}/files`, {
 				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${this.issueServiceTicket(userId)}`
+				},
 				body: form
 			});
 		} catch (error) {
@@ -60,14 +66,17 @@ export class MediaService {
 		return (await response.json()) as MediaUploadResult;
 	}
 
-	public async delete(key: string): Promise<void> {
+	public async delete(userId: string, key: string): Promise<void> {
 		const baseUrl = this.configService.get('media.baseUrl', { infer: true });
 
 		let response: Response;
 
 		try {
 			response = await fetch(`${baseUrl}/files/${key}`, {
-				method: 'DELETE'
+				method: 'DELETE',
+				headers: {
+					Authorization: `Bearer ${this.issueServiceTicket(userId)}`
+				}
 			});
 		} catch (error) {
 			this.logger.error('Failed to reach media-service', error);
@@ -88,4 +97,28 @@ export class MediaService {
 			});
 		}
 	}
+
+	private issueServiceTicket(userId: string): string {
+		const secret = this.configService.get('media.jwtSecret', { infer: true });
+		const now = Math.floor(Date.now() / 1000);
+		const header = base64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+		const payload = base64Url(
+			JSON.stringify({
+				userId,
+				scope: 'media:service',
+				iat: now,
+				exp: now + 120,
+				jti: randomUUID()
+			})
+		);
+		const unsigned = `${header}.${payload}`;
+		const signature = createHmac('sha256', secret)
+			.update(unsigned)
+			.digest('base64url');
+		return `${unsigned}.${signature}`;
+	}
+}
+
+function base64Url(value: string): string {
+	return Buffer.from(value, 'utf8').toString('base64url');
 }

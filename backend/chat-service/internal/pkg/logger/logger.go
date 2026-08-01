@@ -28,23 +28,23 @@ func NewLogger() Logger {
 }
 
 func (sa *SlogAdapter) Debug(message string, args ...any) {
-	sa.l.Debug(message, args)
+	sa.l.Debug(message, args...)
 }
 
 func (sa *SlogAdapter) Info(message string, args ...any) {
-	sa.l.Info(message, args)
+	sa.l.Info(message, args...)
 }
 
 func (sa *SlogAdapter) Warn(message string, args ...any) {
-	sa.l.Warn(message, args)
+	sa.l.Warn(message, args...)
 }
 
 func (sa *SlogAdapter) Error(message string, args ...any) {
-	sa.l.Error(message, args)
+	sa.l.Error(message, args...)
 }
 
 func (sa *SlogAdapter) With(args ...any) Logger {
 	return &SlogAdapter{
-		l: sa.l.With(args),
+		l: sa.l.With(args...),
 	}
 }

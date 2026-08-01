@@ -1,0 +1,18 @@
+.icon {
+    display: block;
+    flex-shrink: 0;
+    width: 36px;
+    height: 44px;
+}
+
+.label {
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: #ffffff;
+    pointer-events: none;
+    user-select: none;
+}

@@ -5,7 +5,9 @@ import type {
 	DeleteAvatarRequest,
 	DeleteProfileRequest,
 	DeleteProfileResponse,
-	GetMeRequest,
+	GetUserRequest,
+	SearchUsersRequest,
+	SearchUsersResponse,
 	UpdateProfileRequest,
 	UserProfile
 } from '@unison-messanger/contracts/gen/users';
@@ -16,9 +18,9 @@ import { UsersService } from './users.service';
 export class UsersController {
 	public constructor(private readonly usersService: UsersService) {}
 
-	@GrpcMethod('UsersService', 'GetMe')
-	public async getMe(data: GetMeRequest): Promise<UserProfile> {
-		return await this.usersService.getMe(data);
+	@GrpcMethod('UsersService', 'GetUser')
+	public async getUser(data: GetUserRequest): Promise<UserProfile> {
+		return await this.usersService.getUser(data);
 	}
 
 	@GrpcMethod('UsersService', 'CreateProfile')
@@ -47,5 +49,12 @@ export class UsersController {
 		data: DeleteAvatarRequest
 	): Promise<UserProfile> {
 		return await this.usersService.deleteAvatar(data);
+	}
+
+	@GrpcMethod('UsersService', 'SearchUsers')
+	public async searchUsers(
+		data: SearchUsersRequest
+	): Promise<SearchUsersResponse> {
+		return await this.usersService.searchUsers(data);
 	}
 }

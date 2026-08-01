@@ -7,13 +7,18 @@
     "dev:lan": "next dev --hostname 192.168.1.102 --port 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.12.0",
     "libphonenumber-js": "1.13.8",
-    "next": "16.2.10",
+    "next": "16.2.12",
+    "postcss": "8.5.23",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "react-redux": "^9.3.0",
+    "sharp": "0.35.3"
   },
   "devDependencies": {
     "@types/node": "20",
@@ -22,6 +27,11 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "9",
     "eslint-config-next": "16.2.10",
-    "typescript": "5"
+    "typescript": "5",
+    "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "sharp": "$sharp"
   }
 }

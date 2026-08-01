@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { extname } from 'path';
 
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
 import { RpcStatus } from '@unison-messanger/common';
 import type {
@@ -9,11 +10,14 @@ import type {
 	DeleteAvatarRequest,
 	DeleteProfileRequest,
 	DeleteProfileResponse,
-	GetMeRequest,
+	GetUserRequest,
+	SearchUsersRequest,
+	SearchUsersResponse,
 	UpdateProfileRequest,
 	UserProfile
 } from '@unison-messanger/contracts/gen/users';
 
+import type { AllConfigs } from '@/config';
 import { MediaService } from '@/infrastructure/media/media.service';
 
 import type { Avatar, User } from '../../../prisma/generated/client';
@@ -28,10 +32,11 @@ const MAX_AVATARS = 10;
 export class UsersService {
 	public constructor(
 		private readonly usersRepository: UsersRepository,
-		private readonly mediaService: MediaService
+		private readonly mediaService: MediaService,
+		private readonly configService: ConfigService<AllConfigs>
 	) {}
 
-	public async getMe(data: GetMeRequest): Promise<UserProfile> {
+	public async getUser(data: GetUserRequest): Promise<UserProfile> {
 		const user = await this.usersRepository.findById(data.userId);
 
 		if (!user) {
@@ -178,15 +183,16 @@ export class UsersService {
 		const ext = extname(file.originalname) || '';
 		const key = `avatars/${userId}/${randomUUID()}${ext}`;
 
-		const uploaded = await this.mediaService.upload(key, file);
+		const uploaded = await this.mediaService.upload(userId, key, file);
+		const url = this.mediaPublicUrl(uploaded.key);
 
 		await this.usersRepository.createAvatar({
 			userId,
 			key: uploaded.key,
-			url: uploaded.url
+			url
 		});
 
-		await this.usersRepository.setPrimaryAvatar(userId, uploaded.url);
+		await this.usersRepository.setPrimaryAvatar(userId, url);
 
 		const user = await this.usersRepository.findById(userId);
 
@@ -203,14 +209,14 @@ export class UsersService {
 			});
 		}
 
-		await this.mediaService.delete(avatar.key);
+		await this.mediaService.delete(data.userId, avatar.key);
 		await this.usersRepository.deleteAvatar(avatar.id);
 
 		const latest = await this.usersRepository.findLatestAvatar(data.userId);
 
 		await this.usersRepository.setPrimaryAvatar(
 			data.userId,
-			latest?.url ?? null
+			latest ? this.mediaPublicUrl(latest.key) : null
 		);
 
 		const user = await this.usersRepository.findById(data.userId);
@@ -223,6 +229,29 @@ export class UsersService {
 		}
 
 		return this.toProfile(user);
+	}
+
+	public async searchUsers(
+		data: SearchUsersRequest
+	): Promise<SearchUsersResponse> {
+		const query = data.query?.trim() ?? '';
+
+		if (query.length < 1) {
+			return { items: [] };
+		}
+
+		const limit =
+			data.limit && data.limit > 0 ? Math.min(data.limit, 20) : 20;
+
+		const users = await this.usersRepository.search({
+			query,
+			excludeUserId: data.userId,
+			limit
+		});
+
+		return {
+			items: users.map((user) => this.toProfile(user))
+		};
 	}
 
 	public async deleteProfile(
@@ -238,7 +267,7 @@ export class UsersService {
 		}
 
 		for (const avatar of existing.avatars) {
-			await this.mediaService.delete(avatar.key);
+			await this.mediaService.delete(data.userId, avatar.key);
 		}
 
 		await this.usersRepository.delete(data.userId);
@@ -268,19 +297,51 @@ export class UsersService {
 		const avatars =
 			'avatars' in user && Array.isArray(user.avatars) ? user.avatars : [];
 
+		const mappedAvatars = avatars.map((avatar: Avatar) => ({
+			id: avatar.id,
+			url: this.mediaPublicUrl(avatar.key),
+			createdAt: avatar.createdAt.toISOString()
+		}));
+
+		let primaryAvatar = '';
+		if (user.avatar) {
+			const match =
+				avatars.find(
+					(avatar: Avatar) =>
+						avatar.url === user.avatar ||
+						user.avatar!.includes(avatar.key)
+				) ?? null;
+			primaryAvatar = match
+				? this.mediaPublicUrl(match.key)
+				: this.mediaPublicUrlFromStored(user.avatar);
+		}
+
 		return {
 			id: user.id,
 			username: user.username ?? '',
 			displayName: user.displayName ?? '',
-			avatar: user.avatar ?? '',
+			avatar: primaryAvatar,
 			bio: user.bio ?? '',
 			createdAt: user.createdAt.toISOString(),
 			updatedAt: user.updatedAt.toISOString(),
-			avatars: avatars.map((avatar: Avatar) => ({
-				id: avatar.id,
-				url: avatar.url,
-				createdAt: avatar.createdAt.toISOString()
-			}))
+			avatars: mappedAvatars
 		};
+	}
+
+	private mediaPublicUrl(key: string): string {
+		const publicUrl = this.configService.get('media.publicUrl', {
+			infer: true
+		});
+		return `${publicUrl.replace(/\/$/, '')}/files/${key.replace(/^\//, '')}`;
+	}
+
+	/** Best-effort rewrite for legacy direct S3 URLs stored without a matching avatar row. */
+	private mediaPublicUrlFromStored(stored: string): string {
+		const marker = '/avatars/';
+		const index = stored.indexOf(marker);
+		if (index === -1) {
+			return stored;
+		}
+		return this.mediaPublicUrl(stored.slice(index + 1));
 	}
 }

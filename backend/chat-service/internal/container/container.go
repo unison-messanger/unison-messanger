@@ -9,10 +9,12 @@ import (
 )
 
 type Container struct {
-	Config *config.Config
-	DB     *database.Database
-	Redis  *myredis.RedisClient
-	Logger logger.Logger
+	Config      *config.Config
+	DB          *database.Database
+	Redis       *myredis.RedisClient
+	MessageRepo *repository.MessageRepository
+	RoomRepo    *repository.RoomRepository
+	Logger      logger.Logger
 }
 
 func NewContainer(cfg *config.Config) (*Container, error) {
@@ -28,18 +30,24 @@ func NewContainer(cfg *config.Config) (*Container, error) {
 	redis, err := myredis.NewRedisClient(cfg, appLogger)
 
 	if err != nil {
+		db.Close()
 		appLogger.Error("[CONTAINER] Failed to connect to redis", "err", err)
 		return nil, err
 	}
 
-	/* messageRepo = */
-	repository.NewMessageRepository(db)
-	/* roomRepo = */ repository.NewRoomRepository(db)
-
 	return &Container{
-		Config: cfg,
-		DB:     db,
-		Redis:  redis,
-		Logger: appLogger,
+		Config:      cfg,
+		DB:          db,
+		Redis:       redis,
+		MessageRepo: repository.NewMessageRepository(db),
+		RoomRepo:    repository.NewRoomRepository(db, redis),
+		Logger:      appLogger,
 	}, nil
+}
+
+func (c *Container) Close() {
+	if err := c.Redis.Close(); err != nil {
+		c.Logger.Error("failed to close Redis", "err", err)
+	}
+	c.DB.Close()
 }

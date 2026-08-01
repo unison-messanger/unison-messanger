@@ -8,7 +8,7 @@ import {
 import { useAutoDetectCountry } from '@/features/auth/model/useAutoDetectCountry';
 import { useTranslation } from '@/shared/i18n';
 import { isPhoneNumberComplete } from '@/shared/lib/phone';
-import { Form, TelephoneInput } from '@/shared/ui';
+import { Form, TelephoneInput, Button } from '@/shared/ui';
 import styles from './authSteps.module.css';
 
 interface PhoneStepProps {
@@ -92,13 +92,7 @@ export const PhoneStep = ({
     };
 
     return (
-        <Form
-            className={styles.fields}
-            onSubmit={handleSubmit}
-            submitLabel={t('auth.nextStep')}
-            showSubmit={isFormComplete}
-            submitDisabled={isSubmitting}
-        >
+        <Form className={styles.fields} onSubmit={handleSubmit}>
             <CountrySelect value={countryCode} onChange={handleCountryChange} />
             <TelephoneInput
                 label={t('auth.phone')}
@@ -110,6 +104,11 @@ export const PhoneStep = ({
                 onChange={handlePhoneChange}
             />
             {error ? <p className={styles.error}>{error}</p> : null}
+            {isFormComplete ? (
+                <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+                    {t('auth.nextStep')}
+                </Button>
+            ) : null}
         </Form>
     );
 };

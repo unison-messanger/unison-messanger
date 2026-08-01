@@ -10,7 +10,7 @@ import {
 import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
 import { getOnboardingErrorMessageKey } from '@/features/onboarding/lib/getOnboardingErrorMessageKey';
 import { useTranslation } from '@/shared/i18n';
-import { Form, Input, TextArea } from '@/shared/ui';
+import { Button, Field, Form, TextArea } from '@/shared/ui';
 import { AvatarPicker } from './AvatarPicker';
 import styles from './OnboardingForm.module.css';
 
@@ -80,9 +80,6 @@ export const OnboardingForm = () => {
                 onSubmit={() => {
                     void handleSubmit();
                 }}
-                submitLabel={t('onboarding.continue')}
-                showSubmit={isComplete}
-                submitDisabled={isSubmitting}
             >
                 <div className={styles.layout}>
                     <div className={styles.avatarColumn}>
@@ -96,7 +93,7 @@ export const OnboardingForm = () => {
                         />
                     </div>
                     <div className={styles.fieldsColumn}>
-                        <Input
+                        <Field
                             label={t('onboarding.firstName')}
                             name="firstName"
                             id="firstName"
@@ -106,7 +103,7 @@ export const OnboardingForm = () => {
                             value={firstName}
                             onChange={setFirstName}
                         />
-                        <Input
+                        <Field
                             label={t('onboarding.lastName')}
                             name="lastName"
                             id="lastName"
@@ -115,7 +112,7 @@ export const OnboardingForm = () => {
                             value={lastName}
                             onChange={setLastName}
                         />
-                        <Input
+                        <Field
                             label={t('onboarding.username')}
                             name="username"
                             id="username"
@@ -137,6 +134,11 @@ export const OnboardingForm = () => {
                         {error ? <p className={styles.error}>{error}</p> : null}
                     </div>
                 </div>
+                {isComplete ? (
+                    <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+                        {t('onboarding.continue')}
+                    </Button>
+                ) : null}
             </Form>
         </div>
     );

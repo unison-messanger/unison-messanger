@@ -1,42 +1,121 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
+	"github.com/crucified999/chat-service/internal/auth"
+	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/container"
+	"github.com/crucified999/chat-service/internal/httpapi"
+	"github.com/crucified999/chat-service/internal/media"
+	"github.com/crucified999/chat-service/internal/migrations"
 	"github.com/crucified999/chat-service/internal/pkg/config"
 	"github.com/crucified999/chat-service/internal/pkg/logger"
+	"github.com/crucified999/chat-service/internal/presence"
 	"github.com/crucified999/chat-service/internal/wsserver"
 )
 
 func main() {
-	appLogger := logger.NewLogger()
+	appLogger := logger.NewLogger().With("service", "chat-service")
+	if err := run(appLogger); err != nil {
+		appLogger.Error("chat-service stopped", "err", err)
+		os.Exit(1)
+	}
+}
 
+func run(appLogger logger.Logger) error {
 	cfg, err := config.Load()
-
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	app, err := container.NewContainer(cfg)
-
 	if err != nil {
-		appLogger.Error("[MAIN] Failed to start app", "err", err)
+		return fmt.Errorf("build container: %w", err)
+	}
+	defer app.Close()
+
+	startupCtx, startupCancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer startupCancel()
+	if err := migrations.Run(startupCtx, app.DB.Pool); err != nil {
+		return fmt.Errorf("run database migrations: %w", err)
 	}
 
-	defer app.DB.Close()
-	defer app.Redis.Close()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	hub := wsserver.NewHub(app.Redis, appLogger)
-	wsServer := wsserver.NewWsServer(hub)
+	hub := wsserver.NewHub(app.Redis, cfg.Redis.Channel, appLogger)
+	if err := hub.Start(ctx); err != nil {
+		return fmt.Errorf("start Redis event subscriber: %w", err)
+	}
+	defer func() {
+		if err := hub.Close(); err != nil {
+			appLogger.Error("failed to close WebSocket hub", "err", err)
+		}
+	}()
 
-	go hub.Run()
+	authenticator := auth.New(cfg.JWT.Secret, app.Redis.Client)
+	presenceStore := presence.NewStore(app.Redis.Client)
+	mediaClient := media.NewClient(cfg.Media.BaseURL, cfg.JWT.Secret)
+	chatService := chat.NewService(
+		app.RoomRepo,
+		app.MessageRepo,
+		presenceStore,
+		hub,
+		mediaClient,
+		cfg.Server.PublicBaseURL,
+	)
+	wsServer := wsserver.NewWsServer(
+		hub,
+		authenticator,
+		chatService,
+		cfg.Server.AllowedOrigins,
+		appLogger,
+	)
+	api := httpapi.New(
+		chatService,
+		app.DB,
+		app.Redis,
+		cfg.Server.AllowedOrigins,
+		appLogger,
+	)
+	handler := api.Routes(authenticator, http.HandlerFunc(wsServer.ServeWs))
 
-	http.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
-		wsServer.ServeWs(w, r)
-	})
+	server := &http.Server{
+		Addr:              cfg.Server.Address,
+		Handler:           handler,
+		ReadHeaderTimeout: cfg.Server.ReadHeaderTimeout,
+		ReadTimeout:       2 * time.Minute,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    16 * 1024,
+	}
 
-	if err := http.ListenAndServe(":8080", nil); err != nil {
-		app.Logger.Error("[MAIN] Server has failed to start", "err", err)
+	errCh := make(chan error, 1)
+	go func() {
+		appLogger.Info("chat-service listening", "address", cfg.Server.Address)
+		errCh <- server.ListenAndServe()
+	}()
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("shutdown HTTP server: %w", err)
+		}
+		return nil
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("serve HTTP: %w", err)
 	}
 }

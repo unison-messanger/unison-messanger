@@ -14,5 +14,9 @@ export function getAuthErrorMessageKey(error: unknown, fallback: TranslationKey)
         return 'auth.invalidPhone';
     }
 
+    if (error.statusCode === 429) {
+        return 'auth.otpRateLimited';
+    }
+
     return fallback;
 }

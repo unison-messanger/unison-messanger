@@ -10,7 +10,7 @@ import { Observable } from "rxjs";
 
 export const protobufPackage = "users.v1";
 
-export interface GetMeRequest {
+export interface GetUserRequest {
   userId: string;
 }
 
@@ -41,6 +41,16 @@ export interface UpdateProfileRequest {
   bio?: string | undefined;
 }
 
+export interface SearchUsersRequest {
+  userId: string;
+  query: string;
+  limit: number;
+}
+
+export interface SearchUsersResponse {
+  items: UserProfile[];
+}
+
 export interface Avatar {
   id: string;
   url: string;
@@ -61,7 +71,7 @@ export interface UserProfile {
 export const USERS_V1_PACKAGE_NAME = "users.v1";
 
 export interface UsersServiceClient {
-  getMe(request: GetMeRequest): Observable<UserProfile>;
+  getUser(request: GetUserRequest): Observable<UserProfile>;
 
   createProfile(request: CreateProfileRequest): Observable<UserProfile>;
 
@@ -70,10 +80,12 @@ export interface UsersServiceClient {
   deleteProfile(request: DeleteProfileRequest): Observable<DeleteProfileResponse>;
 
   deleteAvatar(request: DeleteAvatarRequest): Observable<UserProfile>;
+
+  searchUsers(request: SearchUsersRequest): Observable<SearchUsersResponse>;
 }
 
 export interface UsersServiceController {
-  getMe(request: GetMeRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
+  getUser(request: GetUserRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
 
   createProfile(request: CreateProfileRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
 
@@ -84,11 +96,22 @@ export interface UsersServiceController {
   ): Promise<DeleteProfileResponse> | Observable<DeleteProfileResponse> | DeleteProfileResponse;
 
   deleteAvatar(request: DeleteAvatarRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
+
+  searchUsers(
+    request: SearchUsersRequest,
+  ): Promise<SearchUsersResponse> | Observable<SearchUsersResponse> | SearchUsersResponse;
 }
 
 export function UsersServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["getMe", "createProfile", "updateProfile", "deleteProfile", "deleteAvatar"];
+    const grpcMethods: string[] = [
+      "getUser",
+      "createProfile",
+      "updateProfile",
+      "deleteProfile",
+      "deleteAvatar",
+      "searchUsers",
+    ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("UsersService", method)(constructor.prototype[method], method, descriptor);
