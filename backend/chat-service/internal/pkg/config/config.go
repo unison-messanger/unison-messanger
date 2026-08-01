@@ -16,10 +16,12 @@ type Config struct {
 	DB     DBConfig
 	Redis  RedisConfig
 	JWT    JWTConfig
+	Media  MediaConfig
 }
 
 type ServerConfig struct {
 	Address           string
+	PublicBaseURL     string
 	AllowedOrigins    []string
 	ReadHeaderTimeout time.Duration
 	ShutdownTimeout   time.Duration
@@ -50,6 +52,10 @@ type JWTConfig struct {
 	Secret string
 }
 
+type MediaConfig struct {
+	BaseURL string
+}
+
 func Load() (*Config, error) {
 	// A local .env is convenient in development. In production environment
 	// variables are expected to be injected by the runtime.
@@ -60,6 +66,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		Server: ServerConfig{
 			Address:           getEnv("SERVER_ADDRESS", ":8080"),
+			PublicBaseURL:     getEnv("PUBLIC_BASE_URL", "http://localhost:8080"),
 			AllowedOrigins:    splitCSV(getEnv("ALLOWED_ORIGINS", "http://localhost:3000")),
 			ReadHeaderTimeout: getEnvAsDuration("READ_HEADER_TIMEOUT", 5*time.Second),
 			ShutdownTimeout:   getEnvAsDuration("SHUTDOWN_TIMEOUT", 15*time.Second),
@@ -84,6 +91,9 @@ func Load() (*Config, error) {
 			Channel:  getEnv("REDIS_CHAT_CHANNEL", "chat:events:v1"),
 		},
 		JWT: JWTConfig{Secret: os.Getenv("JWT_SECRET")},
+		Media: MediaConfig{
+			BaseURL: getEnv("MEDIA_SERVICE_URL", "http://localhost:8081"),
+		},
 	}
 
 	if cfg.JWT.Secret == "" {

@@ -8,7 +8,8 @@ import {
     sanitizePhoneDraft,
 } from '@/shared/lib/phone';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';
-import styles from '@/shared/ui/Input/Input.module.css';
+import { Input } from '@/shared/ui/Input';
+import styles from '@/shared/ui/Field/Field.module.css';
 
 interface TelephoneInputProps {
     label: string;
@@ -89,18 +90,17 @@ export const TelephoneInput = ({
 
     return (
         <div className={styles.field}>
-            <input
-                className={styles.input}
+            <Input
                 type="tel"
                 name={name}
                 id={id}
                 value={displayValue}
                 inputMode="tel"
                 autoComplete="tel"
-                onChange={(event) => handleChange(event.target.value)}
+                aria-label={label}
+                onChange={handleChange}
                 onFocus={() => setIsFocused(true)}
                 onBlur={handleBlur}
-                aria-label={label}
             />
             <FloatingLabel htmlFor={id} isFloating={isFloating}>
                 {label}

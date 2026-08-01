@@ -1,58 +1,60 @@
 'use client';
 
-import type { HTMLAttributes } from 'react';
-import { useState } from 'react';
-import { FloatingLabel } from '@/shared/ui/FloatingLabel';
+import type { FocusEventHandler, HTMLAttributes } from 'react';
 import styles from './Input.module.css';
 
-interface InputProps {
-    label: string;
-    name: string;
-    id: string;
-    type?: string;
+export interface InputProps {
     value: string;
     onChange: (value: string) => void;
+    type?: string;
+    name?: string;
+    id?: string;
+    placeholder?: string;
+    disabled?: boolean;
+    className?: string;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
     autoComplete?: string;
     maxLength?: number;
     autoFocus?: boolean;
+    'aria-label'?: string;
+    onFocus?: FocusEventHandler<HTMLInputElement>;
+    onBlur?: FocusEventHandler<HTMLInputElement>;
 }
 
 export const Input = ({
-    label,
-    name,
-    id,
-    type = 'text',
     value,
     onChange,
+    type = 'text',
+    name,
+    id,
+    placeholder,
+    disabled,
+    className,
     inputMode,
     autoComplete,
     maxLength,
     autoFocus,
+    'aria-label': ariaLabel,
+    onFocus,
+    onBlur,
 }: InputProps) => {
-    const [isFocused, setIsFocused] = useState(false);
-    const isFloating = isFocused || value.length > 0;
-
     return (
-        <div className={styles.field}>
-            <input
-                className={styles.input}
-                type={type}
-                name={name}
-                id={id}
-                value={value}
-                inputMode={inputMode}
-                autoComplete={autoComplete}
-                maxLength={maxLength}
-                autoFocus={autoFocus}
-                onChange={(event) => onChange(event.target.value)}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                aria-label={label}
-            />
-            <FloatingLabel htmlFor={id} isFloating={isFloating}>
-                {label}
-            </FloatingLabel>
-        </div>
+        <input
+            className={[styles.input, className].filter(Boolean).join(' ')}
+            type={type}
+            name={name}
+            id={id}
+            value={value}
+            placeholder={placeholder}
+            disabled={disabled}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
+            maxLength={maxLength}
+            autoFocus={autoFocus}
+            aria-label={ariaLabel}
+            onChange={(event) => onChange(event.target.value)}
+            onFocus={onFocus}
+            onBlur={onBlur}
+        />
     );
 };

@@ -2,7 +2,7 @@ package migrations
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,33 +10,20 @@ import (
 
 const advisoryLockID int64 = 746328194
 
-//go:embed 001_init.sql
-var initialSchema string
-
-//go:embed 002_message_idempotency_scope.sql
-var messageIdempotencyScope string
-
-//go:embed 003_text_user_ids.sql
-var textUserIDs string
-
-//go:embed 004_message_attachments.sql
-var messageAttachments string
-
-//go:embed 005_e2ee_keys.sql
-var e2eeKeys string
-
-//go:embed 006_opaque_messages.sql
-var opaqueMessages string
-
-//go:embed 007_e2ee_key_changes.sql
-var e2eeKeyChanges string
-
-//go:embed 008_plaintext_messages.sql
-var plaintextMessages string
+//go:embed *.sql
+var migrationFS embed.FS
 
 type migration struct {
 	version int
 	sql     string
+}
+
+func mustSQL(name string) string {
+	b, err := migrationFS.ReadFile(name)
+	if err != nil {
+		panic(fmt.Sprintf("embed migration %s: %v", name, err))
+	}
+	return string(b)
 }
 
 func Run(ctx context.Context, pool *pgxpool.Pool) error {
@@ -63,14 +50,16 @@ func Run(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	all := []migration{
-		{version: 1, sql: initialSchema},
-		{version: 2, sql: messageIdempotencyScope},
-		{version: 3, sql: textUserIDs},
-		{version: 4, sql: messageAttachments},
-		{version: 5, sql: e2eeKeys},
-		{version: 6, sql: opaqueMessages},
-		{version: 7, sql: e2eeKeyChanges},
-		{version: 8, sql: plaintextMessages},
+		{version: 1, sql: mustSQL("001_init.sql")},
+		{version: 2, sql: mustSQL("002_message_idempotency_scope.sql")},
+		{version: 3, sql: mustSQL("003_text_user_ids.sql")},
+		{version: 4, sql: mustSQL("004_message_attachments.sql")},
+		{version: 5, sql: mustSQL("005_e2ee_keys.sql")},
+		{version: 6, sql: mustSQL("006_opaque_messages.sql")},
+		{version: 7, sql: mustSQL("007_e2ee_key_changes.sql")},
+		{version: 8, sql: mustSQL("008_plaintext_messages.sql")},
+		{version: 9, sql: mustSQL("009_video_kind.sql")},
+		{version: 10, sql: mustSQL("010_message_reactions.sql")},
 	}
 	for _, item := range all {
 		var applied bool

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import styles from './Button.module.css';
 
-type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'link';
+type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'link' | 'icon';
 
 type ButtonProps = {
     children: ReactNode;

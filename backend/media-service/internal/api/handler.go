@@ -99,8 +99,8 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid key")
 			return
 		}
-		if !strings.HasPrefix(key, "avatars/") {
-			writeError(w, http.StatusBadRequest, "uploads must use avatars/ prefix")
+		if !allowedUploadPrefix(key) {
+			writeError(w, http.StatusBadRequest, "uploads must use avatars/ or chats/ prefix")
 			return
 		}
 	}
@@ -136,13 +136,20 @@ func (h *Handler) download(w http.ResponseWriter, r *http.Request) {
 	if obj.ContentType != "" {
 		w.Header().Set("Content-Type", obj.ContentType)
 	}
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, storage.SanitizeKey(key)))
+	filename := storage.SanitizeKey(key)
+	disposition := "inline"
+	if r.URL.Query().Get("download") == "1" || isDocumentContentType(obj.ContentType) {
+		disposition = "attachment"
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disposition, filename))
 	if obj.Size > 0 {
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", obj.Size))
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if strings.HasPrefix(key, "avatars/") {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
+	} else {
+		w.Header().Set("Cache-Control", "private, max-age=3600")
 	}
 
 	if _, err := io.Copy(w, obj.Body); err != nil {
@@ -187,6 +194,22 @@ func parseKey(r *http.Request) (string, bool) {
 		return "", false
 	}
 	return key, true
+}
+
+func allowedUploadPrefix(key string) bool {
+	return strings.HasPrefix(key, "avatars/") || strings.HasPrefix(key, "chats/")
+}
+
+func isDocumentContentType(contentType string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
+	if normalized == "" {
+		return false
+	}
+	if strings.HasPrefix(normalized, "image/") || strings.HasPrefix(normalized, "video/") ||
+		strings.HasPrefix(normalized, "audio/") {
+		return false
+	}
+	return true
 }
 
 func randomID() (string, error) {

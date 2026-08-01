@@ -1,16 +1,21 @@
 package chat
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"path"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/crucified999/chat-service/internal/media"
 	"github.com/crucified999/chat-service/internal/models"
+	"github.com/crucified999/chat-service/internal/presence"
 	"github.com/crucified999/chat-service/internal/repository"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -33,17 +38,30 @@ type Publisher interface {
 }
 
 type Service struct {
-	rooms     *repository.RoomRepository
-	messages  *repository.MessageRepository
-	publisher Publisher
+	rooms      *repository.RoomRepository
+	messages   *repository.MessageRepository
+	presence   *presence.Store
+	publisher  Publisher
+	media      *media.Client
+	publicBase string
 }
 
 func NewService(
 	rooms *repository.RoomRepository,
 	messages *repository.MessageRepository,
+	presenceStore *presence.Store,
 	publisher Publisher,
+	mediaClient *media.Client,
+	publicBase string,
 ) *Service {
-	return &Service{rooms: rooms, messages: messages, publisher: publisher}
+	return &Service{
+		rooms:      rooms,
+		messages:   messages,
+		presence:   presenceStore,
+		publisher:  publisher,
+		media:      mediaClient,
+		publicBase: strings.TrimRight(strings.TrimSpace(publicBase), "/"),
+	}
 }
 
 func (s *Service) CreateRoom(
@@ -117,6 +135,7 @@ func (s *Service) ListMessages(
 	if err := s.requireMember(ctx, roomID, userID); err != nil {
 		return models.MessagePage{}, err
 	}
+
 	limit = normalizeLimit(limit, 50, 100)
 	beforeTime, beforeID, err := decodeCursor(cursor)
 	if err != nil {
@@ -132,6 +151,9 @@ func (s *Service) ListMessages(
 		page.Items = items[:limit]
 		last := page.Items[len(page.Items)-1]
 		page.NextCursor = encodeCursor(last.CreatedAt, last.ID)
+	}
+	for index := range page.Items {
+		s.enrichMessage(&page.Items[index])
 	}
 	return page, nil
 }
@@ -156,7 +178,8 @@ func (s *Service) SendMessage(
 		input.Kind = models.MessageKindText
 	}
 	switch input.Kind {
-	case models.MessageKindText, models.MessageKindImage, models.MessageKindFile, models.MessageKindVoice:
+	case models.MessageKindText, models.MessageKindImage, models.MessageKindVideo,
+		models.MessageKindFile, models.MessageKindVoice:
 	default:
 		return models.Message{}, fmt.Errorf("%w: unsupported message kind", ErrInvalidInput)
 	}
@@ -164,14 +187,25 @@ func (s *Service) SendMessage(
 		if input.Content == "" || len([]rune(input.Content)) > 4000 {
 			return models.Message{}, fmt.Errorf("%w: invalid content", ErrInvalidInput)
 		}
-	} else if len([]rune(input.Content)) > 4000 {
-		return models.Message{}, fmt.Errorf("%w: invalid content", ErrInvalidInput)
+		if len(input.Attachments) > 0 {
+			return models.Message{}, fmt.Errorf("%w: text messages cannot have attachments", ErrInvalidInput)
+		}
+	} else {
+		if len([]rune(input.Content)) > 4000 {
+			return models.Message{}, fmt.Errorf("%w: invalid content", ErrInvalidInput)
+		}
+		attachments, err := s.normalizeAttachments(roomID, userID, input.Kind, input.Attachments)
+		if err != nil {
+			return models.Message{}, err
+		}
+		input.Attachments = attachments
 	}
 
 	message, err := s.messages.Save(ctx, roomID, userID, input)
 	if err != nil {
 		return models.Message{}, mapRepositoryError(err)
 	}
+	s.enrichMessage(&message)
 	if err := s.publishRoomEvent(ctx, roomID, "message.created", message, ""); err != nil {
 		return message, fmt.Errorf("publish message: %w", err)
 	}
@@ -191,6 +225,310 @@ func (s *Service) SetTyping(
 		"user_id":   userID,
 		"is_typing": isTyping,
 	}, userID)
+}
+
+func (s *Service) AddReaction(
+	ctx context.Context,
+	userID, roomID, messageID, reactionStr string,
+) (models.MessageReaction, error) {
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return models.MessageReaction{}, err
+	}
+	reaction, err := s.messages.AddReaction(ctx, roomID, userID, messageID, reactionStr)
+	if err != nil {
+		return models.MessageReaction{}, err
+	}
+	if err := s.publishRoomEvent(ctx, roomID, "reaction.updated", map[string]any{
+		"room_id":    roomID,
+		"message_id": reaction.MessageID,
+		"user_id":    reaction.UserID,
+		"reaction":   reaction.Reaction,
+		"created_at": reaction.CreatedAt.UTC().Format(time.RFC3339Nano),
+	}, userID); err != nil {
+		return reaction, fmt.Errorf("publish reaction: %w", err)
+	}
+	return reaction, nil
+}
+
+func (s *Service) RemoveReaction(
+	ctx context.Context,
+	userID, roomID, messageID, reactionStr string,
+) error {
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return err
+	}
+	if err := s.messages.RemoveReaction(ctx, roomID, userID, messageID, reactionStr); err != nil {
+		return err
+	}
+	if err := s.publishRoomEvent(ctx, roomID, "reaction.updated", map[string]any{
+		"room_id":    roomID,
+		"message_id": messageID,
+		"user_id":    userID,
+		"reaction":   "",
+		"created_at": time.Now().UTC().Format(time.RFC3339Nano),
+	}, userID); err != nil {
+		return fmt.Errorf("publish reaction: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) UploadMedia(
+	ctx context.Context,
+	userID, roomID, kind, filename, contentType string,
+	body io.Reader,
+	_ int64,
+	width, height, durationMs *int,
+) (models.UploadMediaResult, error) {
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return models.UploadMediaResult{}, err
+	}
+	if !s.media.Enabled() {
+		return models.UploadMediaResult{}, fmt.Errorf("%w: media uploads are unavailable", ErrInvalidInput)
+	}
+	kind = strings.TrimSpace(kind)
+	switch kind {
+	case models.MessageKindImage, models.MessageKindVideo, models.MessageKindFile:
+	default:
+		return models.UploadMediaResult{}, fmt.Errorf("%w: unsupported media kind", ErrInvalidInput)
+	}
+	contentType = strings.TrimSpace(strings.Split(contentType, ";")[0])
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	if err := validateMimeForKind(kind, contentType); err != nil {
+		return models.UploadMediaResult{}, err
+	}
+
+	payload, err := io.ReadAll(io.LimitReader(body, models.MaxAttachmentBytes+1))
+	if err != nil {
+		return models.UploadMediaResult{}, fmt.Errorf("read upload body: %w", err)
+	}
+	if len(payload) == 0 {
+		return models.UploadMediaResult{}, fmt.Errorf("%w: empty file", ErrInvalidInput)
+	}
+	if len(payload) > models.MaxAttachmentBytes {
+		return models.UploadMediaResult{}, fmt.Errorf("%w: invalid file size", ErrInvalidInput)
+	}
+	size := int64(len(payload))
+
+	filename = sanitizeFileName(filename)
+	ext := path.Ext(filename)
+	objectID := uuid.NewString()
+	key := fmt.Sprintf("chats/%s/%s/%s%s", roomID, userID, objectID, ext)
+
+	uploaded, err := s.media.Upload(ctx, userID, key, filename, contentType, bytes.NewReader(payload))
+	if err != nil {
+		return models.UploadMediaResult{}, fmt.Errorf("upload media: %w", err)
+	}
+	if uploaded.ContentType == "" {
+		uploaded.ContentType = contentType
+	}
+	if uploaded.Size <= 0 {
+		uploaded.Size = size
+	}
+
+	return models.UploadMediaResult{
+		MediaKey:   uploaded.Key,
+		Kind:       kind,
+		MimeType:   uploaded.ContentType,
+		SizeBytes:  uploaded.Size,
+		FileName:   &filename,
+		Width:      width,
+		Height:     height,
+		DurationMs: durationMs,
+	}, nil
+}
+
+func (s *Service) OpenAttachment(
+	ctx context.Context,
+	userID, roomID, attachmentID string,
+) (models.MessageAttachment, media.Object, error) {
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return models.MessageAttachment{}, media.Object{}, err
+	}
+	attachment, err := s.messages.GetAttachment(ctx, roomID, attachmentID)
+	if err != nil {
+		return models.MessageAttachment{}, media.Object{}, mapRepositoryError(err)
+	}
+	object, err := s.media.Download(ctx, userID, attachment.MediaKey)
+	if err != nil {
+		if strings.Contains(err.Error(), "not found") {
+			return models.MessageAttachment{}, media.Object{}, ErrNotFound
+		}
+		return models.MessageAttachment{}, media.Object{}, err
+	}
+	s.enrichAttachment(roomID, &attachment)
+	return attachment, object, nil
+}
+
+func (s *Service) normalizeAttachments(
+	roomID, userID, messageKind string,
+	input []models.AttachmentInput,
+) ([]models.AttachmentInput, error) {
+	if len(input) == 0 {
+		return nil, fmt.Errorf("%w: attachments required", ErrInvalidInput)
+	}
+	if len(input) > 10 {
+		return nil, fmt.Errorf("%w: too many attachments", ErrInvalidInput)
+	}
+	prefix := fmt.Sprintf("chats/%s/%s/", roomID, userID)
+	result := make([]models.AttachmentInput, 0, len(input))
+	for _, item := range input {
+		item.Kind = strings.TrimSpace(item.Kind)
+		item.MediaKey = strings.TrimSpace(item.MediaKey)
+		item.MimeType = strings.TrimSpace(strings.Split(item.MimeType, ";")[0])
+		if item.Kind == "" {
+			item.Kind = messageKind
+		}
+		if item.Kind != messageKind {
+			return nil, fmt.Errorf("%w: attachment kind mismatch", ErrInvalidInput)
+		}
+		switch item.Kind {
+		case models.MessageKindImage, models.MessageKindVideo, models.MessageKindFile, models.MessageKindVoice:
+		default:
+			return nil, fmt.Errorf("%w: unsupported attachment kind", ErrInvalidInput)
+		}
+		if item.MediaKey == "" || strings.Contains(item.MediaKey, "..") ||
+			!strings.HasPrefix(item.MediaKey, prefix) {
+			return nil, fmt.Errorf("%w: invalid media key", ErrInvalidInput)
+		}
+		if item.MimeType == "" {
+			return nil, fmt.Errorf("%w: mime type required", ErrInvalidInput)
+		}
+		if err := validateMimeForKind(item.Kind, item.MimeType); err != nil {
+			return nil, err
+		}
+		if item.SizeBytes <= 0 || item.SizeBytes > models.MaxAttachmentBytes {
+			return nil, fmt.Errorf("%w: invalid attachment size", ErrInvalidInput)
+		}
+		if item.FileName != nil {
+			name := sanitizeFileName(*item.FileName)
+			item.FileName = &name
+		}
+		if item.DurationMs != nil && (*item.DurationMs <= 0 || *item.DurationMs > 600000) {
+			return nil, fmt.Errorf("%w: invalid duration", ErrInvalidInput)
+		}
+		if item.Width != nil && *item.Width <= 0 {
+			return nil, fmt.Errorf("%w: invalid width", ErrInvalidInput)
+		}
+		if item.Height != nil && *item.Height <= 0 {
+			return nil, fmt.Errorf("%w: invalid height", ErrInvalidInput)
+		}
+		result = append(result, item)
+	}
+	return result, nil
+}
+
+func (s *Service) enrichMessage(message *models.Message) {
+	for index := range message.Attachments {
+		s.enrichAttachment(message.RoomID, &message.Attachments[index])
+	}
+}
+
+func (s *Service) enrichAttachment(roomID string, attachment *models.MessageAttachment) {
+	url := fmt.Sprintf(
+		"%s/v1/rooms/%s/attachments/%s",
+		s.publicBase,
+		roomID,
+		attachment.ID,
+	)
+	attachment.URL = &url
+}
+
+func validateMimeForKind(kind, mimeType string) error {
+	normalized := strings.ToLower(mimeType)
+	switch kind {
+	case models.MessageKindImage:
+		if !strings.HasPrefix(normalized, "image/") {
+			return fmt.Errorf("%w: image mime type required", ErrInvalidInput)
+		}
+	case models.MessageKindVideo:
+		if !strings.HasPrefix(normalized, "video/") {
+			return fmt.Errorf("%w: video mime type required", ErrInvalidInput)
+		}
+	case models.MessageKindVoice:
+		if !strings.HasPrefix(normalized, "audio/") {
+			return fmt.Errorf("%w: audio mime type required", ErrInvalidInput)
+		}
+	case models.MessageKindFile:
+		// Documents and any binary payload are allowed.
+	}
+	return nil
+}
+
+func sanitizeFileName(value string) string {
+	name := path.Base(strings.ReplaceAll(strings.TrimSpace(value), "\\", "/"))
+	if name == "" || name == "." || name == ".." {
+		return "file"
+	}
+	if len([]rune(name)) > 255 {
+		runes := []rune(name)
+		name = string(runes[:255])
+	}
+	return name
+}
+
+func (s *Service) HandleConnect(
+	ctx context.Context,
+	userID, sessionID string,
+) ([]presence.Status, error) {
+	becameOnline, err := s.presence.TouchOnline(ctx, userID, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if becameOnline {
+		if err := s.publishPresence(ctx, userID, true, nil); err != nil {
+			return nil, err
+		}
+	}
+
+	contactIDs, err := s.rooms.ListContactIDs(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.presence.GetMany(ctx, contactIDs)
+}
+
+func (s *Service) HandleDisconnect(ctx context.Context, userID, sessionID string) error {
+	becameOffline, lastSeen, err := s.presence.Leave(ctx, userID, sessionID)
+	if err != nil {
+		return err
+	}
+	if !becameOffline {
+		return nil
+	}
+	return s.publishPresence(ctx, userID, false, &lastSeen)
+}
+
+func (s *Service) publishPresence(
+	ctx context.Context,
+	userID string,
+	online bool,
+	lastSeen *time.Time,
+) error {
+	recipients, err := s.rooms.ListContactIDs(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if len(recipients) == 0 {
+		return nil
+	}
+	data := map[string]any{
+		"user_id": userID,
+		"online":  online,
+	}
+	if lastSeen != nil {
+		data["last_seen"] = lastSeen.UTC().Format(time.RFC3339Nano)
+	}
+	payload, err := json.Marshal(map[string]any{"type": "presence.updated", "data": data})
+	if err != nil {
+		return err
+	}
+	return s.publisher.Publish(ctx, Delivery{
+		EventID:    uuid.NewString(),
+		Recipients: recipients,
+		Payload:    payload,
+	})
 }
 
 func (s *Service) MarkRead(

@@ -1,4 +1,8 @@
 export { fetchCountryByIp } from './geo';
 export { logout, refreshSession } from './auth';
 export type { LogoutResponse, RefreshSessionResponse } from './auth';
-export { ApiError, apiRequest, isApiError } from './http';
+export { ApiError, apiRequest, chatRequest, isApiError } from './http';
+export {
+    subscribeChatSocket,
+    type ChatSocketMessageHandler,
+} from './ws';

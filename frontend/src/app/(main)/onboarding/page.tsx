@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { OnboardingForm } from '@/features/onboarding';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
-import { UnisonLogo } from '@/shared/ui';
+import { AuthLoading, UnisonLogo } from '@/shared/ui';
 import styles from './page.module.css';
 
 export default function OnboardingPage() {
@@ -61,7 +61,7 @@ export default function OnboardingPage() {
     }, [router]);
 
     if (!isReady) {
-        return null;
+        return <AuthLoading />;
     }
 
     return (

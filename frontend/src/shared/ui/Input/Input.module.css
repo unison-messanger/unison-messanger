@@ -1,14 +1,9 @@
-.field {
-    position: relative;
-    width: 100%;
-}
-
 .input {
     width: 100%;
     min-height: var(--field-min-height);
     border: 1px solid var(--field-border);
     border-radius: var(--field-border-radius);
-    padding: 0 var(--field-padding-x) 0;
+    padding: 0 var(--field-padding-x);
     font-size: var(--field-font-size);
     font-weight: var(--field-font-weight);
     color: var(--field-text);
@@ -20,4 +15,13 @@
 .input:focus {
     outline: none;
     border-color: var(--field-border-focus);
+}
+
+.input::placeholder {
+    color: var(--field-label);
+}
+
+.input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }

@@ -14,9 +14,11 @@ import (
 	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/container"
 	"github.com/crucified999/chat-service/internal/httpapi"
+	"github.com/crucified999/chat-service/internal/media"
 	"github.com/crucified999/chat-service/internal/migrations"
 	"github.com/crucified999/chat-service/internal/pkg/config"
 	"github.com/crucified999/chat-service/internal/pkg/logger"
+	"github.com/crucified999/chat-service/internal/presence"
 	"github.com/crucified999/chat-service/internal/wsserver"
 )
 
@@ -60,7 +62,16 @@ func run(appLogger logger.Logger) error {
 	}()
 
 	authenticator := auth.New(cfg.JWT.Secret, app.Redis.Client)
-	chatService := chat.NewService(app.RoomRepo, app.MessageRepo, hub)
+	presenceStore := presence.NewStore(app.Redis.Client)
+	mediaClient := media.NewClient(cfg.Media.BaseURL, cfg.JWT.Secret)
+	chatService := chat.NewService(
+		app.RoomRepo,
+		app.MessageRepo,
+		presenceStore,
+		hub,
+		mediaClient,
+		cfg.Server.PublicBaseURL,
+	)
 	wsServer := wsserver.NewWsServer(
 		hub,
 		authenticator,
@@ -81,8 +92,8 @@ func run(appLogger logger.Logger) error {
 		Addr:              cfg.Server.Address,
 		Handler:           handler,
 		ReadHeaderTimeout: cfg.Server.ReadHeaderTimeout,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		ReadTimeout:       2 * time.Minute,
+		WriteTimeout:      2 * time.Minute,
 		IdleTimeout:       90 * time.Second,
 		MaxHeaderBytes:    16 * 1024,
 	}

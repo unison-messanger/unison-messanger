@@ -81,6 +81,7 @@ func (h *Hub) Unregister(client *Client) {
 		}
 	}
 	h.mu.Unlock()
+	client.leavePresence()
 	client.Close()
 }
 

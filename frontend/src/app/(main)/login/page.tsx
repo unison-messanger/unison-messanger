@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { LoginForm } from '@/features/auth/ui/LoginForm';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
-import { UnisonLogo } from '@/shared/ui';
+import { AuthLoading, UnisonLogo } from '@/shared/ui';
 import styles from './page.module.css';
 
 export default function LoginPage() {
@@ -56,7 +56,7 @@ export default function LoginPage() {
     }, [router]);
 
     if (!isReady) {
-        return null;
+        return <AuthLoading />;
     }
 
     return (

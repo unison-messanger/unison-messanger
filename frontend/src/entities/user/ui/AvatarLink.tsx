@@ -1,0 +1,30 @@
+import Link from 'next/link';
+import { Avatar } from '@/shared/ui';
+
+interface AvatarLinkProps {
+    id: string;
+    src?: string | null;
+    alt: string;
+    size?: number;
+    /** @deprecated Prefer `size`. Kept for existing call sites. */
+    width?: number;
+    /** @deprecated Prefer `size`. Kept for existing call sites. */
+    height?: number;
+}
+
+export const AvatarLink = ({
+    id,
+    src,
+    alt,
+    size,
+    width,
+    height,
+}: AvatarLinkProps) => {
+    const resolvedSize = size ?? width ?? height ?? 32;
+
+    return (
+        <Link href={`/user/${id}`}>
+            <Avatar src={src} alt={alt} name={alt} size={resolvedSize} />
+        </Link>
+    );
+};

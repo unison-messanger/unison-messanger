@@ -85,6 +85,16 @@ export class UsersController {
 	}
 
 	@ApiOperation({
+		summary: 'Get user profile by id',
+		description: 'Returns the profile of a user by id. Returns 404 if profile is not found'
+	})
+	@Get(':id')
+	@HttpCode(HttpStatus.OK)
+	public async getUser(@Param('id') id: string) {
+		return lastValueFrom(this.client.getUser({ userId: id }));
+	}
+
+	@ApiOperation({
 		summary: 'Create user profile',
 		description:
 			'Creates a profile after OTP verification. Optionally accepts a JPEG/PNG/WebP/GIF avatar. Returns 409 if profile already exists'

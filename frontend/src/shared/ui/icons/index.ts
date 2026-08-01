@@ -1,1 +1,10 @@
+export { Bookmark } from './Bookmark';
+export { Check } from './Check';
+export { Checks } from './Checks';
 export { ChevronDown } from './ChevronDown';
+export { File } from './File';
+export { Image } from './Image';
+export { Menu } from './Menu';
+export { Paperclip } from './Paperclip';
+export { PaperPlane } from './PaperPlane';
+export { Search } from './Search';

@@ -1,0 +1,479 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppDispatch, useAppSelector } from '@/app/store';
+import { notifyChatsChanged } from '@/entities/chat';
+import {
+    fetchChat,
+    selectChat,
+    selectChatError,
+    selectChatLoading,
+} from '@/entities/chat/store/chatStore';
+import {
+    listMessages,
+    markMessageRead,
+    sendMediaMessage,
+    sendMessage,
+    uploadChatMedia,
+    type Message,
+    type MessageReaction,
+    type SendAttachmentInput,
+} from '@/entities/message';
+import { preparePhotoOrVideo } from '../lib/prepareChatMedia';
+import type { ComposerAttachment } from './MessageComposer';
+import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
+import {
+    selectUserProfile,
+    type UserPreview,
+} from '@/entities/user';
+import { getAccessToken } from '@/shared/auth/accessToken';
+import { getChatApiBaseUrl } from '@/shared/config';
+import { useTranslation } from '@/shared/i18n';
+import { applyPeerReadAt, maxReadAt } from '../lib/readReceipts';
+import { sendMessageRead } from '../lib/sendMessageRead';
+import { sendTypingSet } from '../lib/sendTypingSet';
+import {
+    mergePresenceKeepTyping,
+    presenceMapFromUsers,
+    toPeerPresence,
+    withTypingState,
+} from '../model/toPeerPresence';
+import type { ChatWsPayload, PeerPresence } from '../model/types';
+import { ChatHeader } from './ChatHeader';
+import { MessageComposer } from './MessageComposer';
+import { MessageList } from './MessageList';
+import styles from './ChatPane.module.css';
+
+const PEER_TYPING_TIMEOUT_MS = 5000;
+
+interface ChatPaneProps {
+    chatId: string;
+}
+
+export function ChatPane({ chatId }: ChatPaneProps) {
+    const { t } = useTranslation();
+    const dispatch = useAppDispatch();
+    const chat = useAppSelector(selectChat);
+    const loading = useAppSelector(selectChatLoading);
+    const error = useAppSelector(selectChatError);
+    const ownProfile = useAppSelector(selectUserProfile);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [lastReadAt, setLastReadAt] = useState<string | null>(null);
+    const [sendError, setSendError] = useState<string | null>(null);
+    const [presenceByUserId, setPresenceByUserId] = useState<
+        Record<string, PeerPresence>
+    >({});
+    const socketRef = useRef<WebSocket | null>(null);
+    const peerTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const peerUserIdRef = useRef<string | null>(null);
+    const peerLastReadAtRef = useRef<string | null>(null);
+    const pendingMarkIdRef = useRef<string | null>(null);
+    const lastReadAtRef = useRef<string | null>(null);
+
+    const clearPeerTypingTimeout = () => {
+        if (peerTypingTimeoutRef.current) {
+            clearTimeout(peerTypingTimeoutRef.current);
+            peerTypingTimeoutRef.current = null;
+        }
+    };
+
+    const refreshMessages = useCallback(async () => {
+        const next = await listMessages(chatId);
+        setMessages(applyPeerReadAt(next, peerLastReadAtRef.current));
+    }, [chatId]);
+
+    useEffect(() => {
+        lastReadAtRef.current = lastReadAt;
+    }, [lastReadAt]);
+
+    useEffect(() => {
+        peerUserIdRef.current = chat?.peerUserId || null;
+    }, [chat?.peerUserId]);
+
+    useEffect(() => {
+        if (!chat?.peerLastReadAt) {
+            return;
+        }
+        const next = maxReadAt(peerLastReadAtRef.current, chat.peerLastReadAt);
+        peerLastReadAtRef.current = next;
+        setMessages((prev) => applyPeerReadAt(prev, next));
+    }, [chat?.id, chat?.peerLastReadAt]);
+
+    useEffect(() => {
+        void dispatch(fetchChat(chatId));
+        setSendError(null);
+        setMessages([]);
+        setLastReadAt(null);
+        lastReadAtRef.current = null;
+        peerLastReadAtRef.current = null;
+        pendingMarkIdRef.current = null;
+        setPresenceByUserId({});
+        clearPeerTypingTimeout();
+
+        void refreshMessages().catch(() => {
+            setMessages([]);
+        });
+
+        const token = getAccessToken();
+        if (!token) return;
+
+        const ownUserId = getUserIdFromAccessToken(token);
+        const url = new URL('/ws', getChatApiBaseUrl());
+        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(url, ['bearer', token]);
+        socketRef.current = socket;
+
+        socket.onmessage = (event) => {
+            try {
+                const payload = JSON.parse(String(event.data)) as ChatWsPayload;
+
+                if (
+                    payload.type === 'reaction.updated' &&
+                    payload.data?.room_id === chatId &&
+                    payload.data.message_id &&
+                    payload.data.user_id &&
+                    typeof payload.data.reaction === 'string'
+                ) {
+                    const messageId = payload.data.message_id;
+                    const userId = payload.data.user_id;
+                    const reactionValue = payload.data.reaction;
+                    const createdAt =
+                        payload.data.created_at ?? new Date().toISOString();
+
+                    setMessages((prev) =>
+                        prev.map((message) => {
+                            if (message.id !== messageId) {
+                                return message;
+                            }
+                            const others = message.reactions.filter(
+                                (item) => item.userId !== userId,
+                            );
+                            if (!reactionValue) {
+                                return {
+                                    ...message,
+                                    reactions: others,
+                                };
+                            }
+                            return {
+                                ...message,
+                                reactions: [
+                                    ...others,
+                                    {
+                                        messageId,
+                                        userId,
+                                        reaction: reactionValue,
+                                        createdAt,
+                                    },
+                                ],
+                            };
+                        }),
+                    );
+                    return;
+                }
+
+                if (
+                    payload.data?.room_id === chatId &&
+                    payload.type === 'message.created'
+                ) {
+                    const senderId = payload.data.sender_id;
+                    if (senderId) {
+                        clearPeerTypingTimeout();
+                        setPresenceByUserId((prev) => {
+                            const current = prev[senderId];
+                            if (!current?.isTyping) {
+                                return prev;
+                            }
+                            return {
+                                ...prev,
+                                [senderId]: { ...current, isTyping: false },
+                            };
+                        });
+                    }
+                    void refreshMessages().catch(() => {
+                        // Keep previous messages on refresh failure.
+                    });
+                    return;
+                }
+
+                if (
+                    payload.type === 'message.read' &&
+                    payload.data?.room_id === chatId &&
+                    payload.data.user_id &&
+                    payload.data.read_at
+                ) {
+                    const { user_id: readerId, read_at: readAt } = payload.data;
+
+                    if (readerId === ownUserId) {
+                        setLastReadAt((prev) => {
+                            const next = maxReadAt(prev, readAt);
+                            lastReadAtRef.current = next;
+                            return next;
+                        });
+                        if (pendingMarkIdRef.current === payload.data.message_id) {
+                            pendingMarkIdRef.current = null;
+                        }
+                        return;
+                    }
+
+                    const peerUserId = peerUserIdRef.current;
+                    if (!peerUserId || readerId === peerUserId) {
+                        peerLastReadAtRef.current = readAt;
+                        setMessages((prev) => applyPeerReadAt(prev, readAt));
+                    }
+                    return;
+                }
+
+                if (payload.type === 'presence.snapshot' && Array.isArray(payload.data?.users)) {
+                    setPresenceByUserId(presenceMapFromUsers(payload.data.users));
+                    return;
+                }
+
+                if (payload.type === 'presence.updated' && payload.data?.user_id) {
+                    const presence = toPeerPresence(payload.data);
+                    if (!presence) return;
+                    const userId = payload.data.user_id;
+                    setPresenceByUserId((prev) => ({
+                        ...prev,
+                        [userId]: mergePresenceKeepTyping(prev[userId], presence),
+                    }));
+                    return;
+                }
+
+                if (
+                    payload.type === 'typing.updated' &&
+                    payload.data?.room_id === chatId &&
+                    payload.data.user_id
+                ) {
+                    const userId = payload.data.user_id;
+                    const isTyping = Boolean(payload.data.is_typing);
+
+                    setPresenceByUserId((prev) => ({
+                        ...prev,
+                        [userId]: withTypingState(prev[userId], isTyping),
+                    }));
+
+                    clearPeerTypingTimeout();
+                    if (isTyping) {
+                        peerTypingTimeoutRef.current = setTimeout(() => {
+                            setPresenceByUserId((prev) => {
+                                const current = prev[userId];
+                                if (!current?.isTyping) {
+                                    return prev;
+                                }
+                                return {
+                                    ...prev,
+                                    [userId]: { ...current, isTyping: false },
+                                };
+                            });
+                        }, PEER_TYPING_TIMEOUT_MS);
+                    }
+                }
+            } catch {
+                // Ignore malformed transport events.
+            }
+        };
+
+        return () => {
+            clearPeerTypingTimeout();
+            socketRef.current = null;
+            socket.close();
+        };
+    }, [chatId, dispatch, refreshMessages]);
+
+    const handleIncomingFullyVisible = useCallback(
+        (message: Message) => {
+            const currentLastReadAt = maxReadAt(lastReadAtRef.current, chat?.lastReadAt ?? null);
+            if (
+                currentLastReadAt &&
+                new Date(message.createdAt).getTime() <=
+                    new Date(currentLastReadAt).getTime()
+            ) {
+                return;
+            }
+            if (pendingMarkIdRef.current === message.id) {
+                return;
+            }
+
+            pendingMarkIdRef.current = message.id;
+            lastReadAtRef.current = message.createdAt;
+            setLastReadAt(message.createdAt);
+
+            const sent = sendMessageRead(socketRef.current, chatId, message.id);
+            if (!sent) {
+                void markMessageRead(chatId, message.id)
+                    .then(() => {
+                        pendingMarkIdRef.current = null;
+                        notifyChatsChanged();
+                    })
+                    .catch(() => {
+                        pendingMarkIdRef.current = null;
+                    });
+            }
+        },
+        [chat?.lastReadAt, chatId],
+    );
+
+    const handleReactionChange = useCallback(
+        (messageId: string, reaction: MessageReaction) => {
+            setMessages((prev) =>
+                prev.map((message) => {
+                    if (message.id !== messageId) {
+                        return message;
+                    }
+                    const others = message.reactions.filter(
+                        (item) => item.userId !== reaction.userId,
+                    );
+                    if (!reaction.reaction) {
+                        return {
+                            ...message,
+                            reactions: others,
+                        };
+                    }
+                    return {
+                        ...message,
+                        reactions: [...others, reaction],
+                    };
+                }),
+            );
+        },
+        [],
+    );
+
+    const handleTypingChange = useCallback(
+        (isTyping: boolean) => {
+            sendTypingSet(socketRef.current, chatId, isTyping);
+        },
+        [chatId],
+    );
+
+    const userPreviewSeed = useMemo((): UserPreview[] => {
+        const seed: UserPreview[] = [];
+        if (ownProfile) {
+            seed.push({
+                id: ownProfile.id,
+                name: ownProfile.displayName || ownProfile.username,
+                avatarUrl: ownProfile.avatar || null,
+            });
+        }
+        if (chat?.peerUserId) {
+            seed.push({
+                id: chat.peerUserId,
+                name: chat.title,
+                avatarUrl: chat.avatarUrl,
+            });
+        }
+        return seed;
+    }, [ownProfile, chat?.peerUserId, chat?.title, chat?.avatarUrl]);
+
+    if (loading) {
+        return (
+            <div className={styles.empty}>
+                <p className={styles.emptyTitle}>Loading…</p>
+            </div>
+        );
+    }
+
+    if (!chat || error) {
+        return (
+            <div className={styles.empty}>
+                <p className={styles.emptyTitle}>
+                    {error ?? t('messenger.chatNotFound')}
+                </p>
+            </div>
+        );
+    }
+
+    const peerPresence = chat.peerUserId
+        ? (presenceByUserId[chat.peerUserId] ?? null)
+        : null;
+    const effectiveLastReadAt = maxReadAt(lastReadAt, chat.lastReadAt);
+
+    const handleSend = async (text: string, attachments: ComposerAttachment[]) => {
+        setSendError(null);
+        try {
+            if (attachments.length === 0) {
+                await sendMessage(chatId, text);
+            } else {
+                const groups: Record<'image' | 'video' | 'file', SendAttachmentInput[]> = {
+                    image: [],
+                    video: [],
+                    file: [],
+                };
+
+                for (const item of attachments) {
+                    if (item.mode === 'photo_or_video') {
+                        const prepared = await preparePhotoOrVideo(item.file);
+                        const uploaded = await uploadChatMedia(
+                            chatId,
+                            prepared.file,
+                            prepared.kind,
+                            {
+                                width: prepared.width,
+                                height: prepared.height,
+                                durationMs: prepared.durationMs,
+                            },
+                        );
+                        groups[prepared.kind].push({
+                            kind: prepared.kind,
+                            mediaKey: uploaded.mediaKey,
+                            mimeType: uploaded.mimeType,
+                            sizeBytes: uploaded.sizeBytes,
+                            fileName: uploaded.fileName,
+                            width: uploaded.width,
+                            height: uploaded.height,
+                            durationMs: uploaded.durationMs,
+                        });
+                    } else {
+                        const uploaded = await uploadChatMedia(chatId, item.file, 'file');
+                        groups.file.push({
+                            kind: 'file',
+                            mediaKey: uploaded.mediaKey,
+                            mimeType: uploaded.mimeType,
+                            sizeBytes: uploaded.sizeBytes,
+                            fileName: uploaded.fileName,
+                        });
+                    }
+                }
+
+                let caption = text;
+                for (const kind of ['image', 'video', 'file'] as const) {
+                    const items = groups[kind];
+                    if (items.length === 0) {
+                        continue;
+                    }
+                    await sendMediaMessage(chatId, kind, items, caption);
+                    caption = '';
+                }
+            }
+            await refreshMessages();
+            notifyChatsChanged();
+        } catch (sendErr) {
+            setSendError(sendErr instanceof Error ? sendErr.message : 'Send failed');
+            throw sendErr;
+        }
+    };
+
+    return (
+        <div className={styles.pane}>
+            <ChatHeader
+                title={chat.title}
+                avatarUrl={chat.avatarUrl}
+                presence={peerPresence}
+            />
+            {sendError && <p role="alert">{sendError}</p>}
+            <MessageList
+                chatId={chatId}
+                messages={messages}
+                lastReadAt={effectiveLastReadAt}
+                canInitialScroll
+                userPreviewSeed={userPreviewSeed}
+                onIncomingFullyVisible={handleIncomingFullyVisible}
+                onReactionChange={handleReactionChange}
+            />
+            <MessageComposer
+                onSend={handleSend}
+                onTypingChange={handleTypingChange}
+            />
+        </div>
+    );
+}

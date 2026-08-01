@@ -8,8 +8,11 @@ const (
 
 	MessageKindText  = "text"
 	MessageKindImage = "image"
+	MessageKindVideo = "video"
 	MessageKindFile  = "file"
 	MessageKindVoice = "voice"
+
+	MaxAttachmentBytes = 32 << 20 // 32 MiB
 )
 
 type MessageAttachment struct {
@@ -26,6 +29,17 @@ type MessageAttachment struct {
 	SortOrder  int16   `json:"sort_order"`
 }
 
+type AttachmentInput struct {
+	Kind       string  `json:"kind"`
+	MediaKey   string  `json:"media_key"`
+	MimeType   string  `json:"mime_type"`
+	SizeBytes  int64   `json:"size_bytes"`
+	FileName   *string `json:"file_name,omitempty"`
+	DurationMs *int    `json:"duration_ms,omitempty"`
+	Width      *int    `json:"width,omitempty"`
+	Height     *int    `json:"height,omitempty"`
+}
+
 type Message struct {
 	ID          string              `json:"id"`
 	RoomID      string              `json:"room_id"`
@@ -34,15 +48,37 @@ type Message struct {
 	Content     string              `json:"content"`
 	Kind        string              `json:"kind"`
 	Attachments []MessageAttachment `json:"attachments,omitempty"`
+	Reactions   []MessageReaction   `json:"reactions,omitempty"`
 	CreatedAt   time.Time           `json:"created_at"`
 	EditedAt    *time.Time          `json:"edited_at,omitempty"`
 	DeletedAt   *time.Time          `json:"deleted_at,omitempty"`
 }
 
+type MessageReaction struct {
+	MessageID string `json:"message_id"`
+	UserID string `json:"user_id"`
+	Reaction string `json:"reaction"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type SendMessageInput struct {
-	ClientID *string `json:"client_id,omitempty"`
-	Content  string  `json:"content"`
-	Kind     string  `json:"kind"`
+	ClientID    *string           `json:"client_id,omitempty"`
+	Content     string            `json:"content"`
+	Kind        string            `json:"kind"`
+	Attachments []AttachmentInput `json:"attachments,omitempty"`
+	Reactions   []MessageReaction `json:"reactions,omitempty"`
+}
+
+type UploadMediaResult struct {
+	MediaKey   string  `json:"media_key"`
+	URL        string  `json:"url"`
+	Kind       string  `json:"kind"`
+	MimeType   string  `json:"mime_type"`
+	SizeBytes  int64   `json:"size_bytes"`
+	FileName   *string `json:"file_name,omitempty"`
+	Width      *int    `json:"width,omitempty"`
+	Height     *int    `json:"height,omitempty"`
+	DurationMs *int    `json:"duration_ms,omitempty"`
 }
 
 type Room struct {
@@ -52,10 +88,11 @@ type Room struct {
 	CreatedBy   string     `json:"created_by"`
 	MemberIDs   []string   `json:"member_ids"`
 	LastMessage *Message   `json:"last_message,omitempty"`
-	UnreadCount int64      `json:"unread_count"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	LastReadAt  *time.Time `json:"last_read_at,omitempty"`
+	UnreadCount    int64      `json:"unread_count"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	LastReadAt     *time.Time `json:"last_read_at,omitempty"`
+	PeerLastReadAt *time.Time `json:"peer_last_read_at,omitempty"`
 }
 
 type CreateRoomInput struct {

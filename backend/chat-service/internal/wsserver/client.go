@@ -22,25 +22,28 @@ const (
 )
 
 type Client struct {
-	Hub     *Hub
-	UserID  string
-	Conn    *websocket.Conn
-	Service *chat.Service
-	Send    chan []byte
-	Done    chan struct{}
-	Log     logger.Logger
-	once    sync.Once
+	Hub       *Hub
+	UserID    string
+	SessionID string
+	Conn      *websocket.Conn
+	Service   *chat.Service
+	Send      chan []byte
+	Done      chan struct{}
+	Log       logger.Logger
+	once      sync.Once
+	leaveOnce sync.Once
 }
 
 type clientCommand struct {
-	Type      string  `json:"type"`
-	RequestID string  `json:"request_id,omitempty"`
-	RoomID    string  `json:"room_id"`
-	ClientID  *string `json:"client_id,omitempty"`
-	Content   string  `json:"content,omitempty"`
-	Kind      string  `json:"kind,omitempty"`
-	MessageID string  `json:"message_id,omitempty"`
-	IsTyping  *bool   `json:"is_typing,omitempty"`
+	Type        string                   `json:"type"`
+	RequestID   string                   `json:"request_id,omitempty"`
+	RoomID      string                   `json:"room_id"`
+	ClientID    *string                  `json:"client_id,omitempty"`
+	Content     string                   `json:"content,omitempty"`
+	Kind        string                   `json:"kind,omitempty"`
+	Attachments []models.AttachmentInput `json:"attachments,omitempty"`
+	MessageID   string                   `json:"message_id,omitempty"`
+	IsTyping    *bool                    `json:"is_typing,omitempty"`
 }
 
 func (c *Client) ReadPump() {
@@ -107,9 +110,10 @@ func (c *Client) handleCommand(raw []byte) {
 	switch command.Type {
 	case "message.send":
 		_, err = c.Service.SendMessage(ctx, c.UserID, command.RoomID, models.SendMessageInput{
-			ClientID: command.ClientID,
-			Content:  command.Content,
-			Kind:     command.Kind,
+			ClientID:    command.ClientID,
+			Content:     command.Content,
+			Kind:        command.Kind,
+			Attachments: command.Attachments,
 		})
 	case "typing.set":
 		if command.IsTyping == nil {
@@ -159,6 +163,19 @@ func (c *Client) Close() {
 	c.once.Do(func() {
 		close(c.Done)
 		_ = c.Conn.Close()
+	})
+}
+
+func (c *Client) leavePresence() {
+	c.leaveOnce.Do(func() {
+		if c.Service == nil || c.SessionID == "" {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+		defer cancel()
+		if err := c.Service.HandleDisconnect(ctx, c.UserID, c.SessionID); err != nil {
+			c.Log.Warn("failed to update presence on disconnect", "err", err)
+		}
 	})
 }
 

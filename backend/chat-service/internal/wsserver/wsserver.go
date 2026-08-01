@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/crucified999/chat-service/internal/auth"
 	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/pkg/logger"
+	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 )
 
@@ -17,6 +19,7 @@ type WsServer struct {
 	hub            *Hub
 	authenticator  *auth.Authenticator
 	service        *chat.Service
+	instanceID     string
 	allowedOrigins map[string]struct{}
 	logger         logger.Logger
 }
@@ -32,10 +35,15 @@ func NewWsServer(
 	for _, origin := range allowedOrigins {
 		origins[origin] = struct{}{}
 	}
+	instanceID, err := os.Hostname()
+	if err != nil || instanceID == "" {
+		instanceID = uuid.NewString()
+	}
 	return &WsServer{
 		hub:            hub,
 		authenticator:  authenticator,
 		service:        service,
+		instanceID:     instanceID,
 		allowedOrigins: origins,
 		logger:         log.With("component", "websocket"),
 	}
@@ -71,16 +79,27 @@ func (s *WsServer) ServeWs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sessionID := s.instanceID + ":" + uuid.NewString()
 	client := &Client{
-		Hub:     s.hub,
-		UserID:  claims.UserID,
-		Conn:    conn,
-		Service: s.service,
-		Send:    make(chan []byte, 256),
-		Done:    make(chan struct{}),
-		Log:     s.logger.With("user_id", claims.UserID),
+		Hub:       s.hub,
+		UserID:    claims.UserID,
+		SessionID: sessionID,
+		Conn:      conn,
+		Service:   s.service,
+		Send:      make(chan []byte, 256),
+		Done:      make(chan struct{}),
+		Log:       s.logger.With("user_id", claims.UserID),
 	}
 	s.hub.Register(client)
+
+	presenceCtx, presenceCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer presenceCancel()
+	snapshot, err := s.service.HandleConnect(presenceCtx, claims.UserID, sessionID)
+	if err != nil {
+		s.logger.Warn("failed to update presence on connect", "err", err, "user_id", claims.UserID)
+		s.hub.Unregister(client)
+		return
+	}
 
 	go client.WritePump()
 	go client.ReadPump()
@@ -90,6 +109,14 @@ func (s *WsServer) ServeWs(w http.ResponseWriter, r *http.Request) {
 		"data": map[string]string{"user_id": claims.UserID},
 	})
 	if !client.Enqueue(ready) {
+		s.hub.Unregister(client)
+		return
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"type": "presence.snapshot",
+		"data": map[string]any{"users": snapshot},
+	})
+	if !client.Enqueue(payload) {
 		s.hub.Unregister(client)
 	}
 }

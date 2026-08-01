@@ -38,3 +38,13 @@ Send a plaintext message:
 Connect with `new WebSocket(url, ["bearer", accessToken])`. Replicas remain
 stateless, use shared PostgreSQL/Redis, and drop slow clients with bounded
 queues.
+
+### Presence
+
+Online/offline is tracked in Redis per WebSocket session. A user is online while
+at least one session exists. Events go only to users who share a room.
+
+After `ready`, the connecting client receives `presence.snapshot` with contact
+statuses (`user_id`, `online`, optional `last_seen`). Contacts receive
+`presence.updated` when someone becomes online or offline (`last_seen` is set
+on offline).
