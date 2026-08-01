@@ -169,6 +169,16 @@ func (r *MessageRepository) List(
 	for index := range result {
 		result[index].Reactions = byMessageReactions[result[index].ID]
 	}
+
+	byReplyTo, err := r.loadReplyTo(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for index := range result {
+		if replyTo, ok := byReplyTo[result[index].ID]; ok {
+			result[index].ReplyTo = &replyTo
+		}
+	}
 	return result, nil
 }
 
@@ -204,7 +214,18 @@ func (r *MessageRepository) RemoveReaction(
 		_, err := tx.Exec(ctx, "DELETE FROM chat_message_reactions WHERE message_id = $1 AND user_id = $2 AND reaction = $3", messageID, userID, reactionStr)
 		return err
 	})
-	return err	
+	return err
+}
+
+func (r *MessageRepository) AddReply(
+	ctx context.Context,
+	roomID, userID, messageID, replyID string,
+) (models.MessageReply, error) {
+	var reply models.MessageReply
+	err := r.db.Transaction(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "INSERT INTO chat_message_replies (message_id, reply_id) VALUES ($1, $2) RETURNING message_id, reply_id, created_at", messageID, replyID).Scan(&reply.MessageID, &reply.ReplyID, &reply.CreatedAt)
+	})
+	return reply, err
 }
 
 func (r *MessageRepository) GetAttachment(
@@ -306,6 +327,35 @@ func loadAttachmentsTx(
 			return nil, fmt.Errorf("scan attachment: %w", err)
 		}
 		result[messageID] = append(result[messageID], attachment)
+	}
+	return result, rows.Err()
+}
+
+func (r *MessageRepository) loadReplyTo(
+	ctx context.Context,
+	messageIDs []string,
+) (map[string]models.MessageReplyTo, error) {
+	rows, err := r.db.Pool.Query(ctx, `
+		SELECT r.reply_id, r.message_id, m.sender_id, m.content
+		FROM chat_message_replies r
+		JOIN chat_messages m ON m.id = r.message_id
+		WHERE r.reply_id = ANY($1::uuid[])
+	`, messageIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list reply_to: %w", err)
+	}
+	defer rows.Close()
+
+	result := make(map[string]models.MessageReplyTo, len(messageIDs))
+	for rows.Next() {
+		var replyID string
+		var replyTo models.MessageReplyTo
+		if err := rows.Scan(
+			&replyID, &replyTo.MessageID, &replyTo.SenderID, &replyTo.Content,
+		); err != nil {
+			return nil, fmt.Errorf("scan reply_to: %w", err)
+		}
+		result[replyID] = replyTo
 	}
 	return result, rows.Err()
 }

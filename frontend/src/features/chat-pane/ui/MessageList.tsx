@@ -20,6 +20,7 @@ interface MessageListProps {
     userPreviewSeed?: UserPreview[];
     onIncomingFullyVisible: (message: Message) => void;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
+    onReply?: (message: Message) => void;
 }
 
 export function MessageList({
@@ -30,6 +31,7 @@ export function MessageList({
     userPreviewSeed = [],
     onIncomingFullyVisible,
     onReactionChange,
+    onReply,
 }: MessageListProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef(new Map<string, HTMLDivElement>());
@@ -37,17 +39,20 @@ export function MessageList({
     const onVisibleRef = useRef(onIncomingFullyVisible);
     onVisibleRef.current = onIncomingFullyVisible;
 
-    const reactionUserIds = useMemo(() => {
+    const previewUserIds = useMemo(() => {
         const ids: string[] = [];
         for (const message of messages) {
             for (const reaction of message.reactions) {
                 ids.push(reaction.userId);
             }
+            if (message.replyTo) {
+                ids.push(message.replyTo.senderId);
+            }
         }
         return ids;
     }, [messages]);
 
-    const userPreviews = useUserPreviews(reactionUserIds, userPreviewSeed);
+    const userPreviews = useUserPreviews(previewUserIds, userPreviewSeed);
 
     const firstUnreadId = useMemo(
         () => findFirstUnreadMessageId(messages, lastReadAt),
@@ -164,6 +169,7 @@ export function MessageList({
                         message={message}
                         userPreviews={userPreviews}
                         onReactionChange={onReactionChange}
+                        onReply={onReply}
                     />
                 </div>
             ))}

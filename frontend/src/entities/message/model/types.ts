@@ -21,6 +21,18 @@ export interface MessageReaction {
     createdAt: string;
 }
 
+export interface MessageReply {
+    messageId: string;
+    replyId: string;
+    createdAt: string;
+}
+
+export interface MessageReplyTo {
+    messageId: string;
+    senderId: string;
+    content: string;
+}
+
 export interface Message {
     id: string;
     chatId: string;
@@ -29,6 +41,7 @@ export interface Message {
     kind: MessageKind;
     attachments: MessageAttachment[];
     reactions: MessageReaction[];
+    replyTo: MessageReplyTo | null;
     createdAt: string;
     isMine: boolean;
     isRead: boolean;

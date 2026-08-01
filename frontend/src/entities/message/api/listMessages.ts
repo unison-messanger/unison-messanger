@@ -3,6 +3,7 @@ import type {
     MessageAttachment,
     MessageKind,
     MessageReaction,
+    MessageReplyTo,
 } from '../model/types';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
@@ -29,6 +30,12 @@ type ApiReaction = {
     created_at: string;
 };
 
+type ApiReplyTo = {
+    message_id: string;
+    sender_id: string;
+    content: string;
+};
+
 type ApiMessage = {
     id: string;
     sender_id: string;
@@ -36,6 +43,7 @@ type ApiMessage = {
     kind: string;
     attachments?: ApiAttachment[];
     reactions?: ApiReaction[];
+    reply_to?: ApiReplyTo | null;
     created_at: string;
 };
 
@@ -61,6 +69,14 @@ function mapReaction(reaction: ApiReaction): MessageReaction {
         userId: reaction.user_id,
         reaction: reaction.reaction,
         createdAt: reaction.created_at,
+    };
+}
+
+function mapReplyTo(replyTo: ApiReplyTo): MessageReplyTo {
+    return {
+        messageId: replyTo.message_id,
+        senderId: replyTo.sender_id,
+        content: replyTo.content,
     };
 }
 
@@ -91,6 +107,7 @@ export async function listMessages(chatId: string): Promise<Message[]> {
             kind: normalizeKind(message.kind),
             attachments: (message.attachments ?? []).map(mapAttachment),
             reactions: (message.reactions ?? []).map(mapReaction),
+            replyTo: message.reply_to ? mapReplyTo(message.reply_to) : null,
             createdAt: message.created_at,
             isMine: message.sender_id === ownUserId,
             isRead: false,

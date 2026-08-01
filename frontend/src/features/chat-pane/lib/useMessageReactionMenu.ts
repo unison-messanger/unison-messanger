@@ -19,6 +19,28 @@ interface UseMessageReactionMenuResult {
     };
 }
 
+function measureStackFromTarget(
+    target: EventTarget | null,
+): ReactionMenuPosition {
+    if (!(target instanceof HTMLElement)) {
+        return { left: 0, top: 0, width: 0, height: 0 };
+    }
+
+    const stack =
+        target.closest('[data-bubble-stack]') ?? target.parentElement;
+    if (!(stack instanceof HTMLElement)) {
+        return { left: 0, top: 0, width: 0, height: 0 };
+    }
+
+    const rect = stack.getBoundingClientRect();
+    return {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+    };
+}
+
 export function useMessageReactionMenu(
     enabled = true,
 ): UseMessageReactionMenuResult {
@@ -27,6 +49,7 @@ export function useMessageReactionMenu(
     );
     const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
+    const touchTargetRef = useRef<EventTarget | null>(null);
     const suppressClickRef = useRef(false);
 
     const clearLongPress = useCallback(() => {
@@ -35,14 +58,15 @@ export function useMessageReactionMenu(
             longPressTimerRef.current = null;
         }
         touchOriginRef.current = null;
+        touchTargetRef.current = null;
     }, []);
 
     const openMenuAt = useCallback(
-        (x: number, y: number) => {
+        (geometry: ReactionMenuPosition) => {
             if (!enabled) {
                 return;
             }
-            setMenuPosition({ x, y });
+            setMenuPosition(geometry);
         },
         [enabled],
     );
@@ -58,7 +82,7 @@ export function useMessageReactionMenu(
             }
             event.preventDefault();
             clearLongPress();
-            openMenuAt(event.clientX, event.clientY);
+            openMenuAt(measureStackFromTarget(event.currentTarget));
         },
         onTouchStart: (event: TouchEvent) => {
             if (!enabled || event.touches.length !== 1) {
@@ -66,19 +90,19 @@ export function useMessageReactionMenu(
             }
             const touch = event.touches[0];
             touchOriginRef.current = { x: touch.clientX, y: touch.clientY };
+            touchTargetRef.current = event.currentTarget;
             if (longPressTimerRef.current) {
                 clearTimeout(longPressTimerRef.current);
             }
             longPressTimerRef.current = setTimeout(() => {
-                const origin = touchOriginRef.current;
-                if (!origin) {
+                if (!touchOriginRef.current) {
                     return;
                 }
                 suppressClickRef.current = true;
                 if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
                     navigator.vibrate(12);
                 }
-                openMenuAt(origin.x, origin.y);
+                openMenuAt(measureStackFromTarget(touchTargetRef.current));
                 longPressTimerRef.current = null;
             }, LONG_PRESS_MS);
         },

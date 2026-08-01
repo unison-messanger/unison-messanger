@@ -49,9 +49,23 @@ type Message struct {
 	Kind        string              `json:"kind"`
 	Attachments []MessageAttachment `json:"attachments,omitempty"`
 	Reactions   []MessageReaction   `json:"reactions,omitempty"`
+	Replies     []MessageReply      `json:"replies,omitempty"`
+	ReplyTo     *MessageReplyTo     `json:"reply_to,omitempty"`
 	CreatedAt   time.Time           `json:"created_at"`
 	EditedAt    *time.Time          `json:"edited_at,omitempty"`
 	DeletedAt   *time.Time          `json:"deleted_at,omitempty"`
+}
+
+type MessageReply struct {
+	MessageID string    `json:"message_id"`
+	ReplyID   string    `json:"reply_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type MessageReplyTo struct {
+	MessageID string `json:"message_id"`
+	SenderID  string `json:"sender_id"`
+	Content   string `json:"content"`
 }
 
 type MessageReaction struct {

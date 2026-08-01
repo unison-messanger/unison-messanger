@@ -12,15 +12,26 @@ export type SendAttachmentInput = {
     height?: number;
 };
 
-export async function sendMessage(chatId: string, content: string): Promise<void> {
-    await chatRequest(`/v1/rooms/${encodeURIComponent(chatId)}/messages`, {
-        method: 'POST',
-        body: {
-            client_id: crypto.randomUUID(),
-            content,
-            kind: 'text',
+type ApiCreatedMessage = {
+    id: string;
+};
+
+export async function sendMessage(
+    chatId: string,
+    content: string,
+): Promise<{ id: string }> {
+    const result = await chatRequest<ApiCreatedMessage>(
+        `/v1/rooms/${encodeURIComponent(chatId)}/messages`,
+        {
+            method: 'POST',
+            body: {
+                client_id: crypto.randomUUID(),
+                content,
+                kind: 'text',
+            },
         },
-    });
+    );
+    return { id: result.id };
 }
 
 export async function sendMediaMessage(
@@ -28,23 +39,27 @@ export async function sendMediaMessage(
     kind: Exclude<MessageKind, 'text'>,
     attachments: SendAttachmentInput[],
     content = '',
-): Promise<void> {
-    await chatRequest(`/v1/rooms/${encodeURIComponent(chatId)}/messages`, {
-        method: 'POST',
-        body: {
-            client_id: crypto.randomUUID(),
-            content,
-            kind,
-            attachments: attachments.map((attachment) => ({
-                kind: attachment.kind,
-                media_key: attachment.mediaKey,
-                mime_type: attachment.mimeType,
-                size_bytes: attachment.sizeBytes,
-                file_name: attachment.fileName,
-                duration_ms: attachment.durationMs,
-                width: attachment.width,
-                height: attachment.height,
-            })),
+): Promise<{ id: string }> {
+    const result = await chatRequest<ApiCreatedMessage>(
+        `/v1/rooms/${encodeURIComponent(chatId)}/messages`,
+        {
+            method: 'POST',
+            body: {
+                client_id: crypto.randomUUID(),
+                content,
+                kind,
+                attachments: attachments.map((attachment) => ({
+                    kind: attachment.kind,
+                    media_key: attachment.mediaKey,
+                    mime_type: attachment.mimeType,
+                    size_bytes: attachment.sizeBytes,
+                    file_name: attachment.fileName,
+                    duration_ms: attachment.durationMs,
+                    width: attachment.width,
+                    height: attachment.height,
+                })),
+            },
         },
-    });
+    );
+    return { id: result.id };
 }

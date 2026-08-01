@@ -74,6 +74,7 @@ func (a *API) Routes(
 	protected.HandleFunc("POST /v1/rooms/{roomID}/read", a.markRead)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/reactions", a.addReaction)
 	protected.HandleFunc("DELETE /v1/rooms/{roomID}/reactions", a.removeReaction)
+	protected.HandleFunc("POST /v1/rooms/{roomID}/messages/{messageID}/replies", a.addReply)
 	root.Handle("/v1/", authenticator.Middleware(timeoutMiddleware(2*time.Minute, protected)))
 
 	return a.cors(recoverMiddleware(a.logger, root))
@@ -218,6 +219,29 @@ func (a *API) removeReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) addReply(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		MessageID string `json:"message_id"`
+		ReplyID   string `json:"reply_id"`
+	}
+	if !decodeJSON(w, r, &input) {
+		return
+	}
+
+	reply, err := a.service.AddReply(
+		r.Context(),
+		auth.UserID(r.Context()),
+		r.PathValue("roomID"),
+		input.MessageID,
+		input.ReplyID,
+	)
+	if err != nil {
+		a.writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, reply)
 }
 
 func (a *API) downloadAttachment(w http.ResponseWriter, r *http.Request) {

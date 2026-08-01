@@ -10,6 +10,7 @@ import {
     selectChatLoading,
 } from '@/entities/chat/store/chatStore';
 import {
+    addReply,
     listMessages,
     markMessageRead,
     sendMediaMessage,
@@ -20,7 +21,7 @@ import {
     type SendAttachmentInput,
 } from '@/entities/message';
 import { preparePhotoOrVideo } from '../lib/prepareChatMedia';
-import type { ComposerAttachment } from './MessageComposer';
+import type { ComposerAttachment, MessageComposerHandle } from './MessageComposer';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import {
     selectUserProfile,
@@ -58,6 +59,7 @@ export function ChatPane({ chatId }: ChatPaneProps) {
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
     const [messages, setMessages] = useState<Message[]>([]);
+    const [replyTo, setReplyTo] = useState<Message | null>(null);
     const [lastReadAt, setLastReadAt] = useState<string | null>(null);
     const [sendError, setSendError] = useState<string | null>(null);
     const [presenceByUserId, setPresenceByUserId] = useState<
@@ -69,6 +71,7 @@ export function ChatPane({ chatId }: ChatPaneProps) {
     const peerLastReadAtRef = useRef<string | null>(null);
     const pendingMarkIdRef = useRef<string | null>(null);
     const lastReadAtRef = useRef<string | null>(null);
+    const composerRef = useRef<MessageComposerHandle>(null);
 
     const clearPeerTypingTimeout = () => {
         if (peerTypingTimeoutRef.current) {
@@ -103,6 +106,7 @@ export function ChatPane({ chatId }: ChatPaneProps) {
         void dispatch(fetchChat(chatId));
         setSendError(null);
         setMessages([]);
+        setReplyTo(null);
         setLastReadAt(null);
         lastReadAtRef.current = null;
         peerLastReadAtRef.current = null;
@@ -189,6 +193,16 @@ export function ChatPane({ chatId }: ChatPaneProps) {
                             };
                         });
                     }
+                    void refreshMessages().catch(() => {
+                        // Keep previous messages on refresh failure.
+                    });
+                    return;
+                }
+
+                if (
+                    payload.type === 'reply.updated' &&
+                    payload.data?.room_id === chatId
+                ) {
                     void refreshMessages().catch(() => {
                         // Keep previous messages on refresh failure.
                     });
@@ -339,6 +353,11 @@ export function ChatPane({ chatId }: ChatPaneProps) {
         [],
     );
 
+    const handleReply = useCallback((_message: Message) => {
+        setReplyTo(_message);
+        composerRef.current?.focus();
+    }, []);
+
     const handleTypingChange = useCallback(
         (isTyping: boolean) => {
             sendTypingSet(socketRef.current, chatId, isTyping);
@@ -390,9 +409,13 @@ export function ChatPane({ chatId }: ChatPaneProps) {
 
     const handleSend = async (text: string, attachments: ComposerAttachment[]) => {
         setSendError(null);
+        const parentMessageId = replyTo?.id ?? null;
         try {
+            let createdMessageId: string | null = null;
+
             if (attachments.length === 0) {
-                await sendMessage(chatId, text);
+                const created = await sendMessage(chatId, text);
+                createdMessageId = created.id;
             } else {
                 const groups: Record<'image' | 'video' | 'file', SendAttachmentInput[]> = {
                     image: [],
@@ -441,10 +464,24 @@ export function ChatPane({ chatId }: ChatPaneProps) {
                     if (items.length === 0) {
                         continue;
                     }
-                    await sendMediaMessage(chatId, kind, items, caption);
+                    const created = await sendMediaMessage(
+                        chatId,
+                        kind,
+                        items,
+                        caption,
+                    );
+                    if (!createdMessageId) {
+                        createdMessageId = created.id;
+                    }
                     caption = '';
                 }
             }
+
+            if (parentMessageId && createdMessageId) {
+                await addReply(chatId, parentMessageId, createdMessageId);
+            }
+
+            setReplyTo(null);
             await refreshMessages();
             notifyChatsChanged();
         } catch (sendErr) {
@@ -469,10 +506,14 @@ export function ChatPane({ chatId }: ChatPaneProps) {
                 userPreviewSeed={userPreviewSeed}
                 onIncomingFullyVisible={handleIncomingFullyVisible}
                 onReactionChange={handleReactionChange}
+                onReply={handleReply}
             />
             <MessageComposer
+                ref={composerRef}
                 onSend={handleSend}
                 onTypingChange={handleTypingChange}
+                replyTo={replyTo ?? undefined}
+                userPreviewSeed={userPreviewSeed}
             />
         </div>
     );

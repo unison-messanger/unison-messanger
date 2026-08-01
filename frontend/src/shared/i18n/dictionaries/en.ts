@@ -74,10 +74,13 @@ export const en = {
         previewVideo: 'Video',
         previewFile: 'File',
         reactionMenu: 'Reactions',
+        messageMenu: 'Message actions',
+        reply: 'Reply',
         reactionHeart: 'Heart',
         reactionClown: 'Clown',
         reactionMonkey: 'Monkey',
         reactionLaugh: 'Laugh',
         reactionCry: 'Cry',
+        replyTo: 'In reply to',
     },
 } as const;

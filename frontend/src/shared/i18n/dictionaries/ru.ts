@@ -75,10 +75,13 @@ export const ru = {
         previewVideo: 'Видео',
         previewFile: 'Файл',
         reactionMenu: 'Реакции',
+        messageMenu: 'Действия с сообщением',
+        reply: 'Ответить',
         reactionHeart: 'Сердце',
         reactionClown: 'Клоун',
         reactionMonkey: 'Обезьяна',
         reactionLaugh: 'Смех',
         reactionCry: 'Плач',
+        replyTo: 'В ответ',
     },
 } as const;

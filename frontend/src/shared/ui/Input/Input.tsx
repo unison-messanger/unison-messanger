@@ -1,6 +1,6 @@
 'use client';
 
-import type { FocusEventHandler, HTMLAttributes } from 'react';
+import { forwardRef, type FocusEventHandler, type HTMLAttributes } from 'react';
 import styles from './Input.module.css';
 
 export interface InputProps {
@@ -21,25 +21,29 @@ export interface InputProps {
     onBlur?: FocusEventHandler<HTMLInputElement>;
 }
 
-export const Input = ({
-    value,
-    onChange,
-    type = 'text',
-    name,
-    id,
-    placeholder,
-    disabled,
-    className,
-    inputMode,
-    autoComplete,
-    maxLength,
-    autoFocus,
-    'aria-label': ariaLabel,
-    onFocus,
-    onBlur,
-}: InputProps) => {
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+    {
+        value,
+        onChange,
+        type = 'text',
+        name,
+        id,
+        placeholder,
+        disabled,
+        className,
+        inputMode,
+        autoComplete,
+        maxLength,
+        autoFocus,
+        'aria-label': ariaLabel,
+        onFocus,
+        onBlur,
+    },
+    ref,
+) {
     return (
         <input
+            ref={ref}
             className={[styles.input, className].filter(Boolean).join(' ')}
             type={type}
             name={name}
@@ -57,4 +61,4 @@ export const Input = ({
             onBlur={onBlur}
         />
     );
-};
+});
