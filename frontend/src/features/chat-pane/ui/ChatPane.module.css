@@ -5,6 +5,81 @@
     min-height: 0;
 }
 
+.paneMessageFocused > .header,
+.paneMessageFocused > .composer,
+.paneMessageFocused > [role='alert'],
+.paneMessageFocused .messages > * {
+    filter: blur(7px);
+    opacity: 0.45;
+    pointer-events: none;
+    user-select: none;
+    transition:
+        filter 0.2s ease,
+        opacity 0.2s ease;
+}
+
+.focusSpacer {
+    flex-shrink: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.messageFocusLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+}
+
+.messageFocusStage {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(calc(100vw - 32px), 480px);
+    max-height: calc(100dvh - 48px);
+    will-change: transform;
+}
+
+.messageFocusStageMine {
+    align-items: flex-end;
+}
+
+.messageFocusStageTheirs {
+    align-items: flex-start;
+}
+
+.messageFocusMessage {
+    width: max-content;
+    max-width: none;
+    min-height: 0;
+    flex-shrink: 0;
+}
+
+.messageFocusStage .reactionMenu,
+.messageFocusStage .messageActionsMenu {
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+        opacity 0.22s ease,
+        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.messageFocusStage[data-ready='true'] .reactionMenu {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0s;
+}
+
+.messageFocusStage[data-ready='true'] .messageActionsMenu {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.06s;
+}
+
 .empty {
     display: flex;
     flex: 1;
@@ -156,6 +231,11 @@
     gap: 4px;
 }
 
+.bubbleStack.bubbleStackFocused {
+    max-width: none;
+    width: 100%;
+}
+
 .bubbleStackMine {
     align-items: flex-end;
 }
@@ -234,18 +314,63 @@
     opacity: 0.85;
 }
 
-.reactionMenu {
+.messageContextMenu {
     position: fixed;
     z-index: 80;
     display: flex;
+    flex-direction: column;
     align-items: center;
+    gap: 8px;
+    animation: reactionMenuIn 0.18s ease-out both;
+}
+
+.reactionMenu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     gap: 2px;
     padding: 6px 8px;
     border-radius: 999px;
     background: var(--background);
     box-shadow: var(--field-dropdown-shadow);
     border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
-    animation: reactionMenuIn 0.18s ease-out both;
+}
+
+.messageActionsMenu {
+    width: 100%;
+    min-width: 180px;
+    padding: 8px;
+    border-radius: var(--field-border-radius);
+    background: var(--background);
+    box-shadow: var(--field-dropdown-shadow);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.messageActionItem {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    align-items: center;
+    column-gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: var(--field-font-size);
+    font-weight: var(--field-label-font-weight);
+    text-align: left;
+    color: var(--field-text);
+    background-color: transparent;
+    transition: background-color 0.2s ease;
+}
+
+.messageActionItem:hover {
+    background-color: color-mix(in srgb, var(--field-text) 8%, transparent);
+}
+
+.messageActionItem:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: -2px;
 }
 
 .reactionMenuItem {
@@ -371,11 +496,31 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .reactionMenu {
+    .paneMessageFocused > .header,
+    .paneMessageFocused > .composer,
+    .paneMessageFocused > [role='alert'],
+    .paneMessageFocused .messages > * {
+        filter: none;
+        opacity: 0.35;
+        transition: none;
+    }
+
+    .messageFocusStage .reactionMenu,
+    .messageFocusStage .messageActionsMenu {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .messageContextMenu {
         animation: none;
     }
 
     .reactionMenuItem {
+        transition: none;
+    }
+
+    .messageActionItem {
         transition: none;
     }
 
@@ -461,11 +606,72 @@
 
 .composer {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    gap: 8px;
     flex-shrink: 0;
     padding: 12px 16px 16px;
     border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+}
+
+.composerReplyTo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 8px;
+    border-left: 2px solid color-mix(in srgb, var(--foreground) 12%, var(--foreground));
+}
+
+.composerReplyToName {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.composerReplyToMessage {
+    font-size: 14px;
+    color: color-mix(in srgb, var(--foreground) 65%, transparent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bubbleReplyTo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    margin: 2px 2px 4px;
+    padding: 6px 8px;
+    border-left: 2px solid color-mix(in srgb, currentColor 55%, transparent);
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.bubbleReplyToName {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bubbleReplyToMessage {
+    font-size: 12px;
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.composerRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 .composerMain {

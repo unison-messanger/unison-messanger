@@ -272,6 +272,29 @@ func (s *Service) RemoveReaction(
 	return nil
 }
 
+func (s *Service) AddReply(
+	ctx context.Context,
+	userID, roomID, messageID, replyID string,
+) (models.MessageReply, error) {
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return models.MessageReply{}, err
+	}
+	reply, err := s.messages.AddReply(ctx, roomID, userID, messageID, replyID)
+	if err != nil {
+		return models.MessageReply{}, err
+	}
+	if err := s.publishRoomEvent(ctx, roomID, "reply.updated", map[string]any{
+		"room_id":    roomID,
+		"message_id": reply.MessageID,
+		"user_id":    userID,
+		"reply_id":   reply.ReplyID,
+		"created_at": reply.CreatedAt.UTC().Format(time.RFC3339Nano),
+	}, userID); err != nil {
+		return reply, fmt.Errorf("publish reply: %w", err)
+	}
+	return reply, nil
+}
+
 func (s *Service) UploadMedia(
 	ctx context.Context,
 	userID, roomID, kind, filename, contentType string,

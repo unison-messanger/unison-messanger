@@ -2,7 +2,7 @@ export { Avatar } from './Avatar';
 export type { AvatarProps } from './Avatar';
 export { AuthLoading } from './AuthLoading';
 export { Button } from './Button';
-export { Bookmark, Check, Checks, ChevronDown, Menu, Search } from './icons';
+export { Bookmark, Check, Checks, ChevronDown, Menu, Reply, Search } from './icons';
 export { Dropdown, DropdownItem } from './Dropdown';
 export { Field } from './Field';
 export { FileTypeIcon } from './FileTypeIcon';

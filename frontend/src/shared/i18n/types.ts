@@ -73,8 +73,11 @@ export type TranslationKey =
     | 'messenger.previewVideo'
     | 'messenger.previewFile'
     | 'messenger.reactionMenu'
+    | 'messenger.messageMenu'
+    | 'messenger.reply'
     | 'messenger.reactionHeart'
     | 'messenger.reactionClown'
     | 'messenger.reactionMonkey'
     | 'messenger.reactionLaugh'
-    | 'messenger.reactionCry';
+    | 'messenger.reactionCry'
+    | 'messenger.replyTo';

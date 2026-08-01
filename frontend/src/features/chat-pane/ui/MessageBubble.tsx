@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Message, MessageAttachment, MessageReaction } from '@/entities/message';
 import { addReaction, removeReaction } from '@/entities/message';
 import { downloadAttachmentFile } from '@/entities/message/api/fetchAttachment';
@@ -163,7 +163,7 @@ function ReactionChips({
 
         return [...groups.values()].map((group) => ({
             ...group,
-            users: [...group.users].sort((a, b) =>
+            users: group.users.toSorted((a, b) =>
                 a.createdAt.localeCompare(b.createdAt),
             ),
         }));
@@ -259,13 +259,17 @@ export function MessageBubble({
     message,
     userPreviews,
     onReactionChange,
+    onReply,
 }: {
     chatId: string;
     message: Message;
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
+    onReply?: (message: Message) => void;
 }) {
+    const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
+    const spacerRef = useRef<HTMLDivElement>(null);
     const ownUserId = useMemo(() => {
         const token = getAccessToken();
         return token ? getUserIdFromAccessToken(token) : null;
@@ -274,6 +278,35 @@ export function MessageBubble({
     const hasMedia = message.attachments.some(
         (attachment) => attachment.kind === 'image' || attachment.kind === 'video',
     );
+
+    useEffect(() => {
+        if (!menuPosition) {
+            return;
+        }
+
+        const spacer = spacerRef.current;
+        const pane = spacer?.closest(`.${styles.pane}`);
+        const messages = spacer?.closest(`.${styles.messages}`);
+        const previousOverflowY =
+            messages instanceof HTMLElement ? messages.style.overflowY : '';
+
+        pane?.classList.add(styles.paneMessageFocused);
+        if (messages instanceof HTMLElement) {
+            messages.style.overflowY = 'hidden';
+        }
+
+        return () => {
+            pane?.classList.remove(styles.paneMessageFocused);
+            if (messages instanceof HTMLElement) {
+                messages.style.overflowY = previousOverflowY;
+            }
+        };
+    }, [menuPosition]);
+
+    const handleReply = useCallback(() => {
+        closeMenu();
+        onReply?.(message);
+    }, [closeMenu, message, onReply]);
 
     const handleSelectReaction = useCallback(
         async (reaction: ReactionEmojiId) => {
@@ -336,76 +369,114 @@ export function MessageBubble({
         ],
     );
 
-    return (
-        <>
+    const bubbleStack = (
+        <div
+            data-bubble-stack=""
+            className={[
+                styles.bubbleStack,
+                message.isMine ? styles.bubbleStackMine : styles.bubbleStackTheirs,
+                menuPosition ? styles.bubbleStackFocused : '',
+            ]
+                .filter(Boolean)
+                .join(' ')}
+        >
             <div
                 className={[
-                    styles.bubbleStack,
-                    message.isMine ? styles.bubbleStackMine : styles.bubbleStackTheirs,
-                ].join(' ')}
+                    styles.bubble,
+                    message.isMine ? styles.bubbleMine : styles.bubbleTheirs,
+                    hasMedia ? styles.bubbleMedia : '',
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
+                {...(menuPosition ? {} : bubbleProps)}
             >
-                <div
-                    className={[
-                        styles.bubble,
-                        message.isMine ? styles.bubbleMine : styles.bubbleTheirs,
-                        hasMedia ? styles.bubbleMedia : '',
-                    ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    {...bubbleProps}
-                >
-                    {message.attachments.map((attachment) => {
-                        if (attachment.kind === 'image') {
-                            return (
-                                <InlineImage
-                                    key={attachment.id}
-                                    chatId={chatId}
-                                    attachment={attachment}
-                                />
-                            );
-                        }
-                        if (attachment.kind === 'video') {
-                            return (
-                                <InlineVideo
-                                    key={attachment.id}
-                                    chatId={chatId}
-                                    attachment={attachment}
-                                />
-                            );
-                        }
-                        if (attachment.kind === 'file') {
-                            return (
-                                <FileCard
-                                    key={attachment.id}
-                                    chatId={chatId}
-                                    attachment={attachment}
-                                />
-                            );
-                        }
-                        return null;
-                    })}
-                    {message.content ? (
-                        <p className={styles.bubbleText}>{message.content}</p>
-                    ) : null}
-                    <MessageMeta message={message} />
-                </div>
-                <ReactionChips
-                    reactions={message.reactions}
-                    ownUserId={ownUserId}
-                    userPreviews={userPreviews}
-                    onToggle={(reaction) => {
-                        void handleSelectReaction(reaction);
-                    }}
-                />
+                {message.replyTo ? (
+                    <div className={styles.bubbleReplyTo}>
+                        <span className={styles.bubbleReplyToName}>
+                            {
+                                userPreviews[message.replyTo.senderId]?.name ||
+                                message.replyTo.senderId
+                            }
+                        </span>
+                        <span className={styles.bubbleReplyToMessage}>
+                            {message.replyTo.content ||
+                                t('messenger.attachFile')}
+                        </span>
+                    </div>
+                ) : null}
+                {message.attachments.map((attachment) => {
+                    if (attachment.kind === 'image') {
+                        return (
+                            <InlineImage
+                                key={attachment.id}
+                                chatId={chatId}
+                                attachment={attachment}
+                            />
+                        );
+                    }
+                    if (attachment.kind === 'video') {
+                        return (
+                            <InlineVideo
+                                key={attachment.id}
+                                chatId={chatId}
+                                attachment={attachment}
+                            />
+                        );
+                    }
+                    if (attachment.kind === 'file') {
+                        return (
+                            <FileCard
+                                key={attachment.id}
+                                chatId={chatId}
+                                attachment={attachment}
+                            />
+                        );
+                    }
+                    return null;
+                })}
+                {message.content ? (
+                    <p className={styles.bubbleText}>{message.content}</p>
+                ) : null}
+                <MessageMeta message={message} />
             </div>
+            <ReactionChips
+                reactions={message.reactions}
+                ownUserId={ownUserId}
+                userPreviews={userPreviews}
+                onToggle={(reaction) => {
+                    void handleSelectReaction(reaction);
+                }}
+            />
+        </div>
+    );
+
+    return (
+        <>
+            {menuPosition ? (
+                <div
+                    ref={spacerRef}
+                    className={styles.focusSpacer}
+                    style={{
+                        width: menuPosition.width,
+                        height: menuPosition.height,
+                    }}
+                    aria-hidden
+                />
+            ) : (
+                bubbleStack
+            )}
             {menuPosition ? (
                 <ReactionMenu
                     position={menuPosition}
+                    isMine={message.isMine}
                     onSelect={(reaction) => {
                         void handleSelectReaction(reaction);
                     }}
+                    onReply={handleReply}
                     onClose={closeMenu}
-                />
+                >
+                    {bubbleStack}
+                </ReactionMenu>
             ) : null}
         </>
     );

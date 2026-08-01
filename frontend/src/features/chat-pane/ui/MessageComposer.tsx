@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { Message } from '@/entities/message/model/types';
+import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import {
     Button,
@@ -12,6 +13,15 @@ import {
     PhotoOrVideoAccept,
 } from '@/shared/ui';
 import { File, Image, Paperclip, PaperPlane } from '@/shared/ui/icons';
+import {
+    forwardRef,
+    useEffect,
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    useState,
+    type ChangeEvent,
+} from 'react';
 import styles from './ChatPane.module.css';
 
 const TYPING_IDLE_MS = 5000;
@@ -24,6 +34,10 @@ export type ComposerAttachment = {
     mode: ComposerAttachMode;
 };
 
+export type MessageComposerHandle = {
+    focus: () => void;
+};
+
 type PendingAttachment = ComposerAttachment & {
     id: string;
     previewUrl: string | null;
@@ -33,6 +47,8 @@ interface MessageComposerProps {
     disabled?: boolean;
     onSend: (text: string, attachments: ComposerAttachment[]) => Promise<void>;
     onTypingChange?: (isTyping: boolean) => void;
+    replyTo?: Message;
+    userPreviewSeed?: UserPreview[];
 }
 
 function createPreviewUrl(file: File): string | null {
@@ -48,11 +64,13 @@ function revokePreviewUrl(url: string | null) {
     }
 }
 
-export function MessageComposer({
-    disabled,
-    onSend,
-    onTypingChange,
-}: MessageComposerProps) {
+export const MessageComposer = forwardRef<
+    MessageComposerHandle,
+    MessageComposerProps
+>(function MessageComposer(
+    { disabled, onSend, onTypingChange, replyTo, userPreviewSeed = [] },
+    ref,
+) {
     const { t } = useTranslation();
     const [value, setValue] = useState('');
     const [pending, setPending] = useState<PendingAttachment[]>([]);
@@ -61,10 +79,26 @@ export function MessageComposer({
     const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const photoVideoInputRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
     const pendingRef = useRef(pending);
     pendingRef.current = pending;
     const onTypingChangeRef = useRef(onTypingChange);
     onTypingChangeRef.current = onTypingChange;
+
+    const replyUserIds = useMemo(
+        () => (replyTo ? [replyTo.senderId] : []),
+        [replyTo],
+    );
+    const userPreviews = useUserPreviews(replyUserIds, userPreviewSeed);
+    const replyAuthorName = replyTo
+        ? userPreviews[replyTo.senderId]?.name || replyTo.senderId
+        : null;
+
+    useImperativeHandle(ref, () => ({
+        focus: () => {
+            inputRef.current?.focus();
+        },
+    }));
 
     const clearIdleTimer = () => {
         if (idleTimerRef.current) {
@@ -89,7 +123,9 @@ export function MessageComposer({
     useEffect(
         () => () => {
             stopTyping();
-            pendingRef.current.forEach((item) => revokePreviewUrl(item.previewUrl));
+            pendingRef.current.forEach((item) =>
+                revokePreviewUrl(item.previewUrl),
+            );
         },
         [],
     );
@@ -151,7 +187,8 @@ export function MessageComposer({
     };
 
     const handleFileInputChange =
-        (mode: ComposerAttachMode) => (event: ChangeEvent<HTMLInputElement>) => {
+        (mode: ComposerAttachMode) =>
+        (event: ChangeEvent<HTMLInputElement>) => {
             const files = event.target.files;
             if (files && files.length > 0) {
                 addFiles(files, mode);
@@ -172,7 +209,10 @@ export function MessageComposer({
                 }
 
                 const text = value.trim();
-                const attachments = pending.map(({ file, mode }) => ({ file, mode }));
+                const attachments = pending.map(({ file, mode }) => ({
+                    file,
+                    mode,
+                }));
                 stopTyping();
                 setSending(true);
                 void onSend(text, attachments)
@@ -183,118 +223,154 @@ export function MessageComposer({
                     .finally(() => setSending(false));
             }}
         >
-            {/* Keep inputs outside Dropdown: the menu unmounts on close and would drop the change event. */}
-            <input
-                ref={photoVideoInputRef}
-                type="file"
-                className={styles.hiddenFileInput}
-                accept={PhotoOrVideoAccept}
-                multiple
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={handleFileInputChange('photo_or_video')}
-            />
-            <input
-                ref={fileInputRef}
-                type="file"
-                className={styles.hiddenFileInput}
-                accept={FileAccept}
-                multiple
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={handleFileInputChange('file')}
-            />
-            <div className={styles.composerMain}>
-                {pending.length > 0 ? (
-                    <ul className={styles.composerPreviews} aria-label={t('messenger.attachFile')}>
-                        {pending.map((item) => (
-                            <li key={item.id} className={styles.composerPreview}>
-                                {item.previewUrl && item.file.type.startsWith('image/') ? (
-                                    <img
-                                        className={styles.composerPreviewMedia}
-                                        src={item.previewUrl}
-                                        alt={item.file.name}
-                                    />
-                                ) : null}
-                                {item.previewUrl && item.file.type.startsWith('video/') ? (
-                                    <video
-                                        className={styles.composerPreviewMedia}
-                                        src={item.previewUrl}
-                                        muted
-                                        preload="metadata"
-                                        aria-label={item.file.name}
-                                    />
-                                ) : null}
-                                {!item.previewUrl ? (
-                                    <span
-                                        className={styles.composerPreviewFile}
-                                        title={item.file.name}
-                                    >
-                                        <File />
-                                    </span>
-                                ) : null}
-                                <button
-                                    type="button"
-                                    className={styles.composerPreviewRemove}
-                                    aria-label={t('messenger.removeAttachment')}
-                                    disabled={attachDisabled}
-                                    onClick={() => removePending(item.id)}
-                                >
-                                    ×
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                ) : null}
-                <Input
-                    className={styles.composerInput}
-                    type="text"
-                    value={value}
-                    onChange={handleChange}
-                    placeholder={t('messenger.messagePlaceholder')}
-                    aria-label={t('messenger.messagePlaceholder')}
-                    disabled={attachDisabled}
+            {replyTo ? (
+                <div className={styles.composerReplyTo}>
+                    <span className={styles.composerReplyToName}>
+                        {`${t('messenger.replyTo')} ${replyAuthorName}`}
+                    </span>
+                    <span className={styles.composerReplyToMessage}>
+                        {replyTo.content || t('messenger.attachFile')}
+                    </span>
+                </div>
+            ) : null}
+            <div className={styles.composerRow}>
+                {/* Keep inputs outside Dropdown: the menu unmounts on close and would drop the change event. */}
+                <input
+                    ref={photoVideoInputRef}
+                    type="file"
+                    className={styles.hiddenFileInput}
+                    accept={PhotoOrVideoAccept}
+                    multiple
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={handleFileInputChange('photo_or_video')}
                 />
-            </div>
-            <Dropdown
-                trigger={
-                    <Button
-                        type="button"
-                        variant="icon"
-                        aria-label={t('messenger.attachFile')}
-                        disabled={attachDisabled || pending.length >= MAX_ATTACHMENTS}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    className={styles.hiddenFileInput}
+                    accept={FileAccept}
+                    multiple
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={handleFileInputChange('file')}
+                />
+                <div className={styles.composerMain}>
+                    {pending.length > 0 ? (
+                        <ul
+                            className={styles.composerPreviews}
+                            aria-label={t('messenger.attachFile')}
+                        >
+                            {pending.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className={styles.composerPreview}
+                                >
+                                    {item.previewUrl &&
+                                    item.file.type.startsWith('image/') ? (
+                                        <img
+                                            className={
+                                                styles.composerPreviewMedia
+                                            }
+                                            src={item.previewUrl}
+                                            alt={item.file.name}
+                                        />
+                                    ) : null}
+                                    {item.previewUrl &&
+                                    item.file.type.startsWith('video/') ? (
+                                        <video
+                                            className={
+                                                styles.composerPreviewMedia
+                                            }
+                                            src={item.previewUrl}
+                                            muted
+                                            preload="metadata"
+                                            aria-label={item.file.name}
+                                        />
+                                    ) : null}
+                                    {!item.previewUrl ? (
+                                        <span
+                                            className={
+                                                styles.composerPreviewFile
+                                            }
+                                            title={item.file.name}
+                                        >
+                                            <File />
+                                        </span>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        className={styles.composerPreviewRemove}
+                                        aria-label={t(
+                                            'messenger.removeAttachment',
+                                        )}
+                                        disabled={attachDisabled}
+                                        onClick={() => removePending(item.id)}
+                                    >
+                                        ×
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                    <Input
+                        ref={inputRef}
+                        className={styles.composerInput}
+                        type="text"
+                        value={value}
+                        onChange={handleChange}
+                        placeholder={t('messenger.messagePlaceholder')}
+                        aria-label={t('messenger.messagePlaceholder')}
+                        disabled={attachDisabled}
+                    />
+                </div>
+                <Dropdown
+                    trigger={
+                        <Button
+                            type="button"
+                            variant="icon"
+                            aria-label={t('messenger.attachFile')}
+                            disabled={
+                                attachDisabled ||
+                                pending.length >= MAX_ATTACHMENTS
+                            }
+                        >
+                            <Paperclip />
+                        </Button>
+                    }
+                >
+                    <DropdownItem
+                        className={styles.menuDropdownItem}
+                        disabled={
+                            attachDisabled || pending.length >= MAX_ATTACHMENTS
+                        }
+                        onClick={() => photoVideoInputRef.current?.click()}
                     >
-                        <Paperclip />
-                    </Button>
-                }
-            >
-                <DropdownItem
-                    className={styles.menuDropdownItem}
-                    disabled={attachDisabled || pending.length >= MAX_ATTACHMENTS}
-                    onClick={() => photoVideoInputRef.current?.click()}
-                >
-                    <Image />
-                    {t('messenger.attachPhotoOrVideo')}
-                </DropdownItem>
+                        <Image />
+                        {t('messenger.attachPhotoOrVideo')}
+                    </DropdownItem>
 
-                <DropdownItem
-                    className={styles.menuDropdownItem}
-                    disabled={attachDisabled || pending.length >= MAX_ATTACHMENTS}
-                    onClick={() => fileInputRef.current?.click()}
-                >
-                    <File />
-                    {t('messenger.attachFile')}
-                </DropdownItem>
-            </Dropdown>
+                    <DropdownItem
+                        className={styles.menuDropdownItem}
+                        disabled={
+                            attachDisabled || pending.length >= MAX_ATTACHMENTS
+                        }
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <File />
+                        {t('messenger.attachFile')}
+                    </DropdownItem>
+                </Dropdown>
 
-            <Button
-                type="submit"
-                variant="icon"
-                aria-label={t('messenger.send')}
-                disabled={!canSubmit}
-            >
-                <PaperPlane />
-            </Button>
+                <Button
+                    type="submit"
+                    variant="icon"
+                    aria-label={t('messenger.send')}
+                    disabled={!canSubmit}
+                >
+                    <PaperPlane />
+                </Button>
+            </div>
         </Form>
     );
-}
+});

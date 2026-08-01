@@ -7,4 +7,5 @@ export { Image } from './Image';
 export { Menu } from './Menu';
 export { Paperclip } from './Paperclip';
 export { PaperPlane } from './PaperPlane';
+export { Reply } from './Reply';
 export { Search } from './Search';
