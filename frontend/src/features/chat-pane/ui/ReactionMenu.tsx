@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import {
     REACTION_EMOJI_IDS,
     ReactionEmoji,
+    Copy,
     Reply,
     type ReactionEmojiId,
 } from '@/shared/ui';
@@ -35,6 +36,7 @@ interface ReactionMenuProps {
     isMine: boolean;
     onSelect: (reaction: ReactionEmojiId) => void;
     onReply: () => void;
+    onCopy: () => void;
     onClose: () => void;
     children: ReactNode;
 }
@@ -51,6 +53,7 @@ export function ReactionMenu({
     isMine,
     onSelect,
     onReply,
+    onCopy,
     onClose,
     children,
 }: ReactionMenuProps) {
@@ -196,6 +199,15 @@ export function ReactionMenu({
                     >
                         <Reply width={20} height={20} />
                         {t('messenger.reply')}
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        className={styles.messageActionItem}
+                        onClick={onCopy}
+                    >
+                        <Copy width={20} height={20} />
+                        {t('messenger.copy')}
                     </button>
                 </div>
             </div>

@@ -37,7 +37,7 @@ function previewText(
 export function ChatListItem({ chat, isActive }: ChatListItemProps) {
     const { t } = useTranslation();
 
-    return (
+    return ( 
         <Link
             href={`/chats/${chat.id}`}
             className={[styles.item, isActive ? styles.itemActive : ''].filter(Boolean).join(' ')}

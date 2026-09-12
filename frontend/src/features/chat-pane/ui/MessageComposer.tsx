@@ -12,7 +12,7 @@ import {
     Input,
     PhotoOrVideoAccept,
 } from '@/shared/ui';
-import { File, Image, Paperclip, PaperPlane } from '@/shared/ui/icons';
+import { Close, File, Image, Paperclip, PaperPlane } from '@/shared/ui/icons';
 import {
     forwardRef,
     useEffect,
@@ -223,16 +223,6 @@ export const MessageComposer = forwardRef<
                     .finally(() => setSending(false));
             }}
         >
-            {replyTo ? (
-                <div className={styles.composerReplyTo}>
-                    <span className={styles.composerReplyToName}>
-                        {`${t('messenger.replyTo')} ${replyAuthorName}`}
-                    </span>
-                    <span className={styles.composerReplyToMessage}>
-                        {replyTo.content || t('messenger.attachFile')}
-                    </span>
-                </div>
-            ) : null}
             <div className={styles.composerRow}>
                 {/* Keep inputs outside Dropdown: the menu unmounts on close and would drop the change event. */}
                 <input
@@ -255,6 +245,44 @@ export const MessageComposer = forwardRef<
                     aria-hidden="true"
                     onChange={handleFileInputChange('file')}
                 />
+                <Dropdown
+                    trigger={
+                        <Button
+                            className={styles.composerButton}
+                            type="button"
+                            variant="icon"
+                            aria-label={t('messenger.attachFile')}
+                            disabled={
+                                attachDisabled ||
+                                pending.length >= MAX_ATTACHMENTS
+                            }
+                        >
+                            <Paperclip />
+                        </Button>
+                    }
+                >
+                    <DropdownItem
+                        className={styles.menuDropdownItem}
+                        disabled={
+                            attachDisabled || pending.length >= MAX_ATTACHMENTS
+                        }
+                        onClick={() => photoVideoInputRef.current?.click()}
+                    >
+                        <Image />
+                        {t('messenger.attachPhotoOrVideo')}
+                    </DropdownItem>
+
+                    <DropdownItem
+                        className={styles.menuDropdownItem}
+                        disabled={
+                            attachDisabled || pending.length >= MAX_ATTACHMENTS
+                        }
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <File />
+                        {t('messenger.attachFile')}
+                    </DropdownItem>
+                </Dropdown>
                 <div className={styles.composerMain}>
                     {pending.length > 0 ? (
                         <ul
@@ -313,56 +341,43 @@ export const MessageComposer = forwardRef<
                             ))}
                         </ul>
                     ) : null}
-                    <Input
-                        ref={inputRef}
-                        className={styles.composerInput}
-                        type="text"
-                        value={value}
-                        onChange={handleChange}
-                        placeholder={t('messenger.messagePlaceholder')}
-                        aria-label={t('messenger.messagePlaceholder')}
-                        disabled={attachDisabled}
-                    />
+                    <div className={styles.composerInputContainer}>
+                        {replyTo && (
+                            <div className={styles.composerReplyToContainer}>
+                                <div className={styles.composerReplyTo}>
+                                    <span className={styles.composerReplyToName}>
+                                        {`${t('messenger.replyTo')} ${replyAuthorName}`}
+                                    </span>
+                                    <span className={styles.composerReplyToMessage}>
+                                        {replyTo.content ||
+                                            t('messenger.attachFile')}
+                                    </span>
+                                </div>
+                                <Button
+                                    className={styles.composerReplyToButton}
+                                    type="button"
+                                    variant="icon"
+                                    aria-label={t('messenger.replyTo')}
+                                >
+                                    <Close />
+                                </Button>
+                            </div>
+                        )}
+                        <Input
+                            ref={inputRef}
+                            className={styles.composerInput}
+                            type="text"
+                            value={value}
+                            onChange={handleChange}
+                            placeholder={t('messenger.messagePlaceholder')}
+                            aria-label={t('messenger.messagePlaceholder')}
+                            disabled={attachDisabled}
+                        />
+                    </div>
                 </div>
-                <Dropdown
-                    trigger={
-                        <Button
-                            type="button"
-                            variant="icon"
-                            aria-label={t('messenger.attachFile')}
-                            disabled={
-                                attachDisabled ||
-                                pending.length >= MAX_ATTACHMENTS
-                            }
-                        >
-                            <Paperclip />
-                        </Button>
-                    }
-                >
-                    <DropdownItem
-                        className={styles.menuDropdownItem}
-                        disabled={
-                            attachDisabled || pending.length >= MAX_ATTACHMENTS
-                        }
-                        onClick={() => photoVideoInputRef.current?.click()}
-                    >
-                        <Image />
-                        {t('messenger.attachPhotoOrVideo')}
-                    </DropdownItem>
-
-                    <DropdownItem
-                        className={styles.menuDropdownItem}
-                        disabled={
-                            attachDisabled || pending.length >= MAX_ATTACHMENTS
-                        }
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <File />
-                        {t('messenger.attachFile')}
-                    </DropdownItem>
-                </Dropdown>
 
                 <Button
+                    className={styles.composerButton}
                     type="submit"
                     variant="icon"
                     aria-label={t('messenger.send')}

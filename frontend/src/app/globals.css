@@ -17,6 +17,8 @@
   --field-padding-bottom: 10px;
   --field-padding-x: 12px;
   --field-min-height: 52px;
+  --bubble-mine: #E1FEC6;
+  --bubble-theirs: #ffffff;
   --button-primary-bg: #171717;
   --button-primary-text: #f5f5f5;
   --button-primary-hover: #3f3f46;
@@ -28,6 +30,15 @@
   --button-ghost-hover: color-mix(in srgb, #171717 6%, transparent);
   --button-link-text: #171717;
   --logo-mark: #171717;
+  --chat-wallpaper-bg: color-mix(in srgb, var(--bubble-mine) 64%, #4f8538);
+  --chat-wallpaper-glow: color-mix(in srgb, var(--bubble-mine) 72%, #5a8c40);
+  --chat-wallpaper-glow-2: color-mix(in srgb, var(--bubble-mine) 58%, #457832);
+  --chat-wallpaper-doodle: #3a4450;
+  --chat-wallpaper-doodle-opacity: 0.22;
+  --chat-bubble-incoming: #ffffff;
+  --composer-fade-from: transparent;
+  --composer-fade-mid: transparent;
+  --composer-fade-height: 100%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +53,8 @@
     --field-label: #949494;
     --field-label-active: #f5f5f5;
     --field-dropdown-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --bubble-mine: #313131;
+    --bubble-theirs: #262628;
     --button-primary-bg: #f5f5f5;
     --button-primary-text: #171717;
     --button-primary-hover: #c4c4c8;
@@ -53,6 +66,15 @@
     --button-ghost-hover: color-mix(in srgb, #f5f5f5 8%, transparent);
     --button-link-text: #f5f5f5;
     --logo-mark: #f5f5f5;
+    --chat-wallpaper-bg: #000000;
+    --chat-wallpaper-glow: transparent;
+    --chat-wallpaper-glow-2: transparent;
+    --chat-wallpaper-doodle: #c5d0da;
+    --chat-wallpaper-doodle-opacity: 0.28;
+    --chat-bubble-incoming: #182533;
+    --composer-fade-from: rgb(0 0 0 / 0.82);
+    --composer-fade-mid: rgb(0 0 0 / 0.4);
+    --composer-fade-height: calc(100% + 64px);
   }
 }
 

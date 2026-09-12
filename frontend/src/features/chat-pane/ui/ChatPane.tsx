@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
 import {
@@ -72,6 +72,7 @@ export function ChatPane({ chatId }: ChatPaneProps) {
     const pendingMarkIdRef = useRef<string | null>(null);
     const lastReadAtRef = useRef<string | null>(null);
     const composerRef = useRef<MessageComposerHandle>(null);
+    const paneRef = useRef<HTMLDivElement>(null);
 
     const clearPeerTypingTimeout = () => {
         if (peerTypingTimeoutRef.current) {
@@ -384,6 +385,23 @@ export function ChatPane({ chatId }: ChatPaneProps) {
         return seed;
     }, [ownProfile, chat?.peerUserId, chat?.title, chat?.avatarUrl]);
 
+    useLayoutEffect(() => {
+        const pane = paneRef.current;
+        const composer = pane?.querySelector(`.${styles.composer}`);
+        if (!pane || !(composer instanceof HTMLElement)) {
+            return;
+        }
+
+        const syncHeight = () => {
+            pane.style.setProperty('--composer-height', `${composer.offsetHeight}px`);
+        };
+
+        syncHeight();
+        const observer = new ResizeObserver(syncHeight);
+        observer.observe(composer);
+        return () => observer.disconnect();
+    }, [chat?.id, loading, error]);
+
     if (loading) {
         return (
             <div className={styles.empty}>
@@ -491,7 +509,7 @@ export function ChatPane({ chatId }: ChatPaneProps) {
     };
 
     return (
-        <div className={styles.pane}>
+        <div className={styles.pane} ref={paneRef}>
             <ChatHeader
                 title={chat.title}
                 avatarUrl={chat.avatarUrl}

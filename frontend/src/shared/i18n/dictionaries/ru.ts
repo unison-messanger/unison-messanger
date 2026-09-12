@@ -66,6 +66,8 @@ export const ru = {
         lastSeen: 'был(а) недавно',
         lastSeenAt: 'был(а) в сети {time}',
         favoriteMessages: 'Сохранённые сообщения',
+        profile: 'Профиль',
+        closeProfile: 'Закрыть профиль',
         chatSearchPlaceholder: 'Поиск',
         attachFile: 'Файл',
         attachPhotoOrVideo: 'Фото или видео',
@@ -77,11 +79,13 @@ export const ru = {
         reactionMenu: 'Реакции',
         messageMenu: 'Действия с сообщением',
         reply: 'Ответить',
+        copy: 'Копировать',
         reactionHeart: 'Сердце',
         reactionClown: 'Клоун',
         reactionMonkey: 'Обезьяна',
         reactionLaugh: 'Смех',
         reactionCry: 'Плач',
         replyTo: 'В ответ',
+
     },
 } as const;

@@ -23,6 +23,7 @@ import { formatBytes } from '../lib/formatBytes';
 import { useMessageReactionMenu } from '../lib/useMessageReactionMenu';
 import { ReactionMenu } from './ReactionMenu';
 import styles from './ChatPane.module.css';
+import { copyToClipboard } from '../lib/copyToClipboard';
 
 function isReactionEmojiId(value: string): value is ReactionEmojiId {
     return (REACTION_EMOJI_IDS as readonly string[]).includes(value);
@@ -308,6 +309,11 @@ export function MessageBubble({
         onReply?.(message);
     }, [closeMenu, message, onReply]);
 
+    const handleCopy = useCallback(() => {
+        closeMenu();
+        void copyToClipboard(message.content);
+    }, [closeMenu, message]);
+
     const handleSelectReaction = useCallback(
         async (reaction: ReactionEmojiId) => {
             closeMenu();
@@ -473,6 +479,7 @@ export function MessageBubble({
                         void handleSelectReaction(reaction);
                     }}
                     onReply={handleReply}
+                    onCopy={handleCopy}
                     onClose={closeMenu}
                 >
                     {bubbleStack}

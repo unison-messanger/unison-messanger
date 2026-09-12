@@ -1,4 +1,5 @@
 .pane {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -101,8 +102,12 @@
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
+    z-index: 1;
     padding: 12px 20px;
     border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 
 .backLink {
@@ -214,7 +219,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 20px;
+    padding: 20px 20px calc(var(--composer-height, 96px) + 12px);
 }
 
 .menuDropdownItem {
@@ -275,16 +280,18 @@
 
 .bubbleMine {
     align-self: flex-end;
-    background: var(--button-primary-bg);
-    color: var(--button-primary-text);
+    background: var(--bubble-mine);
+    color: var(--foreground);
     border-bottom-right-radius: 4px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 .bubbleTheirs {
     align-self: flex-start;
-    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: var(--bubble-theirs);
     color: var(--foreground);
     border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 .bubbleText {
@@ -384,7 +391,9 @@
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: transform 0.15s ease, background-color 0.15s ease;
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease;
 }
 
 .reactionMenuItem:hover {
@@ -425,7 +434,11 @@
 
 .reactionChipMine {
     border-color: color-mix(in srgb, var(--button-primary-bg) 55%, transparent);
-    background: color-mix(in srgb, var(--button-primary-bg) 16%, var(--background));
+    background: color-mix(
+        in srgb,
+        var(--button-primary-bg) 16%,
+        var(--background)
+    );
 }
 
 .reactionChipAvatars {
@@ -438,7 +451,8 @@
     position: relative;
     display: inline-flex;
     border-radius: 50%;
-    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--background) 88%, var(--foreground));
+    box-shadow: 0 0 0 1.5px
+        color-mix(in srgb, var(--background) 88%, var(--foreground));
 }
 
 .reactionChipAvatarFresh {
@@ -605,12 +619,54 @@
 }
 
 .composer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    flex-shrink: 0;
     padding: 12px 16px 16px;
-    border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+    overflow: visible;
+    background: transparent;
+}
+
+.composer::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--composer-fade-height, 100%);
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(
+        to top,
+        var(--composer-fade-from) 0%,
+        var(--composer-fade-mid) 42%,
+        transparent 100%
+    );
+}
+
+.composerButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 50%;
+}
+
+.composer .composerButton {
+    background: var(--background);
+}
+
+.composerReplyToContainer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .composerReplyTo {
@@ -619,7 +675,8 @@
     gap: 2px;
     min-width: 0;
     padding: 0 8px;
-    border-left: 2px solid color-mix(in srgb, var(--foreground) 12%, var(--foreground));
+    border-left: 2px solid
+        color-mix(in srgb, var(--foreground) 12%, var(--foreground));
 }
 
 .composerReplyToName {
@@ -758,6 +815,14 @@
 .composerPreviewRemove:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.composerMain .composerInputContainer {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px;
 }
 
 .composerMain .composerInput {

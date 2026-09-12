@@ -1,7 +1,9 @@
 export { Bookmark } from './Bookmark';
 export { Check } from './Check';
+export { Close } from './Close';
 export { Checks } from './Checks';
 export { ChevronDown } from './ChevronDown';
+export { Copy } from './Copy';
 export { File } from './File';
 export { Image } from './Image';
 export { Menu } from './Menu';

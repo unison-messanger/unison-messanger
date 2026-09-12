@@ -18,6 +18,7 @@ import {
     ChatSidebarHeader,
     EmptyChatList,
 } from './ChatSidebarParts';
+import { ProfilePane } from './ProfilePane';
 import styles from './MessengerLayout.module.css';
 
 interface MessengerLayoutProps {
@@ -40,6 +41,7 @@ export function MessengerLayout({ profile, children }: MessengerLayoutProps) {
     const router = useRouter();
     const activeChatId = getActiveChatId(pathname);
     const [chats, setChats] = useState<ChatPreview[]>([]);
+    const [isProfileOpened, setProfileOpened] = useState(false);
     const isFriendsSearch = pathname.startsWith('/friends');
     const showPaneOnMobile = Boolean(activeChatId) || isFriendsSearch;
     const chatsChangedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,7 +103,7 @@ export function MessengerLayout({ profile, children }: MessengerLayoutProps) {
     }, []);
 
     return (
-        <MessengerShell>
+        <MessengerShell className={styles.shell}>
             <aside
                 className={[
                     styles.sidebar,
@@ -110,7 +112,10 @@ export function MessengerLayout({ profile, children }: MessengerLayoutProps) {
                     .filter(Boolean)
                     .join(' ')}
             >
-                <ChatSidebarHeader profile={profile} />
+                <ChatSidebarHeader
+                    profile={profile}
+                    onOpenProfile={() => setProfileOpened(true)}
+                />
                 {chats.length === 0 ? (
                     <EmptyChatList
                         action={
@@ -137,6 +142,11 @@ export function MessengerLayout({ profile, children }: MessengerLayoutProps) {
             >
                 {children}
             </main>
+            <ProfilePane
+                profile={profile}
+                open={isProfileOpened}
+                onClose={() => setProfileOpened(false)}
+            />
         </MessengerShell>
     );
 }

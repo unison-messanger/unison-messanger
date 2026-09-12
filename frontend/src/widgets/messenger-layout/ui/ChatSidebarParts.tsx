@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import type { UserProfile } from '@/entities/user';
-import { logoutSession } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar, Bookmark, Button, Dropdown, DropdownItem, Input, Menu, Search } from '@/shared/ui';
 
@@ -11,9 +10,10 @@ import styles from './MessengerLayout.module.css';
 
 interface ChatSidebarHeaderProps {
     profile: UserProfile;
+    onOpenProfile: () => void;
 }
 
-export function ChatSidebarHeader({ profile }: ChatSidebarHeaderProps) {
+export function ChatSidebarHeader({ profile, onOpenProfile }: ChatSidebarHeaderProps) {
     const { t } = useTranslation();
     const router = useRouter();
     const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -36,7 +36,11 @@ export function ChatSidebarHeader({ profile }: ChatSidebarHeaderProps) {
                     </Button>
                 }
             >
-                <DropdownItem className={styles.menuDropdownItem} disabled={isLoggingOut}>
+                <DropdownItem
+                    className={styles.menuDropdownItem}
+                    disabled={isLoggingOut}
+                    onClick={onOpenProfile}
+                >
                     <span className={styles.menuDropdownIcon}>
                         <Avatar src={profile.avatar} alt={profile.displayName} size={24} />
                     </span>
