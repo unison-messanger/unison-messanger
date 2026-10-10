@@ -1,5 +1,3 @@
-'use client';
-
 import { Select, type SelectOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { getCountryFlag } from '@/entities/country/lib/getCountryFlag';

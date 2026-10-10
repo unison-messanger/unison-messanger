@@ -42,6 +42,9 @@ export const en = {
     },
     messenger: {
         chats: 'Chats',
+        settings: 'Settings',
+        accounts: 'Accounts',
+        calls: 'Calls',
         startConversation: 'Start a conversation',
         startConversationHint: 'Find friends to start messaging',
         findFriends: 'Find friends',
@@ -56,6 +59,8 @@ export const en = {
         friendsSearchMinLength: 'Enter at least 2 characters',
         friendsSearchLoading: 'Searching…',
         friendsSearchError: 'Could not search. Please try again',
+        friendsSearchGlobal: 'Global search',
+        friendsOpenChat: 'Open',
         friendsStartChat: 'Message',
         friendsStartingChat: 'Opening…',
         friendsStartChatError: 'Could not open the chat. Please try again',

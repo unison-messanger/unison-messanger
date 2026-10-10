@@ -1,3 +1,4 @@
+export { useDocumentTitle } from './useDocumentTitle';
 export { filterByLabel } from './filterByLabel';
 export type { LabeledOption } from './filterByLabel';
 export {

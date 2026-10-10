@@ -1,5 +1,3 @@
-'use client';
-
 import { useId } from 'react';
 import type { ReactionEmojiProps } from './types';
 import styles from './ReactionEmojis.module.css';

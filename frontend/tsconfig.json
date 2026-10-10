@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2020",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -13,11 +13,6 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
@@ -29,17 +24,12 @@
       "@/entities/*": ["./src/entities/*"],
       "@/features": ["./src/features"],
       "@/features/*": ["./src/features/*"],
-      "@/widgets": ["./src/widgets"],
-      "@/widgets/*": ["./src/widgets/*"]
+      "@/desktop": ["./src/desktop"],
+      "@/desktop/*": ["./src/desktop/*"],
+      "@/mobile": ["./src/mobile"],
+      "@/mobile/*": ["./src/mobile/*"]
     }
   },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts"
-  ],
-  "exclude": ["node_modules"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.mts"],
+  "exclude": ["node_modules", "dist"]
 }

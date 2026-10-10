@@ -1,0 +1,20 @@
+import { useRef } from 'react';
+import { useParams } from 'react-router';
+import { ChatPane } from '../components/chat-pane';
+
+export function ChatPage() {
+    const { chatId } = useParams();
+    const heldChatIdRef = useRef(chatId);
+
+    if (chatId) {
+        heldChatIdRef.current = chatId;
+    }
+
+    const resolvedChatId = chatId ?? heldChatIdRef.current;
+
+    if (!resolvedChatId) {
+        return null;
+    }
+
+    return <ChatPane chatId={resolvedChatId} />;
+}

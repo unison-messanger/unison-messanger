@@ -10,9 +10,10 @@ function formatUserTitle(user: UserProfile | null, fallbackId: string): string {
 export async function resolvePeersPresentation(peerIds: string[]): Promise<{
     title: string;
     avatarUrl: string | null;
+    username: string | null;
 }> {
     if (peerIds.length === 0) {
-        return { title: 'Chat', avatarUrl: null };
+        return { title: 'Chat', avatarUrl: null, username: null };
     }
 
     const profiles = await Promise.all(
@@ -24,5 +25,6 @@ export async function resolvePeersPresentation(peerIds: string[]): Promise<{
             .map((id, index) => formatUserTitle(profiles[index] ?? null, id))
             .join(', '),
         avatarUrl: profiles[0]?.avatar || null,
+        username: profiles[0]?.username || null,
     };
 }

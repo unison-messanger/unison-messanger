@@ -1,0 +1,109 @@
+.sidebarHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 16px;
+}
+
+.searchInput {
+    position: relative;
+    flex-grow: 1;
+}
+
+.searchIcon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--field-label);
+}
+
+.searchIcon svg {
+    color: inherit;
+}
+
+.searchInput input {
+    padding-left: 40px;
+}
+
+.menuButton {
+    padding: 0;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.emptyList,
+.emptyPane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+    padding: 32px 24px;
+    text-align: center;
+}
+
+.emptyTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.emptyHint {
+    margin: 0 0 8px;
+    max-width: 280px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--field-label);
+}
+
+.searchResults {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    margin: 0 12px 12px;
+    overflow: auto;
+}
+
+.searchSection {
+    display: flex;
+    flex-direction: column;
+}
+
+.searchSectionTitle {
+    margin: 0;
+    padding: 8px 16px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--field-label);
+}
+
+.searchList {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.searchStatus {
+    margin: 12px 16px 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--field-label);
+}

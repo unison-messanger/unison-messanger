@@ -48,7 +48,7 @@ func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", h.health)
 	mux.Handle("POST /files", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.upload)))
-	// Avatars are public so <img src> works without Authorization.
+	// Avatars and BDUI assets are public so <img src> works without Authorization.
 	// Other objects still require a valid JWT.
 	mux.Handle("GET /files/{key...}", h.optionalAuthForNonAvatars(http.HandlerFunc(h.download)))
 	mux.Handle("DELETE /files/{key...}", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.delete)))
@@ -100,7 +100,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !allowedUploadPrefix(key) {
-			writeError(w, http.StatusBadRequest, "uploads must use avatars/ or chats/ prefix")
+			writeError(w, http.StatusBadRequest, "uploads must use avatars/, chats/, or bdui/ prefix")
 			return
 		}
 	}
@@ -146,9 +146,12 @@ func (h *Handler) download(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", obj.Size))
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if strings.HasPrefix(key, "avatars/") {
+	switch {
+	case strings.HasPrefix(key, "bdui/"):
+		w.Header().Set("Cache-Control", "public, max-age=604800")
+	case isPublicObject(key):
 		w.Header().Set("Cache-Control", "public, max-age=86400")
-	} else {
+	default:
 		w.Header().Set("Cache-Control", "private, max-age=3600")
 	}
 
@@ -164,7 +167,7 @@ func (h *Handler) optionalAuthForNonAvatars(next http.Handler) http.Handler {
 			writeError(w, http.StatusBadRequest, "invalid key")
 			return
 		}
-		if strings.HasPrefix(key, "avatars/") {
+		if isPublicObject(key) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -197,7 +200,13 @@ func parseKey(r *http.Request) (string, bool) {
 }
 
 func allowedUploadPrefix(key string) bool {
-	return strings.HasPrefix(key, "avatars/") || strings.HasPrefix(key, "chats/")
+	return strings.HasPrefix(key, "avatars/") ||
+		strings.HasPrefix(key, "chats/") ||
+		strings.HasPrefix(key, "bdui/")
+}
+
+func isPublicObject(key string) bool {
+	return strings.HasPrefix(key, "avatars/") || strings.HasPrefix(key, "bdui/")
 }
 
 func isDocumentContentType(contentType string) bool {

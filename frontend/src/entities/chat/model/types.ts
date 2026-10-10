@@ -12,5 +12,6 @@ export interface ChatPreview {
 
 export interface Chat extends ChatPreview {
     peerUserId: string;
+    peerUsername: string | null;
     memberIds: string[];
 }

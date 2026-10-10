@@ -35,6 +35,7 @@ export async function createDirectChat(peerUserId: string): Promise<Chat> {
         memberIds: room.member_ids,
         title: room.name || peer.title,
         avatarUrl: peer.avatarUrl,
+        peerUsername: peer.username,
         lastMessage: room.last_message?.content ?? '',
         lastMessageKind: room.last_message?.kind,
         lastMessageAt: room.last_message?.created_at ?? room.updated_at,

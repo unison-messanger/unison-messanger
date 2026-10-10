@@ -1,5 +1,3 @@
-'use client';
-
 import { useRef, type ChangeEvent, type ReactNode } from 'react';
 import styles from './FileUploader.module.css';
 

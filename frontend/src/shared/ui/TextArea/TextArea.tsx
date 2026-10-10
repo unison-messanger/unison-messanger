@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';
 import styles from './TextArea.module.css';

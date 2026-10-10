@@ -61,11 +61,8 @@
 }
 
 .selectOptions {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    z-index: 10;
-    width: 100%;
+    position: fixed;
+    z-index: 30;
     max-height: 240px;
     overflow-y: auto;
     background-color: var(--background);

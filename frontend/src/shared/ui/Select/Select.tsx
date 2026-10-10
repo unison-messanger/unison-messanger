@@ -1,16 +1,54 @@
-'use client';
-
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { filterByLabel } from '@/shared/lib';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';
 import { ChevronDown } from '@/shared/ui/icons';
 import styles from './Select.module.css';
+
+const MENU_GAP = 8;
+const VIEWPORT_PADDING = 8;
+const MENU_MAX_HEIGHT = 240;
 
 export interface SelectOption {
     value: string;
     label: string;
     icon?: string;
     meta?: string;
+}
+
+function getFixedMenuStyle(trigger: HTMLElement): CSSProperties {
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_PADDING;
+    const spaceAbove = rect.top - MENU_GAP - VIEWPORT_PADDING;
+    const openUpward =
+        spaceBelow < Math.min(MENU_MAX_HEIGHT, 120) && spaceAbove > spaceBelow;
+    const available = Math.max(80, openUpward ? spaceAbove : spaceBelow);
+    const maxHeight = Math.min(MENU_MAX_HEIGHT, available);
+
+    if (openUpward) {
+        return {
+            left: rect.left,
+            width: rect.width,
+            top: 'auto',
+            bottom: window.innerHeight - rect.top + MENU_GAP,
+            maxHeight,
+        };
+    }
+
+    return {
+        left: rect.left,
+        width: rect.width,
+        top: rect.bottom + MENU_GAP,
+        bottom: 'auto',
+        maxHeight,
+    };
 }
 
 interface SelectProps {
@@ -38,8 +76,10 @@ export const Select = ({
     const [isEditing, setIsEditing] = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const listboxId = useId();
+    const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
 
     const selectedOption = options.find((option) => option.value === value);
     const selectedLabel = selectedOption?.label ?? '';
@@ -122,11 +162,43 @@ export const Select = ({
         inputRef.current?.focus();
     };
 
+    useLayoutEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const updatePosition = () => {
+            const trigger = containerRef.current;
+
+            if (!trigger) {
+                return;
+            }
+
+            setMenuStyle(getFixedMenuStyle(trigger));
+        };
+
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, [isOpen, filterQuery, filteredOptions.length]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (!containerRef.current?.contains(event.target as Node)) {
-                closeMenu();
+            const target = event.target as Node;
+
+            if (
+                containerRef.current?.contains(target) ||
+                listRef.current?.contains(target)
+            ) {
+                return;
             }
+
+            closeMenu();
         };
 
         document.addEventListener('mousedown', handleClickOutside);
@@ -169,34 +241,49 @@ export const Select = ({
                 </button>
             </div>
 
-            {isOpen && (
-                <div className={styles.selectOptions} id={listboxId} role="listbox">
-                    {filteredOptions.length > 0 ? (
-                        filteredOptions.map((option) => (
-                            <button
-                                key={option.value}
-                                type="button"
-                                className={styles.selectOption}
-                                onClick={() => handleSelect(option)}
-                                role="option"
-                                aria-selected={option.value === value}
-                            >
-                                {option.icon && (
-                                    <span className={styles.selectOptionIcon} aria-hidden="true">
-                                        {option.icon}
+            {isOpen &&
+                createPortal(
+                    <div
+                        ref={listRef}
+                        className={styles.selectOptions}
+                        id={listboxId}
+                        role="listbox"
+                        style={menuStyle ?? { visibility: 'hidden' }}
+                    >
+                        {filteredOptions.length > 0 ? (
+                            filteredOptions.map((option) => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    className={styles.selectOption}
+                                    onClick={() => handleSelect(option)}
+                                    role="option"
+                                    aria-selected={option.value === value}
+                                >
+                                    {option.icon && (
+                                        <span
+                                            className={styles.selectOptionIcon}
+                                            aria-hidden="true"
+                                        >
+                                            {option.icon}
+                                        </span>
+                                    )}
+                                    <span className={styles.selectOptionLabel}>
+                                        {option.label}
                                     </span>
-                                )}
-                                <span className={styles.selectOptionLabel}>{option.label}</span>
-                                {option.meta && (
-                                    <span className={styles.selectOptionMeta}>{option.meta}</span>
-                                )}
-                            </button>
-                        ))
-                    ) : (
-                        <div className={styles.selectEmpty}>{emptyMessage}</div>
-                    )}
-                </div>
-            )}
+                                    {option.meta && (
+                                        <span className={styles.selectOptionMeta}>
+                                            {option.meta}
+                                        </span>
+                                    )}
+                                </button>
+                            ))
+                        ) : (
+                            <div className={styles.selectEmpty}>{emptyMessage}</div>
+                        )}
+                    </div>,
+                    document.body,
+                )}
         </div>
     );
 };

@@ -43,6 +43,9 @@ export const ru = {
     },
     messenger: {
         chats: 'Чаты',
+        settings: 'Настройки',
+        accounts: 'Аккаунты',
+        calls: 'Звонки',
         startConversation: 'Начните общение',
         startConversationHint: 'Найдите друзей, чтобы начать переписку',
         findFriends: 'Найти друзей',
@@ -57,6 +60,8 @@ export const ru = {
         friendsSearchMinLength: 'Введите минимум 2 символа',
         friendsSearchLoading: 'Ищем…',
         friendsSearchError: 'Не удалось выполнить поиск. Попробуйте ещё раз',
+        friendsSearchGlobal: 'Глобальный поиск',
+        friendsOpenChat: 'Открыть',
         friendsStartChat: 'Написать',
         friendsStartingChat: 'Открываем…',
         friendsStartChatError: 'Не удалось открыть чат. Попробуйте ещё раз',

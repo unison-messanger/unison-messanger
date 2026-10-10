@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect } from 'react';
 import { isSupportedCountryCode } from '@/entities/country';
 import { fetchCountryByIp } from '@/shared/api';

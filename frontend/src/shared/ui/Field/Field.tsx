@@ -1,5 +1,3 @@
-'use client';
-
 import type { HTMLAttributes } from 'react';
 import { useState } from 'react';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';

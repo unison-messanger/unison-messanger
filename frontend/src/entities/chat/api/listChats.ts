@@ -58,6 +58,7 @@ export async function listChats(): Promise<Chat[]> {
                 peers.map((id) => formatUserTitle(profileById.get(id), id)).join(', ') ||
                 'Chat',
             avatarUrl: firstPeer?.avatar || null,
+            peerUsername: firstPeer?.username || null,
             lastMessage: room.last_message?.content ?? '',
             lastMessageKind: room.last_message?.kind,
             lastMessageAt: room.last_message?.created_at ?? room.updated_at,
