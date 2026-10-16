@@ -1,4 +1,5 @@
 import styles from './FloatingLabel.module.css';
+import { type FC } from 'react';
 
 interface FloatingLabelProps {
     children: string;
@@ -7,12 +8,12 @@ interface FloatingLabelProps {
     className?: string;
 }
 
-export const FloatingLabel = ({
+export const FloatingLabel: FC<FloatingLabelProps> = ({
     children,
     htmlFor,
     isFloating,
     className,
-}: FloatingLabelProps) => {
+}) => {
     return (
         <label
             htmlFor={htmlFor}

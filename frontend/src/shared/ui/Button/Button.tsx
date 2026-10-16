@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, FC } from 'react';
 import styles from './Button.module.css';
 
 type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'link' | 'icon';
@@ -10,7 +10,7 @@ type ButtonProps = {
     className?: string;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
-export const Button = ({
+export const Button: FC<ButtonProps> = ({
     children,
     className,
     type = 'button',
@@ -18,7 +18,7 @@ export const Button = ({
     fullWidth = false,
     disabled = false,
     ...props
-}: ButtonProps) => {
+}) => {
     const classNames = [
         styles.button,
         styles[variant],

@@ -4,6 +4,7 @@ import {
     getFileTypeLabel,
 } from './getFileTypeMeta';
 import styles from './FileTypeIcon.module.css';
+import { type FC } from 'react';
 
 interface FileTypeIconProps {
     fileName?: string | null;
@@ -12,12 +13,12 @@ interface FileTypeIconProps {
     title?: string;
 }
 
-export function FileTypeIcon({
+export const FileTypeIcon: FC<FileTypeIconProps> = ({
     fileName,
     mimeType,
     className,
     title,
-}: FileTypeIconProps) {
+}) => {
     const extension = getFileExtension(fileName, mimeType);
     const color = getFileTypeColor(extension);
     const label = getFileTypeLabel(extension);

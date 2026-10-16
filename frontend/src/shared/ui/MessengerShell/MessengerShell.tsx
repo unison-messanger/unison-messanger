@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, FC } from 'react';
 import styles from './MessengerShell.module.css';
 
 interface MessengerShellProps {
@@ -6,7 +6,7 @@ interface MessengerShellProps {
     className?: string;
 }
 
-export const MessengerShell = ({ children, className }: MessengerShellProps) => {
+export const MessengerShell: FC<MessengerShellProps> = ({ children, className }) => {
     return (
         <div className={[styles.shell, className].filter(Boolean).join(' ')}>
             {children}

@@ -1,0 +1,60 @@
+.presence {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--field-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presenceOnline {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.presenceTyping {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.typingDots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 1em;
+  margin-left: 1px;
+  padding-bottom: 0.15em;
+}
+
+.typingDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: typingDotBounce 1s ease-in-out infinite;
+}
+
+.typingDot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typingDot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingDotBounce {
+  0%,
+  60%,
+  100% {
+      transform: translateY(0);
+      opacity: 0.45;
+  }
+
+  30% {
+      transform: translateY(-3px);
+      opacity: 1;
+  }
+}

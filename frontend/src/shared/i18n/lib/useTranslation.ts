@@ -1,5 +1,3 @@
-'use client';
-
 import { createContext, useContext } from 'react';
 import type { Locale } from '@/shared/config/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';

@@ -1,7 +1,5 @@
-'use client';
-
 import type { HTMLAttributes } from 'react';
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';
 import { Input } from '@/shared/ui/Input';
 import styles from './Field.module.css';
@@ -19,7 +17,7 @@ interface FieldProps {
     autoFocus?: boolean;
 }
 
-export const Field = ({
+export const Field: FC<FieldProps> = ({
     label,
     name,
     id,
@@ -30,7 +28,7 @@ export const Field = ({
     autoComplete,
     maxLength,
     autoFocus,
-}: FieldProps) => {
+}) => {
     const [isFocused, setIsFocused] = useState(false);
     const isFloating = isFocused || value.length > 0;
 

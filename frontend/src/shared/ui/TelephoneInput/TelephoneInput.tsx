@@ -1,6 +1,4 @@
-'use client';
-
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import {
     formatPhoneNumber,
     formatPhonePrefix,
@@ -21,7 +19,7 @@ interface TelephoneInputProps {
     onChange: (value: string, rawValue: string, clearCountry?: boolean) => void;
 }
 
-export const TelephoneInput = ({
+export const TelephoneInput: FC<TelephoneInputProps> = ({
     label,
     name,
     id,
@@ -29,7 +27,7 @@ export const TelephoneInput = ({
     dialCode,
     value,
     onChange,
-}: TelephoneInputProps) => {
+}) => {
     const [isFocused, setIsFocused] = useState(false);
     const [draftValue, setDraftValue] = useState('');
     const [draftForCountry, setDraftForCountry] = useState(countryCode);

@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend (SPA)
+
+This is a React SPA with React Router. Bundling is webpack-compatible: **Rspack** or **Webpack**, selected by `USE_RSPACK` in `.env.local`.
+
+There are two app targets with separate bundles and separate layout trees:
+
+- desktop → `src/desktop` → `dist/desktop`
+- mobile → `src/mobile` → `dist/mobile`
+
+Each platform owns its markup so layouts can differ:
+
+- `src/desktop/components`, `src/desktop/widgets`, `src/desktop/pages`, `src/desktop/layouts`
+- `src/mobile/components`, `src/mobile/widgets`, `src/mobile/pages`, `src/mobile/layouts`
+
+Hooks, API and domain stay in `src/features`, `src/entities`, `src/shared`, and `src/app`. Design-system atoms (`Button`, `Input`, icons) stay in `src/shared/ui`.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) for the desktop app.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev:mobile
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3001](http://localhost:3001) for the mobile app.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Script | Description |
+| --- | --- |
+| `dev` / `dev:desktop` | Desktop dev server (port 3000) |
+| `dev:mobile` | Mobile dev server (port 3001) |
+| `dev:lan` | Desktop dev server on `192.168.1.102:3000` |
+| `build` | Production builds for desktop and mobile |
+| `start` | Serve `dist/*` and pick desktop/mobile by User-Agent |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Override the served app with `?app=desktop` or `?app=mobile`, or set `APP_TARGET`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Env
 
-## Deploy on Vercel
+Copy `.env.example` values into `.env.local`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `USE_RSPACK` — `true` for Rspack, `false` for Webpack
+- `PUBLIC_API_URL` — users/auth API (legacy alias: `NEXT_PUBLIC_API_URL`)
+- `PUBLIC_CHAT_API_URL` — chat API / websocket origin

@@ -1,0 +1,1 @@
+export { ChatHeaderIndicator } from './ChatHeaderIndicator';

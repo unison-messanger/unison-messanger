@@ -1,0 +1,29 @@
+.shell {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--chat-wallpaper-bg);
+    background-image:
+        var(--chat-wallpaper-pattern-light),
+        linear-gradient(
+            165deg,
+            var(--chat-wallpaper-glow),
+            var(--chat-wallpaper-glow-2)
+        );
+    background-repeat: repeat, no-repeat;
+    background-position: top left, 0 0;
+    background-size: 480px 320px, auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    .shell {
+        background-image: var(--chat-wallpaper-pattern-dark);
+        background-repeat: repeat;
+        background-position: top left;
+        background-size: 480px 320px;
+    }
+}
+
+.shell > * {
+    position: relative;
+    z-index: 1;
+}

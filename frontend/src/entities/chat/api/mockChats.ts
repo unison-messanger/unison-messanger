@@ -7,6 +7,7 @@ export const MOCK_CHATS: Chat[] = [
     {
         id: 'chat-anna',
         peerUserId: 'user-anna',
+        peerUsername: 'anna',
         memberIds: ['user-anna'],
         title: 'Анна Иванова',
         avatarUrl: null,
@@ -19,6 +20,7 @@ export const MOCK_CHATS: Chat[] = [
     {
         id: 'chat-max',
         peerUserId: 'user-max',
+        peerUsername: 'max',
         memberIds: ['user-max'],
         title: 'Максим Петров',
         avatarUrl: null,
@@ -31,6 +33,7 @@ export const MOCK_CHATS: Chat[] = [
     {
         id: 'chat-team',
         peerUserId: 'user-team',
+        peerUsername: 'unison',
         memberIds: ['user-team'],
         title: 'Команда Unison',
         avatarUrl: null,

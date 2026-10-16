@@ -4,12 +4,13 @@ import { HeartReaction } from './HeartReaction';
 import { LaughReaction } from './LaughReaction';
 import { MonkeyReaction } from './MonkeyReaction';
 import type { ReactionEmojiId, ReactionEmojiProps } from './types';
+import { type FC } from 'react';
 
 interface ReactionEmojiComponentProps extends ReactionEmojiProps {
     id: ReactionEmojiId;
 }
 
-export function ReactionEmoji({ id, ...props }: ReactionEmojiComponentProps) {
+export const ReactionEmoji: FC<ReactionEmojiComponentProps> = ({ id, ...props }) => {
     switch (id) {
         case 'heart':
             return <HeartReaction {...props} />;

@@ -1,5 +1,3 @@
-'use client';
-
 import {
     Children,
     cloneElement,
@@ -12,7 +10,7 @@ import {
     type ButtonHTMLAttributes,
     type MouseEvent,
     type ReactElement,
-    type ReactNode,
+    type ReactNode, type FC,
 } from 'react';
 import styles from './Dropdown.module.css';
 
@@ -35,14 +33,14 @@ interface DropdownItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
 }
 
-export function Dropdown({
+export const Dropdown: FC<DropdownProps> = ({
     trigger,
     children,
     align = 'start',
     open: controlledOpen,
     onOpenChange,
     className,
-}: DropdownProps) {
+}) => {
     const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
     const [side, setSide] = useState<DropdownSide>('bottom');
     const [resolvedAlign, setResolvedAlign] = useState<DropdownAlign>(align);
@@ -209,12 +207,12 @@ export function Dropdown({
     );
 }
 
-export function DropdownItem({
+export const DropdownItem: FC<DropdownItemProps> = ({
     children,
     className,
     type = 'button',
     ...props
-}: DropdownItemProps) {
+}) => {
     return (
         <button
             type={type}

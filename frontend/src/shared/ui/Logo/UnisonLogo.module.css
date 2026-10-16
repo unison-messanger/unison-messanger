@@ -2,7 +2,3 @@
     display: block;
     flex-shrink: 0;
 }
-
-.mark {
-    fill: var(--logo-mark);
-}

@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, FC } from 'react';
 
 interface FormProps {
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -6,7 +6,7 @@ interface FormProps {
     children: ReactNode;
 }
 
-export const Form = ({ onSubmit, className, children }: FormProps) => {
+export const Form: FC<FormProps> = ({ onSubmit, className, children }) => {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         onSubmit(event);

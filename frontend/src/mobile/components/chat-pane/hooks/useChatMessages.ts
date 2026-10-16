@@ -1,0 +1,114 @@
+import { useState, useRef, useCallback } from 'react';
+import type { Message, MessageReaction } from '@/entities/message';
+import { listMessages, markMessageRead } from '@/entities/message';
+import { applyPeerReadAt, maxReadAt } from '@/entities/chat-pane/lib/readReceipts';
+import { notifyChatsChanged } from '@/entities/chat';
+
+interface UseChatMessagesProps {
+    chatId: string;
+    sendMessageRead: (messageId: string) => boolean;
+}
+
+export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProps) => {
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [lastReadAt, setLastReadAt] = useState<string | null>(null);
+    const lastReadAtRef = useRef<string | null>(null);
+    const peerLastReadAtRef = useRef<string | null>(null);
+    const pendingMarkIdRef = useRef<string | null>(null);
+
+    const refreshMessages = useCallback(async () => {
+        const next = await listMessages(chatId);
+        setMessages(applyPeerReadAt(next, peerLastReadAtRef.current));
+    }, [chatId]);
+
+    const updateLastReadAt = useCallback((readAt: string) => {
+        const next = maxReadAt(lastReadAtRef.current, readAt);
+        lastReadAtRef.current = next;
+        setLastReadAt(next);
+    }, []);
+
+    const updatePeerLastReadAt = useCallback((readAt: string) => {
+        const next = maxReadAt(peerLastReadAtRef.current, readAt);
+        peerLastReadAtRef.current = next;
+        setMessages((prev) => applyPeerReadAt(prev, next));
+    }, []);
+
+    const handleIncomingFullyVisible = useCallback(
+        (message: Message, chatLastReadAt: string | null | undefined) => {
+            const currentLastReadAt = maxReadAt(lastReadAtRef.current, chatLastReadAt ?? null);
+            if (
+                currentLastReadAt &&
+                new Date(message.createdAt).getTime() <= new Date(currentLastReadAt).getTime()
+            ) {
+                return;
+            }
+            if (pendingMarkIdRef.current === message.id) {
+                return;
+            }
+
+            pendingMarkIdRef.current = message.id;
+            lastReadAtRef.current = message.createdAt;
+            setLastReadAt(message.createdAt);
+
+            const sent = sendMessageRead(message.id);
+            if (!sent) {
+                void markMessageRead(chatId, message.id)
+                    .then(() => {
+                        pendingMarkIdRef.current = null;
+                        notifyChatsChanged();
+                    })
+                    .catch(() => {
+                        pendingMarkIdRef.current = null;
+                    });
+            }
+        },
+        [chatId, sendMessageRead],
+    );
+
+    const handleReactionChange = useCallback((messageId: string, reaction: MessageReaction) => {
+        setMessages((prev) =>
+            prev.map((message) => {
+                if (message.id !== messageId) {
+                    return message;
+                }
+                const others = message.reactions.filter((item) => item.userId !== reaction.userId);
+                if (!reaction.reaction) {
+                    return {
+                        ...message,
+                        reactions: others,
+                    };
+                }
+                return {
+                    ...message,
+                    reactions: [...others, reaction],
+                };
+            }),
+        );
+    }, []);
+
+    const clearPendingMark = useCallback((messageId?: string) => {
+        if (messageId && pendingMarkIdRef.current === messageId) {
+            pendingMarkIdRef.current = null;
+        }
+    }, []);
+
+    const resetMessages = useCallback(() => {
+        setMessages([]);
+        setLastReadAt(null);
+        lastReadAtRef.current = null;
+        peerLastReadAtRef.current = null;
+        pendingMarkIdRef.current = null;
+    }, []);
+
+    return {
+        messages,
+        lastReadAt,
+        refreshMessages,
+        updateLastReadAt,
+        updatePeerLastReadAt,
+        handleIncomingFullyVisible,
+        handleReactionChange,
+        clearPendingMark,
+        resetMessages,
+    };
+}

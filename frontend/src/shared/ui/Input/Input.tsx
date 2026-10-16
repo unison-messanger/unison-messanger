@@ -1,5 +1,3 @@
-'use client';
-
 import { forwardRef, type FocusEventHandler, type HTMLAttributes } from 'react';
 import styles from './Input.module.css';
 

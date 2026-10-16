@@ -1,7 +1,5 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { getUser } from '@/entities/user/api';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import type { UserProfile } from '@/entities/user/model/types';
@@ -16,7 +14,7 @@ interface RequireAuthState {
 }
 
 export function useRequireAuth(): RequireAuthState {
-    const router = useRouter();
+    const navigate = useNavigate();
     const [state, setState] = useState<RequireAuthState>({
         status: 'loading',
         profile: null,
@@ -33,7 +31,7 @@ export function useRequireAuth(): RequireAuthState {
             }
 
             if (!accessToken) {
-                router.replace('/login');
+                navigate('/login', { replace: true });
                 return;
             }
 
@@ -41,7 +39,7 @@ export function useRequireAuth(): RequireAuthState {
 
             if (!userId) {
                 clearAccessToken();
-                router.replace('/login');
+                navigate('/login', { replace: true });
                 return;
             }
 
@@ -57,12 +55,12 @@ export function useRequireAuth(): RequireAuthState {
                 }
 
                 if (isApiError(error) && error.statusCode === 404) {
-                    router.replace('/onboarding');
+                    navigate('/onboarding', { replace: true });
                     return;
                 }
 
                 clearAccessToken();
-                router.replace('/login');
+                navigate('/login', { replace: true });
             }
         };
 
@@ -71,7 +69,7 @@ export function useRequireAuth(): RequireAuthState {
         return () => {
             isCancelled = true;
         };
-    }, [router]);
+    }, [navigate]);
 
     return state;
 }

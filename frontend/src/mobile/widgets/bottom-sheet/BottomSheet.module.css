@@ -1,0 +1,160 @@
+.bottomOptions {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 15px;
+  transform: none;
+  z-index: 100;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50px;
+}
+
+.bottomOptions[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.list {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: relative;
+  z-index: 1;
+}
+
+.list > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  transform: translate3d(0, -50%, 0);
+  transform-origin: center;
+  background: rgb(0 0 0 / 0.08);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    inset 0 8px 16px rgb(255 255 255 / 0.2);
+}
+
+.activeMask {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  transform: translate3d(0, -50%, 0);
+}
+
+.activeMask .list {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+}
+
+.listActive .option {
+  color: var(--option-label-active, inherit);
+}
+
+.listActive .icon img {
+  filter: url(#bottom-sheet-active-icon);
+}
+
+@media (prefers-color-scheme: dark) {
+  .indicator {
+    background: rgb(255 255 255 / 0.14);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.2),
+      inset 0 10px 22px rgb(255 255 255 / 0.1);
+  }
+}
+
+.option {
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 4px;
+  color: var(--option-label-light, inherit);
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.option:focus {
+  outline: none;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--option-label-active);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .option {
+    color: var(--option-label-dark, inherit);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator,
+  .activeMask {
+    will-change: auto;
+  }
+}
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.iconRecolorFilter {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}

@@ -1,14 +1,12 @@
-'use client';
-
-import { useId } from 'react';
+import { useId, type FC } from 'react';
 import type { ReactionEmojiProps } from './types';
 import styles from './ReactionEmojis.module.css';
 
-export function ClownReaction({
+export const ClownReaction: FC<ReactionEmojiProps> = ({
     size = 32,
     className,
     animated = true,
-}: ReactionEmojiProps) {
+}) => {
     const uid = useId().replace(/:/g, '');
     const faceId = `clown-face-${uid}`;
     const noseId = `clown-nose-${uid}`;

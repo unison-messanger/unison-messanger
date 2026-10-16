@@ -1,9 +1,8 @@
-'use client';
-
 import { Select, type SelectOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { getCountryFlag } from '@/entities/country/lib/getCountryFlag';
 import { countries } from '@/entities/country/model/countries';
+import { type FC } from 'react';
 
 const countryOptions: SelectOption[] = countries.map((country) => ({
     value: country.code,
@@ -17,7 +16,7 @@ interface CountrySelectProps {
     onChange: (value: string) => void;
 }
 
-export const CountrySelect = ({ value, onChange }: CountrySelectProps) => {
+export const CountrySelect: FC<CountrySelectProps> = ({ value, onChange }) => {
     const { t } = useTranslation();
 
     return (

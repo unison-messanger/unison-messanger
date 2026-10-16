@@ -1,18 +1,38 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { createRequire } from 'node:module';
+import eslint from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
+const require = createRequire(import.meta.url);
+const enforceArrowFc = require('./eslint-rules/enforce-arrow-fc.js');
+
+export default defineConfig([
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
+    'dist/**',
+    'node_modules/**',
+    'coverage/**',
+    '.next/**',
+    'config/**',
+    'scripts/**',
+    'server/**',
+    'eslint-rules/**',
+    '*.cjs',
   ]),
+  eslint.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: {
+      'react-hooks': reactHooks,
+      custom: {
+        rules: enforceArrowFc.rules,
+      },
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      'custom/enforce-arrow-fc': 'error',
+    },
+  },
 ]);
-
-export default eslintConfig;

@@ -1,0 +1,5 @@
+.icon {
+    display: block;
+    color: var(--icon-color);
+    transform: translate(-1px, 1px);
+}

@@ -1,0 +1,55 @@
+.shell {
+    background: var(--background);
+}
+
+.stage {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.track {
+    display: flex;
+    width: 200%;
+    height: 100%;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+}
+
+.trackReady {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trackOpen {
+    transform: translate3d(-50%, 0, 0);
+}
+
+.sidebar,
+.pane {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 50%;
+    width: 50%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}
+
+.sidebar {
+    background: var(--background);
+}
+
+.pane {
+    overflow: hidden;
+}
+.trackOpen .pane {
+    box-shadow: -12px 0 32px rgb(0 0 0 / 10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trackReady {
+        transition: none;
+    }
+}
