@@ -1,6 +1,4 @@
 .shell {
-    position: relative;
-    isolation: isolate;
     background: var(--background);
 }
 
@@ -39,11 +37,13 @@
     height: 100%;
 }
 
-.pane {
-    overflow: hidden;
+.sidebar {
     background: var(--background);
 }
 
+.pane {
+    overflow: hidden;
+}
 .trackOpen .pane {
     box-shadow: -12px 0 32px rgb(0 0 0 / 10%);
 }

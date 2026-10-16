@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore, type FC } from 'react';
 import {
     DEFAULT_LOCALE,
     isLocale,
@@ -50,7 +50,7 @@ interface I18nProviderProps {
     children: React.ReactNode;
 }
 
-export const I18nProvider = ({ children }: I18nProviderProps) => {
+export const I18nProvider: FC<I18nProviderProps> = ({ children }) => {
     const locale = useSyncExternalStore(
         subscribe,
         getLocaleSnapshot,

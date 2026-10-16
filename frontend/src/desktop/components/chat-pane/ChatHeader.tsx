@@ -3,6 +3,7 @@ import type { PeerPresence } from '@/entities/chat-pane/model/types';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar } from '@/shared/ui';
 import styles from './ChatPane.module.css';
+import { type FC } from 'react';
 export type { PeerPresence };
 
 interface ChatHeaderProps {
@@ -11,7 +12,7 @@ interface ChatHeaderProps {
     presence: PeerPresence | null;
 }
 
-function TypingIndicator() {
+const TypingIndicator: FC = () => {
     const { t } = useTranslation();
 
     return (
@@ -29,7 +30,7 @@ function TypingIndicator() {
     );
 }
 
-export function ChatHeader({ title, avatarUrl, presence }: ChatHeaderProps) {
+export const ChatHeader: FC<ChatHeaderProps> = ({ title, avatarUrl, presence }) => {
     const { t } = useTranslation();
     const isTyping = Boolean(presence?.isTyping);
     const presenceLabel = isTyping ? null : formatPresenceLabel(presence, t);

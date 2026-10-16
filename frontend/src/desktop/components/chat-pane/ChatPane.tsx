@@ -45,7 +45,7 @@ import {
     useLayoutEffect,
     useMemo,
     useRef,
-    useState,
+    useState, type FC,
 } from 'react';
 import { ChatHeader } from './ChatHeader';
 import styles from './ChatPane.module.css';
@@ -62,7 +62,7 @@ interface ChatPaneProps {
     chatId: string;
 }
 
-export function ChatPane({ chatId }: ChatPaneProps) {
+export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const chat = useAppSelector(selectChat);

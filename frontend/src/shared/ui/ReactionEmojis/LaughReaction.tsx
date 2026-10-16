@@ -1,12 +1,12 @@
-import { useId } from 'react';
+import { useId, type FC } from 'react';
 import type { ReactionEmojiProps } from './types';
 import styles from './ReactionEmojis.module.css';
 
-export function LaughReaction({
+export const LaughReaction: FC<ReactionEmojiProps> = ({
     size = 32,
     className,
     animated = true,
-}: ReactionEmojiProps) {
+}) => {
     const uid = useId().replace(/:/g, '');
     const faceId = `laughFace-${uid}`;
     const tearId = `laughTear-${uid}`;

@@ -1,3 +1,4 @@
+import { FC } from 'react';
 import { mediaFileUrl } from '@/shared/config/staticAssets';
 import type { IconProps } from './types';
 import styles from './RemoteIcon.module.css';
@@ -26,12 +27,12 @@ export function iconAssetUrl(name: RemoteIconName, theme: 'light' | 'dark') {
     return mediaFileUrl(`bdui/icons/${name}-${theme}.svg`);
 }
 
-export function RemoteIcon({
+export const RemoteIcon: FC<RemoteIconProps> = ({
     name,
     className,
     width = 24,
     height = 24,
-}: RemoteIconProps) {
+}) => {
     return (
         <span
             className={[styles.wrap, className].filter(Boolean).join(' ')}

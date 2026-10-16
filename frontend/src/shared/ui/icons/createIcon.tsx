@@ -1,16 +1,17 @@
 import { RemoteIcon, type RemoteIconName } from './RemoteIcon';
 import type { IconProps } from './types';
+import { type FC } from 'react';
 
 export function createIcon(
     name: RemoteIconName,
     iconClassName: string,
     defaultSize = 24,
 ) {
-    function Icon({
+    const Icon: FC<IconProps> = ({
         className,
         width = defaultSize,
         height = defaultSize,
-    }: IconProps) {
+    }) => {
         return (
             <RemoteIcon
                 name={name}

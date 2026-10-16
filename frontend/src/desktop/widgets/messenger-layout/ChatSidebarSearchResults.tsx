@@ -4,6 +4,7 @@ import { FriendsSearchResultItem } from '../../components/friends-search/Friends
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
 import { useTranslation } from '@/shared/i18n';
 import styles from './ChatSidebarParts.module.css';
+import { type FC } from 'react';
 
 interface ChatSidebarSearchResultsProps {
     query: string;
@@ -11,11 +12,11 @@ interface ChatSidebarSearchResultsProps {
     activeChatId: string | null;
 }
 
-export function ChatSidebarSearchResults({
+export const ChatSidebarSearchResults: FC<ChatSidebarSearchResultsProps> = ({
     query,
     chats,
     activeChatId,
-}: ChatSidebarSearchResultsProps) {
+}) => {
     const { t } = useTranslation();
     const {
         localChats,

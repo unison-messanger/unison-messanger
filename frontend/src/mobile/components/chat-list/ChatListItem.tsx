@@ -8,13 +8,14 @@ import { ChatTime } from './ChatTime';
 import { ChatTitle } from './ChatTitle';
 import { ChatUnreadBadge } from './ChatUnreadBadge';
 import styles from './ChatList.module.css';
+import { type FC } from 'react';
 
 interface ChatListItemProps {
     chat: ChatPreview;
     isActive: boolean;
 }
 
-export function ChatListItem({ chat, isActive }: ChatListItemProps) {
+export const ChatListItem: FC<ChatListItemProps> = ({ chat, isActive }) => {
     const { t } = useTranslation();
 
     return (

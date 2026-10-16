@@ -8,7 +8,7 @@ import {
     Reply,
     type ReactionEmojiId,
 } from '@/shared/ui';
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type FC } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './ChatPane.module.css';
 
@@ -42,7 +42,7 @@ function prefersReducedMotion() {
     );
 }
 
-export function ReactionMenu({
+export const ReactionMenu: FC<ReactionMenuProps> = ({
     position,
     isMine,
     onSelect,
@@ -50,7 +50,7 @@ export function ReactionMenu({
     onCopy,
     onClose,
     children,
-}: ReactionMenuProps) {
+}) => {
     const { t } = useTranslation();
     const stageRef = useRef<HTMLDivElement>(null);
 

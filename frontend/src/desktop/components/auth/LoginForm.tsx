@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
 import { getCountryDialCode } from '@/entities/country';
 import { resolveAuthenticatedLandingPath } from '@/entities/user';
@@ -14,7 +14,7 @@ import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';
 import styles from './LoginForm.module.css';
 
-export const LoginForm = () => {
+export const LoginForm: FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const {

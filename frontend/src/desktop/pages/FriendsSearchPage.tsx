@@ -1,5 +1,6 @@
 import { FriendsSearch } from '../components/friends-search';
+import { type FC } from 'react';
 
-export function FriendsSearchPage() {
+export const FriendsSearchPage: FC = () => {
     return <FriendsSearch />;
 }

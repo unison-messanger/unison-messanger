@@ -120,7 +120,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 20px 20px calc(var(--composer-height, 96px) + 12px);
+    padding: calc(var(--header-height, 74px) + 8px) 20px
+        calc(var(--composer-height, 96px) + 12px);
 }
 
 .menuDropdownItem {

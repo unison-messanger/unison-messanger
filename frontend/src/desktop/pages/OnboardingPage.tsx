@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
 import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { OnboardingForm } from '../components/onboarding/OnboardingForm';
@@ -7,7 +7,7 @@ import { useDocumentTitle } from '@/shared/lib';
 import { AuthLoading, UnisonLogo } from '@/shared/ui';
 import styles from './OnboardingPage.module.css';
 
-export function OnboardingPage() {
+export const OnboardingPage: FC = () => {
     useDocumentTitle('Профиль | Unison');
     const navigate = useNavigate();
     const [isReady, setIsReady] = useState(false);

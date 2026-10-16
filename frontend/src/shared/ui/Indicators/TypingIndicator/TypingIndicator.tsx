@@ -1,7 +1,8 @@
 import { useTranslation } from '../../../i18n';
 import styles from '../presence.module.css';
+import { type FC } from 'react';
 
-export const TypingIndicator = () => {
+export const TypingIndicator: FC = () => {
     const { t } = useTranslation();
 
     return (

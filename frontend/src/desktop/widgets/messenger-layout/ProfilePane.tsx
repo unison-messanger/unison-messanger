@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import type { UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar, Button, Close } from '@/shared/ui';
@@ -12,7 +12,7 @@ interface ProfilePaneProps {
     onClose: () => void;
 }
 
-export function ProfilePane({ profile, open, onClose }: ProfilePaneProps) {
+export const ProfilePane: FC<ProfilePaneProps> = ({ profile, open, onClose }) => {
     const { t } = useTranslation();
     const [rendered, setRendered] = useState(open);
     const [entered, setEntered] = useState(open);

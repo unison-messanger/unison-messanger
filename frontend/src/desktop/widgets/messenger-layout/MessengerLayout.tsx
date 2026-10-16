@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type FC } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ChatList } from '../../components/chat-list';
 import type { UserProfile } from '@/entities/user';
@@ -16,7 +16,7 @@ interface MessengerLayoutProps {
     children: ReactNode;
 }
 
-export function MessengerLayout({ profile, children }: MessengerLayoutProps) {
+export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children }) => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const navigate = useNavigate();

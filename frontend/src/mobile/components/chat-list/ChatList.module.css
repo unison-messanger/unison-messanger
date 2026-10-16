@@ -22,8 +22,10 @@
     background: transparent;
     color: inherit;
     text-align: left;
-    cursor: pointer;
     transition: background-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .item:hover {

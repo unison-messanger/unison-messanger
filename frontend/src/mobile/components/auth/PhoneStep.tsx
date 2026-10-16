@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { isPhoneNumberComplete } from '@/shared/lib/phone';
 import { Form, TelephoneInput, Button } from '@/shared/ui';
 import styles from './authSteps.module.css';
+import { type FC } from 'react';
 
 interface PhoneStepProps {
     countryCode: string;
@@ -19,7 +20,7 @@ interface PhoneStepProps {
     onSubmit: () => void;
 }
 
-export const PhoneStep = ({
+export const PhoneStep: FC<PhoneStepProps> = ({
     countryCode,
     phone,
     isSubmitting = false,
@@ -27,7 +28,7 @@ export const PhoneStep = ({
     onCountryCodeChange,
     onPhoneChange,
     onSubmit,
-}: PhoneStepProps) => {
+}) => {
     const { t } = useTranslation();
 
     useAutoDetectCountry(onCountryCodeChange);

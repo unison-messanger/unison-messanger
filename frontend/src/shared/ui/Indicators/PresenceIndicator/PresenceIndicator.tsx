@@ -1,14 +1,15 @@
 import styles from '../presence.module.css';
+import { type FC } from 'react';
 
 interface PresenceIndicatorProps {
     presenceLabel: string | null;
     isOnline: boolean;
 }
 
-export function PresenceIndicator({
+export const PresenceIndicator: FC<PresenceIndicatorProps> = ({
     presenceLabel,
     isOnline,
-}: PresenceIndicatorProps) {
+}) => {
     return (
         <span
             className={`${styles.presence} ${isOnline ? styles.presenceOnline : ''}`}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { getCountryDialCode } from '@/entities/country';
 import { AUTH_CODE_LENGTH } from '@/features/auth/model/types';
 import { useTranslation } from '@/shared/i18n';
@@ -24,7 +24,7 @@ interface CodeStepProps {
     onSubmit: (code: string) => void;
 }
 
-export const CodeStep = ({
+export const CodeStep: FC<CodeStepProps> = ({
     countryCode,
     phone,
     code,
@@ -36,7 +36,7 @@ export const CodeStep = ({
     onBack,
     onResend,
     onSubmit,
-}: CodeStepProps) => {
+}) => {
     const { t } = useTranslation();
     const otpRef = useRef<OtpInputHandle>(null);
     const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SEC);

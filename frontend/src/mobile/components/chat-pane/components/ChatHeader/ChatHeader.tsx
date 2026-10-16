@@ -1,9 +1,11 @@
 import type { PeerPresence } from '@/entities/chat-pane/model/types';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar, ChevronLeft } from '@/shared/ui';
-import { ChatHeaderIndicator } from '../ChatHeaderIndicator';
+import clsx from 'clsx';
 import { Link } from 'react-router';
+import { ChatHeaderIndicator } from '../ChatHeaderIndicator';
 import styles from './ChatHeader.module.css';
+import { type FC } from 'react';
 
 interface ChatHeaderProps {
     title: string;
@@ -11,22 +13,28 @@ interface ChatHeaderProps {
     presence: PeerPresence | null;
 }
 
-export function ChatHeader({ title, avatarUrl, presence }: ChatHeaderProps) {
+export const ChatHeader: FC<ChatHeaderProps> = ({ title, avatarUrl, presence }) => {
     const { t } = useTranslation();
 
     return (
-        <header className={styles.header}>
+        <header
+            onContextMenu={(e) => e.preventDefault()}
+            className={styles.header}
+        >
             <Link
                 to="/"
-                className={styles.backLink}
+                type="button"
+                className={clsx(styles.headerBackLink, 'liquidglass')}
                 aria-label={t('messenger.backToChats')}
             >
-                <ChevronLeft width={20} height={20} />
+                <ChevronLeft width={28} height={28} />
             </Link>
-            <Avatar src={avatarUrl} name={title} size={40} />
-            <div className={styles.headerMeta}>
+            <div className={clsx(styles.headerMeta, 'liquidglass')}>
                 <h2 className={styles.headerTitle}>{title}</h2>
                 <ChatHeaderIndicator presence={presence} />
+            </div>
+            <div className={clsx(styles.headerAvatar, 'liquidglass')}>
+                <Avatar src={avatarUrl} name={title} size={50} />
             </div>
         </header>
     );

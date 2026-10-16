@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode, FC } from 'react';
 import { Outlet } from 'react-router';
 import type { UserProfile } from '@/entities/user';
 import { useRequireAuth } from '@/entities/user';
@@ -13,7 +13,7 @@ interface AuthenticatedLayoutProps {
     Layout: ComponentType<MessengerLayoutProps>;
 }
 
-export function AuthenticatedLayout({ Layout }: AuthenticatedLayoutProps) {
+export const AuthenticatedLayout: FC<AuthenticatedLayoutProps> = ({ Layout }) => {
     const { status, profile } = useRequireAuth();
 
     if (status !== 'ready' || !profile) {

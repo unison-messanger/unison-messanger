@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, FC } from 'react';
 import styles from './PageShell.module.css';
 
 interface PageShellProps {
@@ -6,7 +6,7 @@ interface PageShellProps {
     contentClassName?: string;
 }
 
-export const PageShell = ({ children, contentClassName }: PageShellProps) => {
+export const PageShell: FC<PageShellProps> = ({ children, contentClassName }) => {
     return (
         <div className={styles.page}>
             <div

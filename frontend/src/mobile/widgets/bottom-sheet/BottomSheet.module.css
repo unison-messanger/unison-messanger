@@ -1,12 +1,10 @@
 .bottomOptions {
-  composes: liquidglass from global;
   display: flex;
   align-items: center;
   padding: 0;
   position: fixed;
   left: 16px;
   right: 16px;
-  top: auto;
   bottom: 15px;
   transform: none;
   z-index: 100;
@@ -17,6 +15,7 @@
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
+  border-radius: 50px;
 }
 
 .bottomOptions[data-dragging='true'] {

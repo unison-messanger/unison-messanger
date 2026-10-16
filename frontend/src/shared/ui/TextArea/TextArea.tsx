@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import { FloatingLabel } from '@/shared/ui/FloatingLabel';
 import styles from './TextArea.module.css';
 
@@ -14,7 +14,7 @@ interface TextAreaProps {
     showCounter?: boolean;
 }
 
-export const TextArea = ({
+export const TextArea: FC<TextAreaProps> = ({
     label,
     name,
     id,
@@ -24,7 +24,7 @@ export const TextArea = ({
     rows = 3,
     autoComplete,
     showCounter = false,
-}: TextAreaProps) => {
+}) => {
     const [isFocused, setIsFocused] = useState(false);
     const isFloating = isFocused || value.length > 0;
 

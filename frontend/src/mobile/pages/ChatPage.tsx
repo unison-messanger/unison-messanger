@@ -1,8 +1,8 @@
-import { useRef } from 'react';
+import { useRef, type FC } from 'react';
 import { useParams } from 'react-router';
 import { ChatPane } from '../components/chat-pane';
 
-export function ChatPage() {
+export const ChatPage: FC = () => {
     const { chatId } = useParams();
     const heldChatIdRef = useRef(chatId);
 

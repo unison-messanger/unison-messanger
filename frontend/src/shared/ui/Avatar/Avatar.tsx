@@ -1,4 +1,5 @@
 import styles from './Avatar.module.css';
+import { type FC } from 'react';
 
 export interface AvatarProps {
     src?: string | null;
@@ -15,13 +16,13 @@ function getAvatarLetter(value: string): string {
     return trimmed ? trimmed.charAt(0).toLocaleUpperCase() : '?';
 }
 
-export function Avatar({
+export const Avatar: FC<AvatarProps> = ({
     src,
     alt = '',
     name,
     size = 40,
     className,
-}: AvatarProps) {
+}) => {
     const label = name || alt;
     const classes = [styles.root, className].filter(Boolean).join(' ');
 

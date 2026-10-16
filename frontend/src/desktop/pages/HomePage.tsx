@@ -1,5 +1,6 @@
 import { EmptyChatPane } from '../widgets/messenger-layout';
+import { type FC } from 'react';
 
-export function HomePage() {
+export const HomePage: FC = () => {
     return <EmptyChatPane />;
 }

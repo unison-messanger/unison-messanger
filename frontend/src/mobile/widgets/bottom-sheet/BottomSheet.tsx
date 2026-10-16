@@ -5,6 +5,7 @@ import { ACTIVE_ICON_FILTER_ID, BottomSheetOption } from './BottomSheetOption';
 import { isOptionActive } from './utils/isOptionActive';
 import { useSlidingIndicator } from './utils/useSlidingIndicator';
 import styles from './BottomSheet.module.css';
+import clsx from 'clsx';
 
 interface BottomOptionsProps {
   options: BottomSheetItem[];
@@ -63,7 +64,7 @@ export const BottomOptions: FC<BottomOptionsProps> = ({ options }) => {
           <feComposite in="flood" in2="SourceAlpha" operator="in" />
         </filter>
       </svg>
-      <nav ref={containerRef} className={styles.bottomOptions}>
+      <nav ref={containerRef} className={clsx(styles.bottomOptions, 'liquidglass')}>
         <div
           ref={indicatorRef}
           className={styles.indicator}

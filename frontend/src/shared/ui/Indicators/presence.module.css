@@ -1,6 +1,6 @@
 .presence {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.2;
   color: var(--field-label);
   text-overflow: ellipsis;

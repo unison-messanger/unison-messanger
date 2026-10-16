@@ -1,5 +1,6 @@
 import { mediaFileUrl, STATIC_ASSET_KEYS } from '@/shared/config/staticAssets';
 import styles from './UnisonLogo.module.css';
+import { type FC } from 'react';
 
 interface UnisonLogoProps {
     className?: string;
@@ -7,11 +8,11 @@ interface UnisonLogoProps {
     title?: string;
 }
 
-export const UnisonLogo = ({
+export const UnisonLogo: FC<UnisonLogoProps> = ({
     className,
     size = 64,
     title = 'Unison',
-}: UnisonLogoProps) => {
+}) => {
     return (
         <picture>
             <source

@@ -1,3 +1,4 @@
+import { FC, useCallback, useEffect, useMemo, useRef } from 'react';
 import { copyToClipboard } from '@/entities/chat-pane/lib/copyToClipboard';
 import { formatBytes } from '@/entities/chat-pane/lib/formatBytes';
 import { formatMessageTime } from '@/entities/chat-pane/lib/formatMessageTime';
@@ -23,15 +24,24 @@ import {
     ReactionEmoji,
     type ReactionEmojiId,
 } from '@/shared/ui';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
 import styles from './ChatPane.module.css';
 import { ReactionMenu } from './ReactionMenu';
+
+interface MessageMetaProps {
+    message: Message;
+}
+
+interface ChatAttachment {
+    chatId: string;
+    attachment: MessageAttachment;
+}
 
 function isReactionEmojiId(value: string): value is ReactionEmojiId {
     return (REACTION_EMOJI_IDS as readonly string[]).includes(value);
 }
 
-function MessageMeta({ message }: { message: Message }) {
+
+export const MessageMeta: FC<MessageMetaProps> = ({ message }) => {
     return (
         <div className={styles.bubbleMeta}>
             <time className={styles.bubbleTime} dateTime={message.createdAt}>
@@ -48,13 +58,10 @@ function MessageMeta({ message }: { message: Message }) {
     );
 }
 
-function InlineImage({
+const InlineImage: FC<ChatAttachment> = ({
     chatId,
     attachment,
-}: {
-    chatId: string;
-    attachment: MessageAttachment;
-}) {
+}) => {
     const url = useAuthenticatedMediaUrl(chatId, attachment.id);
     if (!url) {
         return <div className={styles.mediaSkeleton} />;
@@ -76,13 +83,10 @@ function InlineImage({
     );
 }
 
-function InlineVideo({
+const InlineVideo: FC<ChatAttachment> = ({
     chatId,
     attachment,
-}: {
-    chatId: string;
-    attachment: MessageAttachment;
-}) {
+}) => {
     const url = useAuthenticatedMediaUrl(chatId, attachment.id);
     if (!url) {
         return <div className={styles.mediaSkeleton} />;
@@ -98,13 +102,10 @@ function InlineVideo({
     );
 }
 
-function FileCard({
+const FileCard: FC<ChatAttachment> = ({
     chatId,
     attachment,
-}: {
-    chatId: string;
-    attachment: MessageAttachment;
-}) {
+}) => {
     const { t } = useTranslation();
     const name = attachment.fileName || t('messenger.attachFile');
 
@@ -133,17 +134,17 @@ function FileCard({
     );
 }
 
-function ReactionChips({
-    reactions,
-    ownUserId,
-    userPreviews = {},
-    onToggle,
-}: {
+const ReactionChips: FC<{
     reactions: MessageReaction[];
     ownUserId: string | null;
     userPreviews?: Record<string, UserPreview>;
     onToggle: (reaction: ReactionEmojiId) => void;
-}) {
+}> = ({
+    reactions,
+    ownUserId,
+    userPreviews = {},
+    onToggle,
+}) => {
     const grouped = useMemo(() => {
         const groups = new Map<
             ReactionEmojiId,
@@ -267,19 +268,19 @@ function ReactionChips({
     );
 }
 
-export function MessageBubble({
-    chatId,
-    message,
-    userPreviews,
-    onReactionChange,
-    onReply,
-}: {
+export const MessageBubble: FC<{
     chatId: string;
     message: Message;
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
-}) {
+}> = ({
+    chatId,
+    message,
+    userPreviews,
+    onReactionChange,
+    onReply,
+}) => {
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
     const spacerRef = useRef<HTMLDivElement>(null);

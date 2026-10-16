@@ -4,7 +4,7 @@ import {
     useLayoutEffect,
     useRef,
     useState,
-    type CSSProperties,
+    type CSSProperties, type FC,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { filterByLabel } from '@/shared/lib';
@@ -61,7 +61,7 @@ interface SelectProps {
     closeListLabel?: string;
 }
 
-export const Select = ({
+export const Select: FC<SelectProps> = ({
     options,
     value,
     onChange,
@@ -69,7 +69,7 @@ export const Select = ({
     emptyMessage = 'Nothing found',
     openListLabel = 'Open list',
     closeListLabel = 'Close list',
-}: SelectProps) => {
+}) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
     const [searchText, setSearchText] = useState('');

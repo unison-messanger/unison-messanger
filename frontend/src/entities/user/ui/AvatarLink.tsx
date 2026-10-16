@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Avatar } from '@/shared/ui';
+import { type FC } from 'react';
 
 interface AvatarLinkProps {
     id: string;
@@ -12,14 +13,14 @@ interface AvatarLinkProps {
     height?: number;
 }
 
-export const AvatarLink = ({
+export const AvatarLink: FC<AvatarLinkProps> = ({
     id,
     src,
     alt,
     size,
     width,
     height,
-}: AvatarLinkProps) => {
+}) => {
     const resolvedSize = size ?? width ?? height ?? 32;
 
     return (

@@ -6,12 +6,13 @@ import {
 } from '@/features/chat-list/lib/useMessengerChats';
 import { useTranslation } from '@/shared/i18n';
 import { Button, MessengerShell } from '@/shared/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type FC } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router';
 import { ChatList } from '../../components/chat-list';
 import { BottomOptions } from '../bottom-sheet/BottomSheet';
 import { ChatSidebarHeader, EmptyChatList } from './ChatSidebarParts';
 import { ChatSidebarSearchResults } from './ChatSidebarSearchResults';
+import chrome from './messengerChrome.module.css';
 import styles from './MessengerLayout.module.css';
 import { ProfilePane } from './ProfilePane';
 
@@ -22,7 +23,7 @@ interface MessengerLayoutProps {
     children: ReactNode;
 }
 
-export function MessengerLayout({ profile }: MessengerLayoutProps) {
+export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const navigate = useNavigate();
@@ -112,7 +113,12 @@ export function MessengerLayout({ profile }: MessengerLayoutProps) {
                         )}
                     </aside>
                     <main
-                        className={styles.pane}
+                        className={[
+                            styles.pane,
+                            activeChatId ? chrome.shell : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
                         aria-hidden={!showPane}
                         inert={!showPane}
                     >

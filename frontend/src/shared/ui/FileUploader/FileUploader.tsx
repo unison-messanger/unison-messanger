@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, type ChangeEvent, type ReactNode, type FC } from 'react';
 import styles from './FileUploader.module.css';
 
 interface FileUploaderProps {
@@ -8,12 +8,12 @@ interface FileUploaderProps {
     onChange?: (files: FileList) => void;
 }
 
-export const FileUploader = ({
+export const FileUploader: FC<FileUploaderProps> = ({
     accept,
     children,
     multiple = false,
     onChange,
-}: FileUploaderProps) => {
+}) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {

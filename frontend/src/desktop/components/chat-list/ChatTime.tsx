@@ -1,4 +1,5 @@
 import styles from './ChatTime.module.css';
+import { type FC } from 'react';
 
 interface ChatTimeProps {
     value: string;
@@ -26,7 +27,7 @@ function formatChatTime(isoDate: string): string {
     });
 }
 
-export function ChatTime({ value, className }: ChatTimeProps) {
+export const ChatTime: FC<ChatTimeProps> = ({ value, className }) => {
     return (
         <time
             className={[styles.time, className].filter(Boolean).join(' ')}

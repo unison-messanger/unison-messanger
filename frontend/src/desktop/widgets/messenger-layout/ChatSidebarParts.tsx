@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, type FC } from 'react';
 import type { UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar, Bookmark, Button, Dropdown, DropdownItem, Input, Menu, Search } from '@/shared/ui';
@@ -12,12 +12,12 @@ interface ChatSidebarHeaderProps {
     onSearchQueryChange: (value: string) => void;
 }
 
-export function ChatSidebarHeader({
+export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = ({
     profile,
     onOpenProfile,
     searchQuery,
     onSearchQueryChange,
-}: ChatSidebarHeaderProps) {
+}) => {
     const { t } = useTranslation();
     const isLoggingOut = false;
 
@@ -74,7 +74,7 @@ interface EmptyChatListProps {
     action?: ReactNode;
 }
 
-export function EmptyChatList({ action }: EmptyChatListProps) {
+export const EmptyChatList: FC<EmptyChatListProps> = ({ action }) => {
     const { t } = useTranslation();
 
     return (
@@ -86,7 +86,7 @@ export function EmptyChatList({ action }: EmptyChatListProps) {
     );
 }
 
-export function EmptyChatPane() {
+export const EmptyChatPane: FC = () => {
     const { t } = useTranslation();
 
     return (

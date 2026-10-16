@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
 import { createProfile } from '@/entities/user';
 import {
@@ -21,7 +21,7 @@ function buildDisplayName(firstName: string, lastName: string): string {
     return [firstName, lastName].filter(Boolean).join(' ').trim();
 }
 
-export const OnboardingForm = () => {
+export const OnboardingForm: FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
 

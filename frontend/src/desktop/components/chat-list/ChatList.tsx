@@ -1,13 +1,14 @@
 import type { ChatPreview } from '@/entities/chat';
 import { ChatListItem } from './ChatListItem';
 import styles from './ChatList.module.css';
+import { type FC } from 'react';
 
 interface ChatListProps {
     chats: ChatPreview[];
     activeChatId: string | null;
 }
 
-export function ChatList({ chats, activeChatId }: ChatListProps) {
+export const ChatList: FC<ChatListProps> = ({ chats, activeChatId }) => {
     return (
         <ul className={styles.list} role="list">
             {chats.map((chat) => (

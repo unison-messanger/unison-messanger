@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type MouseEvent } from 'react';
+import { useRef, type CSSProperties, type MouseEvent, type FC } from 'react';
 import {
     getAvatarInitials,
     type AvatarGradient,
@@ -17,14 +17,14 @@ interface AvatarPickerProps {
     disabled?: boolean;
 }
 
-export const AvatarPicker = ({
+export const AvatarPicker: FC<AvatarPickerProps> = ({
     value,
     firstName,
     lastName,
     gradient,
     onChange,
     disabled = false,
-}: AvatarPickerProps) => {
+}) => {
     const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const initials = getAvatarInitials(firstName, lastName);

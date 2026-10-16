@@ -7,7 +7,7 @@ import {
 import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScroll';
 import type { Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type FC } from 'react';
 import styles from './ChatPane.module.css';
 import { MessageBubble } from './MessageBubble';
 
@@ -22,7 +22,7 @@ interface MessageListProps {
     onReply?: (message: Message) => void;
 }
 
-export function MessageList({
+export const MessageList: FC<MessageListProps> = ({
     chatId,
     messages,
     lastReadAt,
@@ -31,7 +31,7 @@ export function MessageList({
     onIncomingFullyVisible,
     onReactionChange,
     onReply,
-}: MessageListProps) {
+}) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef(new Map<string, HTMLDivElement>());
     const onVisibleRef = useRef(onIncomingFullyVisible);

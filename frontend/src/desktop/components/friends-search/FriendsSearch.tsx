@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
 import { useMessengerChats } from '@/features/chat-list';
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
@@ -7,7 +7,7 @@ import { Input } from '@/shared/ui';
 import { FriendsSearchResultItem } from './FriendsSearchResultItem';
 import styles from './FriendsSearch.module.css';
 
-export function FriendsSearch() {
+export const FriendsSearch: FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');

@@ -1,6 +1,7 @@
 import { useTranslation } from '@/shared/i18n';
 import { Avatar } from '@/shared/ui';
 import styles from './FriendsSearch.module.css';
+import { type FC } from 'react';
 
 interface FriendsSearchResultItemProps {
     name: string;
@@ -12,7 +13,7 @@ interface FriendsSearchResultItemProps {
     onSelect: () => void;
 }
 
-export function FriendsSearchResultItem({
+export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = ({
     name,
     username,
     avatarUrl,
@@ -20,7 +21,7 @@ export function FriendsSearchResultItem({
     disabled = false,
     isOpening = false,
     onSelect,
-}: FriendsSearchResultItemProps) {
+}) => {
     const { t } = useTranslation();
 
     return (
