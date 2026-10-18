@@ -1,4 +1,1 @@
-export interface OtpRequestedEvent {
-    phone: string;
-    code: string;
-}
+export type { OtpRequestedEvent } from '../../../gen/ts/events/auth/v1/events';

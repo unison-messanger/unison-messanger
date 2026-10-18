@@ -3,68 +3,68 @@ syntax = "proto3";
 package users.v1;
 
 service UsersService {
-    rpc GetUser (GetUserRequest) returns (UserProfile);
-    rpc CreateProfile (CreateProfileRequest) returns (UserProfile);
-    rpc UpdateProfile (UpdateProfileRequest) returns (UserProfile);
-    rpc DeleteProfile (DeleteProfileRequest) returns (DeleteProfileResponse);
-    rpc DeleteAvatar (DeleteAvatarRequest) returns (UserProfile);
-    rpc SearchUsers (SearchUsersRequest) returns (SearchUsersResponse);
+  rpc GetUser(GetUserRequest) returns (UserProfile);
+  rpc CreateProfile(CreateProfileRequest) returns (UserProfile);
+  rpc UpdateProfile(UpdateProfileRequest) returns (UserProfile);
+  rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
+  rpc DeleteAvatar(DeleteAvatarRequest) returns (UserProfile);
+  rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse);
 }
 
 message GetUserRequest {
-    string user_id = 1;
+  string user_id = 1;
 }
 
 message CreateProfileRequest {
-    string user_id = 1;
-    string username = 2;
-    string display_name = 3;
-    optional string bio = 4;
+  string user_id = 1;
+  string username = 2;
+  string display_name = 3;
+  optional string bio = 4;
 }
 
 message DeleteProfileRequest {
-    string user_id = 1;
+  string user_id = 1;
 }
 
 message DeleteProfileResponse {
-    bool ok = 1;
+  bool ok = 1;
 }
 
 message DeleteAvatarRequest {
-    string user_id = 1;
-    string avatar_id = 2;
+  string user_id = 1;
+  string avatar_id = 2;
 }
 
 message UpdateProfileRequest {
-    string user_id = 1;
-    optional string username = 2;
-    optional string display_name = 3;
-    optional string bio = 4;
+  string user_id = 1;
+  optional string username = 2;
+  optional string display_name = 3;
+  optional string bio = 4;
 }
 
 message SearchUsersRequest {
-    string user_id = 1;
-    string query = 2;
-    int32 limit = 3;
+  string user_id = 1;
+  string query = 2;
+  int32 limit = 3;
 }
 
 message SearchUsersResponse {
-    repeated UserProfile items = 1;
+  repeated UserProfile items = 1;
 }
 
 message Avatar {
-    string id = 1;
-    string url = 2;
-    string created_at = 3;
+  string id = 1;
+  string url = 2;
+  string created_at = 3;
 }
 
 message UserProfile {
-    string id = 1;
-    string username = 2;
-    string display_name = 3;
-    string avatar = 4;
-    string bio = 5;
-    string created_at = 6;
-    string updated_at = 7;
-    repeated Avatar avatars = 8;
+  string id = 1;
+  string username = 2;
+  string display_name = 3;
+  string avatar = 4;
+  string bio = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  repeated Avatar avatars = 8;
 }

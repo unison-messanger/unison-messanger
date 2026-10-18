@@ -1,0 +1,43 @@
+name: Contracts
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/contracts/**, .github/workflows/contracts.yaml]
+  pull_request:
+    paths: [backend/contracts/**, .github/workflows/contracts.yaml]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: backend/contracts/yarn.lock
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/contracts/go.mod
+          cache-dependency-path: backend/contracts/go.sum
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - name: Check schema compatibility
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: yarn breaking --against "../../.git#ref=${BASE_SHA},subdir=backend/contracts/proto"
+      - run: yarn generate
+      - name: Check generated SDKs are committed
+        run: |
+          git diff --exit-code -- gen
+          test -z "$(git ls-files --others --exclude-standard gen)"
+      - run: yarn build
+      - run: yarn test
+      - run: go test -race ./...
