@@ -1,4 +1,3 @@
-import { AllConfigs } from '@/config';
 import {
 	Injectable,
 	Logger,
@@ -8,6 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
+import { AllConfigs } from '@/config';
+
 @Injectable()
 export class RedisService
 	extends Redis
@@ -15,7 +16,9 @@ export class RedisService
 {
 	private readonly logger = new Logger(RedisService.name);
 
-	public constructor(private readonly configService: ConfigService<AllConfigs>) {
+	public constructor(
+		private readonly configService: ConfigService<AllConfigs>
+	) {
 		super({
 			username: configService.get('redis.user', { infer: true }),
 			password: configService.get('redis.password', { infer: true }),
@@ -26,7 +29,7 @@ export class RedisService
 		});
 	}
 
-	public async onModuleInit() {
+	public onModuleInit() {
 		const start = Date.now();
 
 		this.logger.log('Initializing Redis connection...');
@@ -56,14 +59,14 @@ export class RedisService
 	}
 
 	public async onModuleDestroy() {
-        this.logger.log('Closing Redis connection...');
+		this.logger.log('Closing Redis connection...');
 
-        try {
-            await this.quit();
+		try {
+			await this.quit();
 
-            this.logger.log('Redis connection was closed');
-        } catch (error) {
-            this.logger.error('Error closing Redis connection: ', error)
-        }
-    }
+			this.logger.log('Redis connection was closed');
+		} catch (error) {
+			this.logger.error('Error closing Redis connection: ', error);
+		}
+	}
 }

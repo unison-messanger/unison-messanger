@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Account } from '../../../prisma/generated/client';
 import {
 	AccountCreateInput,
 	AccountUpdateInput
 } from '@prisma/generated/models';
 
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
+
+import { Account } from '../../../prisma/generated/client';
 
 @Injectable()
 export class AuthRepository {

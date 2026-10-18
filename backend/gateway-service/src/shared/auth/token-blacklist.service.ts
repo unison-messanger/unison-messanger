@@ -1,5 +1,3 @@
-import { createHash } from 'crypto';
-
 import {
 	Injectable,
 	Logger,
@@ -7,6 +5,7 @@ import {
 	OnModuleInit
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHash } from 'crypto';
 import Redis from 'ioredis';
 
 @Injectable()
@@ -26,7 +25,7 @@ export class TokenBlacklistService implements OnModuleInit, OnModuleDestroy {
 		});
 	}
 
-	public async onModuleInit() {
+	public onModuleInit() {
 		this.redis.on('error', (error) => {
 			this.logger.error(
 				'Redis connection failed: ',

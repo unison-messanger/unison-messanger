@@ -8,8 +8,8 @@ export class MessagingService {
 		@Inject('NOTIFICATIONS_CLIENT') private readonly client: ClientProxy
 	) {}
 
-    public async otpRequested(data: OtpRequestedEvent) {
-        console.log('Sending OTP to notification service');
-        return this.client.emit('auth.otp.requested', data);
-    }
+	public otpRequested(data: OtpRequestedEvent) {
+		console.log('Sending OTP to notification service');
+		return this.client.emit('auth.otp.requested', data);
+	}
 }

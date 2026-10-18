@@ -4,7 +4,7 @@ import { validateEnv } from '@unison-messanger/common';
 import { RmqConfig } from '../interfaces/rmq.interface';
 import { RmqValidator } from '../validators';
 
-export const rmqEnv = registerAs<RmqConfig>('database', () => {
+export const rmqEnv = registerAs<RmqConfig>('rmq', () => {
 	validateEnv(process.env, RmqValidator);
 
 	return {

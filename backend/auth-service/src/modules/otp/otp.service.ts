@@ -50,6 +50,11 @@ export class OtpService {
 			this.logger.error(
 				`Failed to send verification code due to an error: ${error}`
 			);
+
+			throw new RpcException({
+				code: RpcStatus.INTERNAL,
+				details: 'Failed to send verification code'
+			});
 		}
 	}
 

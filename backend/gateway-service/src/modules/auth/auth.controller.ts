@@ -31,7 +31,7 @@ export class AuthController {
 	})
 	@Post('otp/send')
 	@HttpCode(HttpStatus.OK)
-	public async sendOtp(@Body() dto: SendOtpRequest) {
+	public sendOtp(@Body() dto: SendOtpRequest) {
 		return this.client.sendOtp(dto);
 	}
 
@@ -49,14 +49,15 @@ export class AuthController {
 			this.client.verifyOtp(dto)
 		);
 
+		const isProduction = this.configService.getOrThrow<string>('NODE_ENV') === 'production';
+
 		res.cookie('refreshToken', refreshToken, {
 			httpOnly: true,
-			secure:
-				this.configService.getOrThrow<string>('NODE_ENV') !==
-				'development',
-			domain: this.configService.getOrThrow<string>('COOKIES_DOMAIN'),
-			sameSite: 'lax',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			secure: isProduction,
+			// domain: this.configService.getOrThrow<string>('COOKIES_DOMAIN'),
+			sameSite: isProduction ? 'lax' : 'lax',
+			maxAge: 30 * 24 * 60 * 60 * 1000,
+			path: '/'
 		});
 
 		return { accessToken };

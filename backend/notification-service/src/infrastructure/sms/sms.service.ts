@@ -24,10 +24,11 @@ export class SmsService {
 		private readonly httpService: HttpService,
 		@Inject(SMS_OPTIONS) private readonly options: SmsOptions
 	) {
-		this.BASE_URL = this.configService.getOrThrow<string>('NOTISEND_BASE_URL');
+		this.BASE_URL =
+			this.configService.getOrThrow<string>('NOTISEND_BASE_URL');
 	}
 
-	public async sendOtp(phone: string, otp: string) {
+	public sendOtp(phone: string, otp: string) {
 		// TODO: restore real Notisend delivery
 		this.logger.log(`[DEV] OTP for ${phone}: ${otp}`);
 		return { ok: true };
@@ -46,7 +47,6 @@ export class SmsService {
 			'apikey',
 			this.configService.getOrThrow<string>('NOTISEND_API_KEY')
 		);
-
 
 		console.log('formData: ', formData);
 		return this.request<SendSmsResponse>('GET', '/send', formData);

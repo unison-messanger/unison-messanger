@@ -51,9 +51,7 @@ export class AuthService {
 			});
 		}
 
-		console.debug('OTP CODE: ', code);
-
-		await this.messagingService.otpRequested({
+		this.messagingService.otpRequested({
 			phone,
 			code
 		});
@@ -121,7 +119,10 @@ export class AuthService {
 				phone: result.phone
 			};
 
-			const accessToken = this.jwtService.generateToken('access', payload);
+			const accessToken = this.jwtService.generateToken(
+				'access',
+				payload
+			);
 			const newRefreshToken = this.jwtService.generateToken(
 				'refresh',
 				payload

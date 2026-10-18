@@ -23,11 +23,7 @@ import {
 	ApiQuery
 } from '@nestjs/swagger';
 import { lastValueFrom } from 'rxjs';
-import {
-	CurrentUser,
-	JwtAuthGuard,
-	type JwtPayload
-} from 'src/shared/auth';
+import { CurrentUser, JwtAuthGuard, type JwtPayload } from 'src/shared/auth';
 import { assertAvatarImage, avatarFileFilter } from 'src/shared/utils';
 
 import { UpdateProfileRequest } from './dto';
@@ -86,7 +82,8 @@ export class UsersController {
 
 	@ApiOperation({
 		summary: 'Get user profile by id',
-		description: 'Returns the profile of a user by id. Returns 404 if profile is not found'
+		description:
+			'Returns the profile of a user by id. Returns 404 if profile is not found'
 	})
 	@Get(':id')
 	@HttpCode(HttpStatus.OK)

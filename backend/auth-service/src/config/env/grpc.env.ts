@@ -7,8 +7,8 @@ import { GrpcValidator } from '../validators';
 export const grpcEnv = registerAs<GrpcConfig>('grpc', () => {
 	validateEnv(process.env, GrpcValidator);
 
-    return {
-        host: process.env.GRPC_HOST,
-        port: parseInt(process.env.GRPC_PORT)
-    }
+	return {
+		host: process.env.GRPC_HOST,
+		port: parseInt(process.env.GRPC_PORT)
+	};
 });

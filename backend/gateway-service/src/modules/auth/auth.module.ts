@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-
 import { PROTO_PATHS } from '@unison-messanger/contracts';
+
 import { AuthController } from './auth.controller';
 import { AuthClientGrpc } from './auth.grpc';
 

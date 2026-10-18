@@ -2,8 +2,8 @@
 build:
 	go build -v -o bin/server ./cmd/server
 
-.PHONY: run
-run:
+.PHONY: start
+start:
 	go run ./cmd/server
 
 .PHONY: test

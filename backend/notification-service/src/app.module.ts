@@ -4,8 +4,8 @@ import { ConfigModule } from '@nestjs/config';
 import configuration from '../config/configuration';
 
 import { RmqModule } from './infrastructure/rmq/rmq.module';
-import { NotificationModule } from './modules/notification/notification.module';
 import { SmsModule } from './infrastructure/sms/sms.module';
+import { NotificationModule } from './modules/notification/notification.module';
 
 @Module({
 	imports: [

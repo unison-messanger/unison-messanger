@@ -9,8 +9,8 @@ async function bootstrap() {
 
 	const config = app.get(ConfigService);
 
-	const rmqUrl = config.get<string>('rmq.url');
-	const rmqQueue = config.get<string>('rmq.queue');
+	const rmqUrl = config.get<string>('rmq.url', { infer: true });
+	const rmqQueue = config.get<string>('rmq.queue', { infer: true });
 
 	app.connectMicroservice<MicroserviceOptions>({
 		transport: Transport.RMQ,

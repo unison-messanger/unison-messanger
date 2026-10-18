@@ -1,7 +1,5 @@
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { PROTO_PATHS } from '@unison-messanger/contracts';
 
 import { AppModule } from './app.module';
 import type { AllConfigs } from './config';
@@ -12,10 +10,10 @@ async function bootstrap() {
 
 	const config = app.get(ConfigService<AllConfigs>);
 
-	// console.log('DB PORT: ', config.getOrThrow<number>('DATABASE_PORT'));
+	console.log('DB PORT: ', config.get('database.port', { infer: true }));
 	console.log('GRPC HOST: ', config.get('grpc.host', { infer: true }));
 	console.log('REDIS HOST: ', config.get('redis.host', { infer: true }));
-	// console.log('RMQ URL: ', config.getOrThrow<string>('RMQ_URL'));
+	console.log('RMQ URL: ', config.get('rmq.url', { infer: true }));
 
 	createGrpcServer(app, config);
 

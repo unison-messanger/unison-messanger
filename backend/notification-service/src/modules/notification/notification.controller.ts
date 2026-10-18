@@ -1,9 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
+import type { OtpRequestedEvent } from '@unison-messanger/contracts';
 import { RmqService } from 'src/infrastructure/rmq/rmq.service';
 
 import { NotificationService } from './notification.service';
-import type { OtpRequestedEvent } from '@unison-messanger/contracts';
 
 @Controller()
 export class NotificationController {
@@ -13,7 +13,10 @@ export class NotificationController {
 	) {}
 
 	@EventPattern('auth.otp.requested')
-	public async otpRequested(@Payload() data: OtpRequestedEvent, @Ctx() ctx: RmqContext) {
+	public async otpRequested(
+		@Payload() data: OtpRequestedEvent,
+		@Ctx() ctx: RmqContext
+	) {
 		console.log('OTP event recieved: ', data);
 		try {
 			console.log('OTP event recieved: ', data);
