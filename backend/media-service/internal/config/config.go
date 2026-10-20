@@ -2,11 +2,8 @@ package config
 
 import (
 	"fmt"
-	"log/slog"
-	"os"
-	"strings"
 
-	"github.com/joho/godotenv"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
 )
 
 type Config struct {
@@ -22,21 +19,21 @@ type Config struct {
 }
 
 func Load() (*Config, error) {
-	if err := godotenv.Load(); err != nil {
-		slog.Warn("[CONFIG] .env not loaded, using environment variables", "err", err)
+	if err := env.LoadDotEnv(); err != nil {
+		return nil, err
 	}
 
-	httpPort := getEnv("HTTP_PORT", "8081")
+	httpPort := env.String("HTTP_PORT", "8081")
 	cfg := &Config{
 		HTTPPort:          httpPort,
-		PublicBaseURL:     getEnv("PUBLIC_BASE_URL", "http://localhost:"+httpPort),
-		S3Endpoint:        getEnv("S3_ENDPOINT", ""),
-		S3AccessKeyID:     getEnv("S3_ACCESS_KEY_ID", ""),
-		S3SecretAccessKey: getEnv("S3_SECRET_ACCESS_KEY", ""),
-		S3Region:          getEnv("S3_REGION", ""),
-		S3BucketName:      getEnv("S3_BUCKET_NAME", ""),
-		JWTSecret:         getEnv("JWT_SECRET", "dev-only-change-me"),
-		AllowedOrigins:    splitCSV(getEnv("ALLOWED_ORIGINS", "http://localhost:3000")),
+		PublicBaseURL:     env.String("PUBLIC_BASE_URL", "http://localhost:"+httpPort),
+		S3Endpoint:        env.String("S3_ENDPOINT", ""),
+		S3AccessKeyID:     env.String("S3_ACCESS_KEY_ID", ""),
+		S3SecretAccessKey: env.String("S3_SECRET_ACCESS_KEY", ""),
+		S3Region:          env.String("S3_REGION", ""),
+		S3BucketName:      env.String("S3_BUCKET_NAME", ""),
+		JWTSecret:         env.String("JWT_SECRET", "dev-only-change-me"),
+		AllowedOrigins:    env.SplitCSV(env.String("ALLOWED_ORIGINS", "http://localhost:3000")),
 	}
 
 	if err := cfg.validate(); err != nil {
@@ -44,16 +41,6 @@ func Load() (*Config, error) {
 	}
 
 	return cfg, nil
-}
-
-func splitCSV(value string) []string {
-	result := []string{}
-	for _, item := range strings.Split(value, ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			result = append(result, item)
-		}
-	}
-	return result
 }
 
 func (c *Config) validate() error {
@@ -73,11 +60,4 @@ func (c *Config) validate() error {
 	}
 
 	return nil
-}
-
-func getEnv(name, defaultValue string) string {
-	if value := os.Getenv(name); value != "" {
-		return value
-	}
-	return defaultValue
 }

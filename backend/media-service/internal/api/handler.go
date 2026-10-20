@@ -4,17 +4,17 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/crucified999/s3-storage/internal/logger"
 	"github.com/crucified999/s3-storage/internal/storage"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/httpx"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/token"
 )
 
 const MAX_UPLOAD_SIZE = 32 << 20 // 32 MB
@@ -23,7 +23,7 @@ type Handler struct {
 	storage *storage.Storage
 	log     logger.Logger
 	secret  []byte
-	origins map[string]struct{}
+	origins []string
 }
 
 func NewHandler(
@@ -32,15 +32,11 @@ func NewHandler(
 	jwtSecret string,
 	allowedOrigins []string,
 ) *Handler {
-	origins := make(map[string]struct{}, len(allowedOrigins))
-	for _, origin := range allowedOrigins {
-		origins[origin] = struct{}{}
-	}
 	return &Handler{
 		storage: store,
 		log:     log.With("component", "api"),
 		secret:  []byte(jwtSecret),
-		origins: origins,
+		origins: append([]string(nil), allowedOrigins...),
 	}
 }
 
@@ -56,7 +52,7 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +111,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to upload file")
 		return
 	}
-	writeJSON(w, http.StatusCreated, result)
+	httpx.WriteJSON(w, http.StatusCreated, result)
 }
 
 func (h *Handler) download(w http.ResponseWriter, r *http.Request) {
@@ -244,27 +240,13 @@ func claimsFrom(r *http.Request) tokenClaims {
 
 func (h *Handler) requireAuth(allowedScopes []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const prefix = "Bearer "
-		header := r.Header.Get("Authorization")
-		if !strings.HasPrefix(header, prefix) {
+		rawToken := token.Bearer(r.Header.Get("Authorization"))
+		if rawToken == "" {
 			writeError(w, http.StatusUnauthorized, "authorization required")
 			return
 		}
 		var claims tokenClaims
-		token, err := jwt.ParseWithClaims(
-			strings.TrimSpace(strings.TrimPrefix(header, prefix)),
-			&claims,
-			func(token *jwt.Token) (any, error) {
-				if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-					return nil, errors.New("unexpected JWT algorithm")
-				}
-				return h.secret, nil
-			},
-			jwt.WithExpirationRequired(),
-			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-			jwt.WithLeeway(5*time.Second),
-		)
-		if err != nil || !token.Valid || claims.UserID == "" {
+		if err := token.Verify(rawToken, h.secret, &claims, jwt.WithLeeway(5*time.Second)); err != nil || claims.UserID == "" {
 			writeError(w, http.StatusUnauthorized, "invalid media token")
 			return
 		}
@@ -287,30 +269,13 @@ func (h *Handler) requireAuth(allowedScopes []string, next http.Handler) http.Ha
 }
 
 func (h *Handler) cors(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		if _, allowed := h.origins[origin]; origin != "" && allowed {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-		}
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(payload); err != nil && !errors.Is(err, http.ErrHandlerTimeout) {
-		return
-	}
+	return httpx.CORS(httpx.CORSOptions{
+		AllowedOrigins: h.origins,
+		AllowedMethods: []string{"GET", "POST", "DELETE", "OPTIONS"},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
+	}, next)
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, map[string]string{"error": message})
+	httpx.WriteJSON(w, status, map[string]string{"error": message})
 }

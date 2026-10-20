@@ -17,13 +17,13 @@ import (
 	"github.com/crucified999/chat-service/internal/media"
 	"github.com/crucified999/chat-service/internal/migrations"
 	"github.com/crucified999/chat-service/internal/pkg/config"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/crucified999/chat-service/internal/presence"
 	"github.com/crucified999/chat-service/internal/wsserver"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 func main() {
-	appLogger := logger.NewLogger().With("service", "chat-service")
+	appLogger := logger.New().With("service", "chat-service")
 	if err := run(appLogger); err != nil {
 		appLogger.Error("chat-service stopped", "err", err)
 		os.Exit(1)

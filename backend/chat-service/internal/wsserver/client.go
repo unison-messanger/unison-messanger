@@ -9,8 +9,8 @@ import (
 
 	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/models"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/gorilla/websocket"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 const (

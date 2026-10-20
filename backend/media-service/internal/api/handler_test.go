@@ -58,6 +58,88 @@ func TestUploadRequiresServiceScope(t *testing.T) {
 	}
 }
 
+func TestAuthPreservesLeewayAndRequiresUserAndExpiration(t *testing.T) {
+	const secret = "test-secret"
+	handler := &Handler{secret: []byte(secret)}
+	protected := handler.requireAuth([]string{"media:service"}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		claims := claimsFrom(r)
+		if claims.UserID != "user-a" || claims.Scope != "media:service" {
+			t.Fatalf("claims missing from request context: %+v", claims)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	now := time.Now()
+	for _, tt := range []struct {
+		name       string
+		userID     string
+		expiration *jwt.NumericDate
+		want       int
+	}{
+		{"within five second leeway", "user-a", jwt.NewNumericDate(now.Add(-time.Second)), http.StatusNoContent},
+		{"outside leeway", "user-a", jwt.NewNumericDate(now.Add(-10 * time.Second)), http.StatusUnauthorized},
+		{"missing user", "", jwt.NewNumericDate(now.Add(time.Minute)), http.StatusUnauthorized},
+		{"missing expiration", "user-a", nil, http.StatusUnauthorized},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, tokenClaims{
+				UserID: tt.userID,
+				Scope:  "media:service",
+				RegisteredClaims: jwt.RegisteredClaims{
+					ExpiresAt: tt.expiration,
+				},
+			}).SignedString([]byte(secret))
+			if err != nil {
+				t.Fatal(err)
+			}
+			request := httptest.NewRequest(http.MethodPost, "/files", nil)
+			request.Header.Set("Authorization", "Bearer "+raw)
+			response := httptest.NewRecorder()
+			protected.ServeHTTP(response, request)
+			if response.Code != tt.want {
+				t.Fatalf("got %d, want %d: %s", response.Code, tt.want, response.Body)
+			}
+		})
+	}
+}
+
+func TestCORSPreservesMediaPolicy(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		origins []string
+		want    string
+	}{
+		{"explicit origin", []string{"https://chat.example"}, "https://chat.example"},
+		{"wildcard does not grant access", []string{"*"}, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := &Handler{origins: tt.origins}
+			wrapped := handler.cors(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			}))
+			request := httptest.NewRequest(http.MethodGet, "/files/avatar", nil)
+			request.Header.Set("Origin", "https://chat.example")
+			response := httptest.NewRecorder()
+			wrapped.ServeHTTP(response, request)
+			if got := response.Header().Get("Access-Control-Allow-Origin"); got != tt.want {
+				t.Fatalf("got allowed origin %q, want %q", got, tt.want)
+			}
+			if tt.want != "" {
+				if got := response.Header().Get("Access-Control-Allow-Methods"); got != "GET, POST, DELETE, OPTIONS" {
+					t.Errorf("unexpected allowed methods: %q", got)
+				}
+				if got := response.Header().Get("Access-Control-Allow-Headers"); got != "Authorization, Content-Type" {
+					t.Errorf("unexpected allowed headers: %q", got)
+				}
+			}
+			for _, name := range []string{"Access-Control-Allow-Credentials", "Access-Control-Expose-Headers"} {
+				if got := response.Header().Get(name); got != "" {
+					t.Errorf("media policy unexpectedly received %s: %q", name, got)
+				}
+			}
+		})
+	}
+}
+
 func TestAllowedUploadPrefix(t *testing.T) {
 	tests := []struct {
 		key  string

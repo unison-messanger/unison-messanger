@@ -1,12 +1,35 @@
 package httpapi
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/crucified999/chat-service/internal/models"
 )
+
+func TestCORSPreservesChatPolicy(t *testing.T) {
+	api := &API{allowedOrigins: []string{"*"}}
+	wrapped := api.cors(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.Header.Set("Origin", "https://chat.example")
+	response := httptest.NewRecorder()
+	wrapped.ServeHTTP(response, request)
+	for name, want := range map[string]string{
+		"Access-Control-Allow-Origin":      "https://chat.example",
+		"Access-Control-Allow-Credentials": "true",
+		"Access-Control-Allow-Methods":     "GET, POST, PUT, DELETE, OPTIONS",
+		"Access-Control-Allow-Headers":     "Authorization, Content-Type",
+		"Access-Control-Expose-Headers":    "Content-Disposition, Content-Type, Content-Length",
+	} {
+		if got := response.Header().Get(name); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}
 
 func TestOversizedMessageBodyIsRejected(t *testing.T) {
 	body := `{"content":"` + strings.Repeat("A", maxRequestBody) + `","kind":"text"}`

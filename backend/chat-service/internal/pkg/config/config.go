@@ -2,13 +2,9 @@ package config
 
 import (
 	"errors"
-	"fmt"
-	"os"
-	"strconv"
-	"strings"
 	"time"
 
-	"github.com/joho/godotenv"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
 )
 
 type Config struct {
@@ -59,40 +55,40 @@ type MediaConfig struct {
 func Load() (*Config, error) {
 	// A local .env is convenient in development. In production environment
 	// variables are expected to be injected by the runtime.
-	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("load .env: %w", err)
+	if err := env.LoadDotEnv(); err != nil {
+		return nil, err
 	}
 
 	cfg := &Config{
 		Server: ServerConfig{
-			Address:           getEnv("SERVER_ADDRESS", ":8080"),
-			PublicBaseURL:     getEnv("PUBLIC_BASE_URL", "http://localhost:8080"),
-			AllowedOrigins:    splitCSV(getEnv("ALLOWED_ORIGINS", "http://localhost:3000")),
-			ReadHeaderTimeout: getEnvAsDuration("READ_HEADER_TIMEOUT", 5*time.Second),
-			ShutdownTimeout:   getEnvAsDuration("SHUTDOWN_TIMEOUT", 15*time.Second),
+			Address:           env.String("SERVER_ADDRESS", ":8080"),
+			PublicBaseURL:     env.String("PUBLIC_BASE_URL", "http://localhost:8080"),
+			AllowedOrigins:    env.SplitCSV(env.String("ALLOWED_ORIGINS", "http://localhost:3000")),
+			ReadHeaderTimeout: env.Duration("READ_HEADER_TIMEOUT", 5*time.Second),
+			ShutdownTimeout:   env.Duration("SHUTDOWN_TIMEOUT", 15*time.Second),
 		},
 		DB: DBConfig{
-			Host:            getEnv("DATABASE_HOST", "localhost"),
-			Port:            getEnvAsInt("DATABASE_PORT", 5433),
-			User:            getEnv("DATABASE_USER", "postgres"),
-			Password:        getEnv("DATABASE_PASSWORD", ""),
-			DBName:          getEnv("DATABASE_NAME", "unison_messanger_chats"),
-			SSLMode:         getEnv("DATABASE_SSL_MODE", "disable"),
-			MaxConnections:  int32(getEnvAsInt("DATABASE_MAX_CONNECTIONS", 40)),
-			MinConnections:  int32(getEnvAsInt("DATABASE_MIN_CONNECTIONS", 4)),
-			MaxConnLifetime: getEnvAsDuration("DATABASE_MAX_CONN_LIFETIME", 30*time.Minute),
+			Host:            env.String("DATABASE_HOST", "localhost"),
+			Port:            env.Int("DATABASE_PORT", 5433),
+			User:            env.String("DATABASE_USER", "postgres"),
+			Password:        env.String("DATABASE_PASSWORD", ""),
+			DBName:          env.String("DATABASE_NAME", "unison_messanger_chats"),
+			SSLMode:         env.String("DATABASE_SSL_MODE", "disable"),
+			MaxConnections:  int32(env.Int("DATABASE_MAX_CONNECTIONS", 40)),
+			MinConnections:  int32(env.Int("DATABASE_MIN_CONNECTIONS", 4)),
+			MaxConnLifetime: env.Duration("DATABASE_MAX_CONN_LIFETIME", 30*time.Minute),
 		},
 		Redis: RedisConfig{
-			Host:     getEnv("REDIS_HOST", "localhost"),
-			Password: getEnv("REDIS_PASSWORD", ""),
-			Port:     getEnvAsInt("REDIS_PORT", 6379),
-			User:     getEnv("REDIS_USER", "default"),
-			DB:       getEnvAsInt("REDIS_DB", 1),
-			Channel:  getEnv("REDIS_CHAT_CHANNEL", "chat:events:v1"),
+			Host:     env.String("REDIS_HOST", "localhost"),
+			Password: env.String("REDIS_PASSWORD", ""),
+			Port:     env.Int("REDIS_PORT", 6379),
+			User:     env.String("REDIS_USER", "default"),
+			DB:       env.Int("REDIS_DB", 1),
+			Channel:  env.String("REDIS_CHAT_CHANNEL", "chat:events:v1"),
 		},
-		JWT: JWTConfig{Secret: os.Getenv("JWT_SECRET")},
+		JWT: JWTConfig{Secret: env.String("JWT_SECRET", "")},
 		Media: MediaConfig{
-			BaseURL: getEnv("MEDIA_SERVICE_URL", "http://localhost:8081"),
+			BaseURL: env.String("MEDIA_SERVICE_URL", "http://localhost:8081"),
 		},
 	}
 
@@ -104,43 +100,4 @@ func Load() (*Config, error) {
 		return nil, errors.New("invalid database connection pool limits")
 	}
 	return cfg, nil
-}
-
-func getEnv(envName string, defaultValue string) string {
-	if envValue := os.Getenv(envName); envValue != "" {
-		return envValue
-	}
-
-	return defaultValue
-}
-
-func getEnvAsInt(key string, defaultValue int) int {
-	if value := os.Getenv(key); value != "" {
-		if intValue, err := strconv.Atoi(value); err == nil {
-			return intValue
-		}
-	}
-	return defaultValue
-}
-
-func getEnvAsDuration(key string, defaultValue time.Duration) time.Duration {
-	value := os.Getenv(key)
-	if value == "" {
-		return defaultValue
-	}
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		return defaultValue
-	}
-	return duration
-}
-
-func splitCSV(value string) []string {
-	var result []string
-	for _, item := range strings.Split(value, ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			result = append(result, item)
-		}
-	}
-	return result
 }

@@ -64,4 +64,3 @@ func TestVerifyRejectsWrongSigningAlgorithm(t *testing.T) {
 		t.Fatal("expected non-HS256 token to be rejected")
 	}
 }
-

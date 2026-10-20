@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/token"
 )
 
 type contextKey struct{}
@@ -31,19 +32,7 @@ func New(secret string, redisClient *redis.Client) *Authenticator {
 
 func (a *Authenticator) Verify(ctx context.Context, rawToken string) (Claims, error) {
 	var claims Claims
-	token, err := jwt.ParseWithClaims(
-		rawToken,
-		&claims,
-		func(token *jwt.Token) (any, error) {
-			if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
-				return nil, errors.New("unexpected JWT signing algorithm")
-			}
-			return a.secret, nil
-		},
-		jwt.WithExpirationRequired(),
-		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-	)
-	if err != nil || !token.Valid || claims.UserID == "" {
+	if err := token.Verify(rawToken, a.secret, &claims); err != nil || claims.UserID == "" {
 		return Claims{}, errors.New("invalid access token")
 	}
 
@@ -61,12 +50,12 @@ func (a *Authenticator) Verify(ctx context.Context, rawToken string) (Claims, er
 
 func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := bearerToken(r.Header.Get("Authorization"))
-		if token == "" {
+		rawToken := token.Bearer(r.Header.Get("Authorization"))
+		if rawToken == "" {
 			http.Error(w, `{"error":"authorization required"}`, http.StatusUnauthorized)
 			return
 		}
-		claims, err := a.Verify(r.Context(), token)
+		claims, err := a.Verify(r.Context(), rawToken)
 		if err != nil {
 			http.Error(w, `{"error":"invalid access token"}`, http.StatusUnauthorized)
 			return
@@ -76,8 +65,8 @@ func (a *Authenticator) Middleware(next http.Handler) http.Handler {
 }
 
 func TokenFromWebSocketRequest(r *http.Request) string {
-	if token := bearerToken(r.Header.Get("Authorization")); token != "" {
-		return token
+	if rawToken := token.Bearer(r.Header.Get("Authorization")); rawToken != "" {
+		return rawToken
 	}
 	protocols := strings.Split(r.Header.Get("Sec-WebSocket-Protocol"), ",")
 	if len(protocols) == 2 && strings.TrimSpace(protocols[0]) == "bearer" {
@@ -95,12 +84,4 @@ func WithClaims(ctx context.Context, claims Claims) context.Context {
 func UserID(ctx context.Context) string {
 	claims, _ := ctx.Value(contextKey{}).(Claims)
 	return claims.UserID
-}
-
-func bearerToken(value string) string {
-	const prefix = "Bearer "
-	if !strings.HasPrefix(value, prefix) {
-		return ""
-	}
-	return strings.TrimSpace(strings.TrimPrefix(value, prefix))
 }
