@@ -1,0 +1,95 @@
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } = require('node:fs');
+const { createRequire } = require('node:module');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const protoLoader = require('@grpc/proto-loader');
+
+const root = path.resolve(__dirname, '..');
+const packageName = '@unison-messanger/contracts';
+
+test('packed contracts support existing runtime and NodeNext TypeScript imports', () => {
+  const temporary = realpathSync(mkdtempSync(path.join(tmpdir(), 'unison-contracts-')));
+
+  try {
+    execFileSync('npm', [
+      'pack', '--ignore-scripts', '--pack-destination', temporary,
+    ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const archives = readdirSync(temporary).filter((name) => name.endsWith('.tgz'));
+    assert.equal(archives.length, 1);
+    const consumer = path.join(temporary, 'consumer');
+    const installed = path.join(consumer, 'node_modules', packageName);
+    mkdirSync(installed, { recursive: true });
+    execFileSync('tar', [
+      '-xzf', path.join(temporary, archives[0]),
+      '--strip-components=1', '-C', installed,
+    ]);
+    // Only dependencies come from the checkout; all contract files come from the tarball.
+    symlinkSync(path.join(root, 'node_modules'), path.join(installed, 'node_modules'), 'dir');
+    writeFileSync(path.join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'commonjs' }));
+
+    const consumerRequire = createRequire(path.join(consumer, 'consumer.cjs'));
+    const contracts = consumerRequire(packageName);
+    assert.equal(consumerRequire.resolve(packageName), path.join(installed, 'dist/src/index.js'));
+
+    for (const [subpath, output] of [
+      ['gen/auth', 'gen/ts/auth'],
+      ['gen/users', 'gen/ts/users'],
+      ['gen/events/auth/v1/events', 'gen/ts/events/auth/v1/events'],
+    ]) {
+      const resolved = consumerRequire.resolve(`${packageName}/${subpath}`);
+      assert.equal(resolved, path.join(installed, 'dist', `${output}.js`));
+      assert.ok(existsSync(path.join(installed, 'dist', `${output}.d.ts`)));
+      assert.ok(consumerRequire(`${packageName}/${subpath}`));
+    }
+
+    const auth = consumerRequire(`${packageName}/gen/auth`);
+    const users = consumerRequire(`${packageName}/gen/users`);
+    assert.equal(auth.AUTH_V1_PACKAGE_NAME, 'auth.v1');
+    assert.equal(auth.AUTH_SERVICE_NAME, 'AuthService');
+    assert.equal(typeof auth.AuthServiceControllerMethods, 'function');
+    assert.equal(users.USERS_V1_PACKAGE_NAME, 'users.v1');
+    assert.equal(users.USERS_SERVICE_NAME, 'UsersService');
+
+    for (const name of ['AUTH', 'USERS']) {
+      assert.ok(existsSync(contracts.PROTO_PATHS[name]), `${name} proto is packed`);
+      assert.ok(contracts.PROTO_PATHS[name].startsWith(`${installed}${path.sep}`));
+    }
+    const definitions = protoLoader.loadSync([
+      contracts.PROTO_PATHS.AUTH, contracts.PROTO_PATHS.USERS,
+    ]);
+    assert.equal(definitions['auth.v1.AuthService'].SendOtp.path, '/auth.v1.AuthService/SendOtp');
+    assert.equal(definitions['auth.v1.AuthService'].VerifyOtp.path, '/auth.v1.AuthService/VerifyOtp');
+    assert.equal(definitions['users.v1.UsersService'].GetUser.path, '/users.v1.UsersService/GetUser');
+
+    writeFileSync(path.join(consumer, 'consumer.ts'), `
+import { PROTO_PATHS, type OtpRequestedEvent } from '${packageName}';
+import { AuthServiceControllerMethods, type AuthServiceClient, type SendOtpRequest, type VerifyOtpResponse } from '${packageName}/gen/auth';
+import { UsersServiceControllerMethods, type UsersServiceClient, type UpdateProfileRequest, type UserProfile } from '${packageName}/gen/users';
+import * as events from '${packageName}/gen/events/auth/v1/events';
+const otp: OtpRequestedEvent = { phone: '+79990000000', code: '123456' };
+const send: SendOtpRequest = { region: 'RU', phone: otp.phone };
+const update: UpdateProfileRequest = { userId: 'user', bio: '' };
+declare const auth: AuthServiceClient;
+declare const users: UsersServiceClient;
+declare const tokens: VerifyOtpResponse;
+declare const profile: UserProfile;
+auth.sendOtp(send);
+users.updateProfile(update);
+void [PROTO_PATHS.AUTH, tokens.accessToken, profile.displayName, events];
+void [AuthServiceControllerMethods, UsersServiceControllerMethods];
+`);
+    execFileSync(process.execPath, [
+      require.resolve('typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck',
+      '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022',
+      'consumer.ts',
+    ], { cwd: consumer, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+
+    const manifest = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8'));
+    assert.equal(manifest.name, packageName);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});

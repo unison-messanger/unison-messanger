@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn --cwd auth-service start:dev\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
+    "start": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
+    "start:go-auth": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
     "start:auth": "yarn --cwd auth-service start:dev",
+    "start:auth:go": "make -C auth-service-golang start",
     "start:gateway": "yarn --cwd gateway-service start:dev",
     "start:notification": "yarn --cwd notification-service start:dev",
     "start:users": "yarn --cwd users-service start:dev",

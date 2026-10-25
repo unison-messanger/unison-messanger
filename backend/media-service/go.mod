@@ -1,13 +1,13 @@
 module github.com/crucified999/s3-storage
 
-go 1.24
+go 1.24.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.43.0
 	github.com/aws/aws-sdk-go-v2/credentials v1.19.30
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.106.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
-	github.com/joho/godotenv v1.5.1
+	github.com/unison-messanger/unison-messanger/backend/common-go v0.0.0
 )
 
 require (
@@ -20,4 +20,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.13.31 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.19.32 // indirect
 	github.com/aws/smithy-go v1.27.3 // indirect
+	github.com/joho/godotenv v1.5.1 // indirect
+	github.com/lmittmann/tint v1.2.1 // indirect
 )
+
+replace github.com/unison-messanger/unison-messanger/backend/common-go => ../common-go

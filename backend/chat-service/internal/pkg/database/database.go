@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/crucified999/chat-service/internal/pkg/config"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 type Database struct {

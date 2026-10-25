@@ -16,8 +16,9 @@ import (
 	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/models"
 	"github.com/crucified999/chat-service/internal/pkg/database"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	myredis "github.com/crucified999/chat-service/internal/pkg/redis"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/httpx"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 const (
@@ -29,7 +30,7 @@ type API struct {
 	service        *chat.Service
 	db             *database.Database
 	redis          *myredis.RedisClient
-	allowedOrigins map[string]struct{}
+	allowedOrigins []string
 	logger         logger.Logger
 }
 
@@ -40,15 +41,11 @@ func New(
 	allowedOrigins []string,
 	log logger.Logger,
 ) *API {
-	origins := make(map[string]struct{}, len(allowedOrigins))
-	for _, origin := range allowedOrigins {
-		origins[origin] = struct{}{}
-	}
 	return &API{
 		service:        service,
 		db:             db,
 		redis:          redis,
-		allowedOrigins: origins,
+		allowedOrigins: append([]string(nil), allowedOrigins...),
 		logger:         log.With("component", "http_api"),
 	}
 }
@@ -59,7 +56,7 @@ func (a *API) Routes(
 ) http.Handler {
 	root := http.NewServeMux()
 	root.HandleFunc("GET /health/live", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	root.HandleFunc("GET /health/ready", a.ready)
 	root.Handle("/ws", websocketHandler)
@@ -90,7 +87,7 @@ func (a *API) createRoom(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, room)
+	httpx.WriteJSON(w, http.StatusCreated, room)
 }
 
 func (a *API) listRooms(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +100,7 @@ func (a *API) listRooms(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, page)
+	httpx.WriteJSON(w, http.StatusOK, page)
 }
 
 func (a *API) listMessages(w http.ResponseWriter, r *http.Request) {
@@ -118,7 +115,7 @@ func (a *API) listMessages(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, page)
+	httpx.WriteJSON(w, http.StatusOK, page)
 }
 
 func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
@@ -136,18 +133,18 @@ func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, message)
+	httpx.WriteJSON(w, http.StatusCreated, message)
 }
 
 func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes+1024*1024)
 	if err := r.ParseMultipartForm(maxUploadBytes); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart form or file too large"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart form or file too large"})
 		return
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "file is required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "file is required"})
 		return
 	}
 	defer file.Close()
@@ -174,7 +171,7 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, result)
+	httpx.WriteJSON(w, http.StatusCreated, result)
 }
 
 func (a *API) addReaction(w http.ResponseWriter, r *http.Request) {
@@ -196,7 +193,7 @@ func (a *API) addReaction(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, reaction)
+	httpx.WriteJSON(w, http.StatusCreated, reaction)
 }
 
 func (a *API) removeReaction(w http.ResponseWriter, r *http.Request) {
@@ -241,7 +238,7 @@ func (a *API) addReply(w http.ResponseWriter, r *http.Request) {
 		a.writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, reply)
+	httpx.WriteJSON(w, http.StatusCreated, reply)
 }
 
 func (a *API) downloadAttachment(w http.ResponseWriter, r *http.Request) {
@@ -309,14 +306,14 @@ func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 	if err := a.db.HealthCheck(ctx); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
 		return
 	}
 	if err := a.redis.Ping(ctx); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
@@ -324,7 +321,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
 		return false
 	}
 	return true
@@ -350,23 +347,17 @@ func optionalPositiveInt(value string) *int {
 func (a *API) writeServiceError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, chat.ErrInvalidInput):
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, chat.ErrForbidden):
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "room access denied"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "room access denied"})
 	case errors.Is(err, chat.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "resource not found"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "resource not found"})
 	case errors.Is(err, context.DeadlineExceeded):
-		writeJSON(w, http.StatusGatewayTimeout, map[string]string{"error": "request timed out"})
+		httpx.WriteJSON(w, http.StatusGatewayTimeout, map[string]string{"error": "request timed out"})
 	default:
 		a.logger.Error("HTTP request failed", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
 }
 
 func recoverMiddleware(log logger.Logger, next http.Handler) http.Handler {
@@ -374,7 +365,7 @@ func recoverMiddleware(log logger.Logger, next http.Handler) http.Handler {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				log.Error("HTTP handler panic", "panic", recovered)
-				writeJSON(w, http.StatusInternalServerError, map[string]string{
+				httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 					"error": "internal server error",
 				})
 			}
@@ -384,24 +375,14 @@ func recoverMiddleware(log logger.Logger, next http.Handler) http.Handler {
 }
 
 func (a *API) cors(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		_, allowAll := a.allowedOrigins["*"]
-		_, allowed := a.allowedOrigins[origin]
-		if origin != "" && (allowAll || allowed) {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Credentials", "true")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition, Content-Type, Content-Length")
-		}
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	return httpx.CORS(httpx.CORSOptions{
+		AllowedOrigins:   a.allowedOrigins,
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type"},
+		ExposedHeaders:   []string{"Content-Disposition", "Content-Type", "Content-Length"},
+		AllowCredentials: true,
+		AllowWildcard:    true,
+	}, next)
 }
 
 func timeoutMiddleware(timeout time.Duration, next http.Handler) http.Handler {

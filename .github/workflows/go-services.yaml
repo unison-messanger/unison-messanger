@@ -1,0 +1,103 @@
+name: Go services
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/common-go/**
+      - backend/contracts/**
+      - backend/chat-service/**
+      - backend/media-service/**
+      - backend/auth-service-golang/**
+      - .github/workflows/go-services.yaml
+  pull_request:
+    paths:
+      - backend/common-go/**
+      - backend/contracts/**
+      - backend/chat-service/**
+      - backend/media-service/**
+      - backend/auth-service-golang/**
+      - .github/workflows/go-services.yaml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [common-go, chat-service, media-service, auth-service-golang]
+    defaults:
+      run:
+        working-directory: backend/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/${{ matrix.module }}/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/${{ matrix.module }}/go.sum
+      - run: go mod download
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./...
+
+  auth-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/auth-service-golang
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: auth_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d auth_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:6.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:3-management
+        env:
+          RABBITMQ_DEFAULT_USER: auth_test
+          RABBITMQ_DEFAULT_PASS: auth_test
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 12
+    env:
+      AUTH_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/auth_test?sslmode=disable
+      AUTH_TEST_REDIS_ADDR: 127.0.0.1:6379
+      RMQ_TEST_URL: amqp://auth_test:auth_test@127.0.0.1:5672/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/auth-service-golang/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/contracts/go.sum
+            backend/auth-service-golang/go.sum
+      - run: go mod download
+      - name: Test auth with PostgreSQL, Redis and RabbitMQ
+        run: go test -race -count=1 -timeout 60s ./...

@@ -2,8 +2,9 @@
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "declaration": true,
+        "rootDir": ".",
         "outDir": "./dist"
     },
-    "include": ["src/**/*"],
+    "include": ["src/**/*", "gen/ts/**/*"],
     "exclude": ["node_modules", "dist", "test"]
 }

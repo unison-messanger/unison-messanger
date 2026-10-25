@@ -11,8 +11,8 @@ import (
 
 	"github.com/crucified999/s3-storage/internal/api"
 	"github.com/crucified999/s3-storage/internal/config"
-	"github.com/crucified999/s3-storage/internal/logger"
 	"github.com/crucified999/s3-storage/internal/storage"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 func main() {

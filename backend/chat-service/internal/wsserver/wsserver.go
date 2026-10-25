@@ -10,9 +10,9 @@ import (
 
 	"github.com/crucified999/chat-service/internal/auth"
 	"github.com/crucified999/chat-service/internal/chat"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 type WsServer struct {

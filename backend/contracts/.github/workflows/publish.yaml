@@ -19,17 +19,25 @@ jobs:
                   node-version: 20
                   registry-url: 'https://registry.npmjs.org/'
 
-            - name: Install protoc
-              run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+            - name: Setup Go
+              uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
             
             - name: Install deps
               run: yarn install --frozen-lockfile
 
-            - name: Build
-              run: yarn run build
-
-            - name: Generate TS Protobuf
+            - name: Generate SDKs
               run: yarn run generate
+
+            - name: Validate contracts
+              run: |
+                  yarn lint
+                  git diff --exit-code -- gen
+                  test -z "$(git ls-files --others --exclude-standard gen)"
+                  yarn build
+                  yarn test
+                  go test ./...
 
             - name: Publish package 
               run: npm publish

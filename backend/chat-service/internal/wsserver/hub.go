@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/crucified999/chat-service/internal/chat"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	myredis "github.com/crucified999/chat-service/internal/pkg/redis"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 type Hub struct {

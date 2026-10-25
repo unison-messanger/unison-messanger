@@ -1,0 +1,31 @@
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package
+      path: auth.proto
+      value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/auth/v1;authv1
+    - file_option: go_package
+      path: users.proto
+      value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/users/v1;usersv1
+    - file_option: go_package
+      path: events/auth/v1/events.proto
+      value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/events/auth/v1;autheventsv1
+plugins:
+  - local: node_modules/.bin/protoc-gen-ts_proto
+    out: gen/ts
+    strategy: all
+    opt:
+      - nestJs=true
+      - package=omit
+  - local: [go, run, google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.6]
+    out: gen/go
+    strategy: all
+    opt:
+      - module=github.com/unison-messanger/unison-messanger/backend/contracts/gen/go
+  - local: [go, run, google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1]
+    out: gen/go
+    strategy: all
+    opt:
+      - module=github.com/unison-messanger/unison-messanger/backend/contracts/gen/go

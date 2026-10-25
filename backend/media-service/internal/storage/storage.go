@@ -11,7 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/crucified999/s3-storage/internal/config"
-	"github.com/crucified999/s3-storage/internal/logger"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 type Object struct {

@@ -69,9 +69,9 @@ type MessageReplyTo struct {
 }
 
 type MessageReaction struct {
-	MessageID string `json:"message_id"`
-	UserID string `json:"user_id"`
-	Reaction string `json:"reaction"`
+	MessageID string    `json:"message_id"`
+	UserID    string    `json:"user_id"`
+	Reaction  string    `json:"reaction"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -96,12 +96,12 @@ type UploadMediaResult struct {
 }
 
 type Room struct {
-	ID          string     `json:"id"`
-	Type        string     `json:"type"`
-	Name        *string    `json:"name,omitempty"`
-	CreatedBy   string     `json:"created_by"`
-	MemberIDs   []string   `json:"member_ids"`
-	LastMessage *Message   `json:"last_message,omitempty"`
+	ID             string     `json:"id"`
+	Type           string     `json:"type"`
+	Name           *string    `json:"name,omitempty"`
+	CreatedBy      string     `json:"created_by"`
+	MemberIDs      []string   `json:"member_ids"`
+	LastMessage    *Message   `json:"last_message,omitempty"`
 	UnreadCount    int64      `json:"unread_count"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`

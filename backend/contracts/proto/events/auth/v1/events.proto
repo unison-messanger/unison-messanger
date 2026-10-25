@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package auth.events.v1;
+
+// Payload of auth.otp.requested. RabbitMQ transport remains a NestJS JSON packet.
+message OtpRequestedEvent {
+  string phone = 1;
+  string code = 2;
+}

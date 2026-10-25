@@ -3,9 +3,9 @@ package container
 import (
 	"github.com/crucified999/chat-service/internal/pkg/config"
 	"github.com/crucified999/chat-service/internal/pkg/database"
-	"github.com/crucified999/chat-service/internal/pkg/logger"
 	myredis "github.com/crucified999/chat-service/internal/pkg/redis"
 	"github.com/crucified999/chat-service/internal/repository"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
 type Container struct {
@@ -18,7 +18,7 @@ type Container struct {
 }
 
 func NewContainer(cfg *config.Config) (*Container, error) {
-	appLogger := logger.NewLogger()
+	appLogger := logger.New()
 
 	db, err := database.NewDatabase(cfg, appLogger)
 
