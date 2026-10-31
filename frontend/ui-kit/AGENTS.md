@@ -62,7 +62,7 @@ src/common/ElementName/
 - Export the component and its public prop types from its `src/index.ts`.
 - Re-export public elements through the relevant platform barrel and
   `src/index.ts`. Preserve existing names and TypeScript signatures when moving
-  files, so application imports from `@unison/ui-kit` remain stable.
+  files, so application imports from `@unison-messanger/ui-kit` remain stable.
 - Do not export stories through component, platform, or package entry points.
 - Keep package exports and build entry paths aligned when source locations
   change. Verify type checking, lint, the package build, and the Storybook build

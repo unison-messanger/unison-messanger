@@ -1,6 +1,6 @@
 {
-  "name": "@unison/ui-kit",
-  "version": "0.1.0",
+  "name": "@unison-messanger/ui-kit",
+  "version": "0.1.1",
   "description": "Shared React components and styles for Unison",
   "type": "module",
   "main": "./dist/index.cjs",

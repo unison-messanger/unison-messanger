@@ -1,6 +1,6 @@
 # Unison UI kit
 
-`@unison/ui-kit` contains the reusable React components, icons, reaction illustrations, and component styles used by the desktop and mobile apps. Platform-specific screens, layouts, widgets, routing, and domain logic remain in `frontend/core`.
+`@unison-messanger/ui-kit` contains the reusable React components, icons, reaction illustrations, and component styles used by the desktop and mobile apps. Platform-specific screens, layouts, widgets, routing, and domain logic remain in `frontend/core`.
 
 ## Getting started
 
@@ -20,8 +20,8 @@ Open [http://localhost:6006](http://localhost:6006) to browse and develop compon
 Import components through the package entry point and include the stylesheet once in your app:
 
 ```tsx
-import { Button, Input } from '@unison/ui-kit';
-import '@unison/ui-kit/styles.css';
+import { Button, Input } from '@unison-messanger/ui-kit';
+import '@unison-messanger/ui-kit/styles.css';
 ```
 
 React and React DOM are peer dependencies supplied by the consuming app. The package build produces ES modules, CommonJS, TypeScript declarations, and the exported `styles.css` in `dist`.
@@ -39,7 +39,7 @@ Run these commands from `frontend/ui-kit`:
 | `npm run storybook` | Start Storybook on port 6006 |
 | `npm run build-storybook` | Build the static Storybook into `storybook-static` |
 
-The workspace root also exposes `npm run build:ui-kit`, `npm run storybook`, and `npm run build-storybook`. Any package script can be run there with `npm run <script> --workspace @unison/ui-kit`.
+The workspace root also exposes `npm run build:ui-kit`, `npm run storybook`, and `npm run build-storybook`. Any package script can be run there with `npm run <script> --workspace @unison-messanger/ui-kit`.
 
 ## Source structure
 
@@ -76,7 +76,7 @@ Use the same layout under `src/desktop` and `src/mobile` for platform-specific
 elements. Shared support directories such as `common/assets`, `common/config`,
 `common/lib`, and `common/styles` remain outside component directories. Re-export
 components and their prop types from the platform barrel and `src/index.ts`;
-consumers continue to import from `@unison/ui-kit`.
+consumers continue to import from `@unison-messanger/ui-kit`.
 
 Shared atoms and reusable blocks live in `common`, including typography, avatars,
 attachments, reactions, search results, and empty states. Desktop and mobile each
@@ -99,7 +99,7 @@ and its formatted text as `children`; the app decides how to format the date.
 
 Add reusable UI and its stories here. Keep app-specific API calls, state, navigation, and desktop/mobile screen composition in `frontend/core`; pass the required data and callbacks through component props.
 
-When developing with the app, run `npm run dev --workspace @unison/ui-kit` in a second terminal from `frontend` so the packaged output stays current. The app's build and dev commands perform an initial package build automatically.
+When developing with the app, run `npm run dev --workspace @unison-messanger/ui-kit` in a second terminal from `frontend` so the packaged output stays current. The app's build and dev commands perform an initial package build automatically.
 
 ## Assets and localization
 
@@ -107,7 +107,7 @@ Components work without a backend: icons use local SVG markup and the logo is bu
 To load themed assets from your media service, wrap the app in a provider:
 
 ```tsx
-import { UiKitProvider } from '@unison/ui-kit';
+import { UiKitProvider } from '@unison-messanger/ui-kit';
 
 <UiKitProvider resolveAssetUrl={(key) => `https://media.example.com/files/${key}`}>
   <App />
@@ -117,15 +117,15 @@ import { UiKitProvider } from '@unison/ui-kit';
 Pass localized text through props, for example
 `<TypingIndicator label={t('messenger.typing')} />`. The kit has no dependency on the app's
 translations, store, routing, or API configuration. Phone formatting helpers are available
-through `@unison/ui-kit/phone`.
+through `@unison-messanger/ui-kit/phone`.
 
 ## Packaging
 
-`npm pack --workspace @unison/ui-kit` builds a tarball containing the distributable library,
+`npm pack --workspace @unison-messanger/ui-kit` builds a tarball containing the distributable library,
 its types, and stylesheet.
 
 `.github/workflows/ui-kit.yaml` checks UI-kit-related pull requests into `main` and
-publishes `@unison/ui-kit` to `https://registry.npmjs.org` after every push to `main`.
+publishes `@unison-messanger/ui-kit` to `https://registry.npmjs.org` after every push to `main`.
 Merging a PR into `main` triggers the same push workflow, so it publishes once.
 The checks include lint, types, the shared ESLint rule tests, the library build,
 and the Storybook build.
@@ -135,12 +135,16 @@ version from `package.json`; subsequent releases increment the highest published
 stable patch version unless the source manifest specifies a higher version.
 Version and repository metadata are changed only in the CI checkout; the workflow
 does not commit version bumps. Rerunning a published commit skips publication.
+After publishing, CI checks the exact version in the public npm registry every
+30 seconds for up to 10 minutes. The publish job holds its queue slot during this
+check and reports success only once that version is publicly available. A timeout
+or registry error fails the job.
 
 Configure an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for
 this GitHub repository and the workflow filename `ui-kit.yaml`. The publish job
 uses Node.js 24 and OIDC. For the first publication, or until trusted publishing is
 configured, add a GitHub Actions secret named `NPM_TOKEN` containing a granular
-npm token with publish access to the `@unison` scope and bypass 2FA enabled.
+npm token with publish access to the `@unison-messanger` scope and bypass 2FA enabled.
 The workflow exposes this token only to the publish step.
 
 ## Core integration boundary
