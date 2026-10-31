@@ -4,12 +4,10 @@ import { ChatList } from '../../components/chat-list';
 import type { UserProfile } from '@/entities/user';
 import { getActiveChatId, useMessengerChats } from '@/features/chat-list/lib/useMessengerChats';
 import { useTranslation } from '@/shared/i18n';
-import { Button, MessengerShell } from '@/shared/ui';
+import { Button, DesktopMessengerFrame, Text } from '@unison/ui-kit';
 import { ChatSidebarHeader, EmptyChatList } from './ChatSidebarParts';
 import { ChatSidebarSearchResults } from './ChatSidebarSearchResults';
 import { ProfilePane } from './ProfilePane';
-import chrome from './messengerChrome.module.css';
-import styles from './MessengerLayout.module.css';
 
 interface MessengerLayoutProps {
     profile: UserProfile;
@@ -27,8 +25,8 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
     const isSearchActive = searchQuery.trim().length > 0;
 
     return (
-        <MessengerShell className={chrome.shell}>
-            <aside className={styles.sidebar}>
+        <DesktopMessengerFrame
+            sidebar={<>
                 <ChatSidebarHeader
                     profile={profile}
                     searchQuery={searchQuery}
@@ -49,20 +47,21 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
                                 variant="primary"
                                 onClick={() => navigate('/friends/search')}
                             >
-                                {t('messenger.findFriends')}
+                                <Text>{t('messenger.findFriends')}</Text>
                             </Button>
                         }
                     />
                 ) : (
                     <ChatList chats={chats} activeChatId={activeChatId} />
                 )}
-            </aside>
-            <main className={styles.pane}>{children}</main>
-            <ProfilePane
+            </>}
+            overlay={<ProfilePane
                 profile={profile}
                 open={isProfileOpened}
                 onClose={() => setProfileOpened(false)}
-            />
-        </MessengerShell>
+            />}
+        >
+            {children}
+        </DesktopMessengerFrame>
     );
 }

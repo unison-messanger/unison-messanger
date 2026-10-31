@@ -1,0 +1,55 @@
+.item,
+.item * {
+    box-sizing: border-box;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 4px;
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    transition: background-color 0.15s ease;
+}
+
+.item:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.item:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.displayName {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.username {
+    font-size: 13px;
+    color: var(--field-label);
+}
+
+.action {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--field-label);
+}
+

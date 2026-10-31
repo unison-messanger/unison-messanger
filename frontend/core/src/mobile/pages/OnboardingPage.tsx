@@ -4,8 +4,7 @@ import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { OnboardingForm } from '../components/onboarding/OnboardingForm';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
 import { useDocumentTitle } from '@/shared/lib';
-import { AuthLoading, UnisonLogo } from '@/shared/ui';
-import styles from './OnboardingPage.module.css';
+import { AuthLoading, MobileAuthPageContent } from '@unison/ui-kit';
 
 export const OnboardingPage: FC = () => {
     useDocumentTitle('Профиль | Unison');
@@ -65,12 +64,8 @@ export const OnboardingPage: FC = () => {
     }
 
     return (
-        <div className={styles.page}>
-            <div className={styles.brand}>
-                <UnisonLogo size={72} />
-                <h1 className={styles.title}>Unison</h1>
-            </div>
+        <MobileAuthPageContent>
             <OnboardingForm />
-        </div>
+        </MobileAuthPageContent>
     );
 }

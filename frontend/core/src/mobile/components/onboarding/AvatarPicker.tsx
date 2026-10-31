@@ -1,12 +1,11 @@
-import { useRef, type CSSProperties, type MouseEvent, type FC } from 'react';
+import { type FC } from 'react';
 import {
     getAvatarInitials,
     type AvatarGradient,
 } from '@/features/onboarding/lib/createLetterAvatarDataUrl';
 import { fileToAvatarDataUrl } from '@/features/onboarding/lib/fileToAvatarDataUrl';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui';
-import styles from './AvatarPicker.module.css';
+import { AvatarPicker as AvatarPickerView } from '@unison/ui-kit';
 
 interface AvatarPickerProps {
     value: string | null;
@@ -26,95 +25,26 @@ export const AvatarPicker: FC<AvatarPickerProps> = ({
     disabled = false,
 }) => {
     const { t } = useTranslation();
-    const inputRef = useRef<HTMLInputElement>(null);
-    const initials = getAvatarInitials(firstName, lastName);
 
-    const handleFileChange = async (file: File | undefined) => {
-        if (!file) {
-            return;
-        }
-
+    const handleFileSelect = async (file: File) => {
         try {
             const dataUrl = await fileToAvatarDataUrl(file);
             onChange(dataUrl);
         } catch {
-            // ignore invalid/unsupported images
+            // Ignore invalid or unsupported images.
         }
     };
 
-    const handleClear = (event: MouseEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onChange(null);
-    };
-
-    const letterAvatarStyle = {
-        '--avatar-from': gradient.from,
-        '--avatar-to': gradient.to,
-    } as CSSProperties;
-
     return (
-        <div className={styles.root}>
-            <div className={styles.picker}>
-                <Button
-                    type="button"
-                    variant="secondary"
-                    className={styles.trigger}
-                    disabled={disabled}
-                    aria-label={t('onboarding.chooseAvatar')}
-                    onClick={() => inputRef.current?.click()}
-                >
-                    {value ? (
-                        <img
-                            src={value}
-                            alt=""
-                            width={96}
-                            height={96}
-                            className={styles.image}
-                        />
-                    ) : initials ? (
-                        <span
-                            className={[
-                                styles.letterAvatar,
-                                initials.length > 1 ? styles.letterAvatarWide : '',
-                            ]
-                                .filter(Boolean)
-                                .join(' ')}
-                            style={letterAvatarStyle}
-                            aria-hidden
-                        >
-                            {initials}
-                        </span>
-                    ) : (
-                        <span className={styles.placeholder} aria-hidden>
-                            +
-                        </span>
-                    )}
-                </Button>
-                {value ? (
-                    <button
-                        type="button"
-                        className={styles.clear}
-                        disabled={disabled}
-                        aria-label={t('onboarding.removeAvatar')}
-                        onClick={handleClear}
-                    >
-                        ×
-                    </button>
-                ) : null}
-            </div>
-            <input
-                ref={inputRef}
-                className={styles.input}
-                type="file"
-                accept="image/*"
-                disabled={disabled}
-                onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    void handleFileChange(file);
-                }}
-            />
-        </div>
+        <AvatarPickerView
+            value={value}
+            initials={getAvatarInitials(firstName, lastName)}
+            gradient={gradient}
+            chooseLabel={t('onboarding.chooseAvatar')}
+            removeLabel={t('onboarding.removeAvatar')}
+            disabled={disabled}
+            onFileSelect={(file) => { void handleFileSelect(file); }}
+            onClear={() => onChange(null)}
+        />
     );
 };

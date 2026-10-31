@@ -1,0 +1,90 @@
+.shell,
+.shell * {
+    box-sizing: border-box;
+}
+
+.shell {
+    background: var(--background);
+}
+
+.stage {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.track {
+    display: flex;
+    width: 200%;
+    height: 100%;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+}
+
+.trackReady {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trackOpen {
+    transform: translate3d(-50%, 0, 0);
+}
+
+.sidebar,
+.pane {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 50%;
+    width: 50%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}
+
+.sidebar {
+    background: var(--background);
+}
+
+.pane {
+    overflow: hidden;
+}
+.trackOpen .pane {
+    box-shadow: -12px 0 32px rgb(0 0 0 / 10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trackReady {
+        transition: none;
+    }
+}
+
+.wallpaper {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--chat-wallpaper-bg);
+    background-image:
+        var(--chat-wallpaper-pattern-light),
+        linear-gradient(
+            165deg,
+            var(--chat-wallpaper-glow),
+            var(--chat-wallpaper-glow-2)
+        );
+    background-repeat: repeat, no-repeat;
+    background-position: top left, 0 0;
+    background-size: 480px 320px, auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    .wallpaper {
+        background-image: var(--chat-wallpaper-pattern-dark);
+        background-repeat: repeat;
+        background-position: top left;
+        background-size: 480px 320px;
+    }
+}
+
+.wallpaper > * {
+    position: relative;
+    z-index: 1;
+}

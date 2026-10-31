@@ -1,0 +1,70 @@
+.mediaLink {
+    display: block;
+    border-radius: 12px;
+    overflow: hidden;
+    line-height: 0;
+}
+
+.mediaImage,
+.mediaVideo {
+    display: block;
+    max-width: min(72vw, 360px);
+    max-height: 420px;
+    width: auto;
+    height: auto;
+    border-radius: 12px;
+    object-fit: contain;
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.mediaSkeleton {
+    width: min(72vw, 240px);
+    height: 160px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.fileCard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 200px;
+    max-width: 320px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fileCard:hover {
+    background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.fileIcon {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 36px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
+.fileMeta {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fileName {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fileSize {
+    font-size: 11px;
+    opacity: 0.75;
+}

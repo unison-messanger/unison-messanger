@@ -1,0 +1,15 @@
+.list {
+    box-sizing: border-box;
+    display: flex;
+    gap: 4px;
+    flex-direction: column;
+    list-style: none;
+    margin: 0 12px 12px;
+    padding: 0;
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+    background: var(--background);
+    background-clip: padding-box;
+}
+

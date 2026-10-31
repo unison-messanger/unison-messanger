@@ -6,6 +6,7 @@ import tseslint from 'typescript-eslint';
 
 const require = createRequire(import.meta.url);
 const enforceArrowFc = require('./eslint-rules/enforce-arrow-fc.js');
+const enforceText = require('../eslint-rules/enforce-text.cjs');
 
 export default defineConfig([
   globalIgnores([
@@ -26,13 +27,14 @@ export default defineConfig([
     plugins: {
       'react-hooks': reactHooks,
       custom: {
-        rules: enforceArrowFc.rules,
+        rules: { ...enforceArrowFc.rules, 'enforce-text': enforceText },
       },
     },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'custom/enforce-arrow-fc': 'error',
+      'custom/enforce-text': 'error',
     },
   },
 ]);

@@ -1,0 +1,128 @@
+name: UI kit
+
+on:
+  # Merging a PR into main also produces a push. Publish only from this event
+  # so a merge cannot publish the same commit twice.
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - frontend/ui-kit/**
+      - frontend/eslint-rules/**
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/ui-kit.yaml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint --workspace @unison/ui-kit
+      - run: npm run typecheck --workspace @unison/ui-kit
+      - run: npm run test:eslint-rules
+      - run: npm run build:ui-kit
+      - run: npm run build-storybook
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ui-kit-npm-publish
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      - name: Prepare an unpublished version
+        id: release
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process');
+          const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+          const packagePath = 'ui-kit/package.json';
+          const manifest = JSON.parse(readFileSync(packagePath, 'utf8'));
+          let releases;
+          try {
+            releases = JSON.parse(execFileSync('npm', [
+              'view', `${manifest.name}@>=0.0.0`, 'name', 'version', 'gitHead', '--json',
+              '--registry', 'https://registry.npmjs.org',
+            ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+          } catch (error) {
+            let code;
+            try { code = JSON.parse(error.stdout).error.code; } catch {}
+            if (code !== 'E404') throw error;
+            releases = [];
+          }
+          if (!Array.isArray(releases)) releases = [releases];
+          if (releases.some(release => release.gitHead === process.env.GITHUB_SHA)) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'publish=false\n');
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              `UI kit commit ${process.env.GITHUB_SHA} is already published.\n`);
+            process.exit(0);
+          }
+          const parseVersion = version => /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)
+            ? version.split('.').map(Number) : null;
+          const compare = (left, right) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+          const base = parseVersion(manifest.version);
+          if (!base) throw new Error('UI kit must have a stable major.minor.patch version.');
+          const latest = releases.map(release => parseVersion(release.version))
+            .filter(Boolean).sort(compare).at(-1);
+          const version = latest && compare(latest, base) >= 0
+            ? [latest[0], latest[1], latest[2] + 1].join('.') : manifest.version;
+          manifest.version = version;
+          manifest.gitHead = process.env.GITHUB_SHA;
+          manifest.repository = {
+            type: 'git',
+            url: `git+${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}.git`,
+            directory: 'frontend/ui-kit',
+          };
+          writeFileSync(packagePath, `${JSON.stringify(manifest, null, 2)}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `publish=true\nversion=${version}\n`);
+          console.log(`Prepared ${manifest.name}@${version}`);
+          NODE
+      - name: Build package
+        if: steps.release.outputs.publish == 'true'
+        run: npm run build:ui-kit
+      - name: Publish to npm
+        if: steps.release.outputs.publish == 'true'
+        # npm uses OIDC when a trusted publisher is configured. NPM_TOKEN can
+        # bootstrap a new package before trusted publishing has been configured.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # prepack normally builds the library; it has already been built above.
+        run: npm publish --workspace @unison/ui-kit --access public --tag latest --ignore-scripts
+      - name: Report published version
+        if: steps.release.outputs.publish == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          printf 'Published @unison/ui-kit@%s to npm.\n' "$RELEASE_VERSION" >> "$GITHUB_STEP_SUMMARY"

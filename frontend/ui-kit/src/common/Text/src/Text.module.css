@@ -1,0 +1,14 @@
+:where(.text) {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+}
+
+.clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: normal;
+}

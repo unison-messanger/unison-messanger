@@ -1,2 +1,2 @@
-export { Avatar } from '@/shared/ui';
-export type { AvatarProps } from '@/shared/ui';
+export { Avatar } from '@unison/ui-kit';
+export type { AvatarProps } from '@unison/ui-kit';

@@ -3,269 +3,23 @@ import { formatBytes } from '@/entities/chat-pane/lib/formatBytes';
 import { formatMessageTime } from '@/entities/chat-pane/lib/formatMessageTime';
 import { useAuthenticatedMediaUrl } from '@/entities/chat-pane/lib/useAuthenticatedMediaUrl';
 import { useMessageReactionMenu } from '@/entities/chat-pane/lib/useMessageReactionMenu';
-import type {
-    Message,
-    MessageAttachment,
-    MessageReaction,
-} from '@/entities/message';
-import { addReaction, removeReaction } from '@/entities/message';
+import { addReaction, removeReaction, type Message, type MessageAttachment as Attachment, type MessageReaction } from '@/entities/message';
 import { downloadAttachmentFile } from '@/entities/message/api/fetchAttachment';
 import type { UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from '@/shared/auth/accessToken';
 import { useTranslation } from '@/shared/i18n';
-import {
-    Avatar,
-    Check,
-    Checks,
-    FileTypeIcon,
-    REACTION_EMOJI_IDS,
-    ReactionEmoji,
-    type ReactionEmojiId,
-} from '@/shared/ui';
-import { useCallback, useEffect, useMemo, useRef, type FC } from 'react';
-import styles from './ChatPane.module.css';
+import { DesktopMessageBubble, MessageAttachment, MessageReactions, REACTION_EMOJI_IDS, type MessageReactionItem, type ReactionEmojiId } from '@unison/ui-kit';
+import { useCallback, useMemo, type FC } from 'react';
 import { ReactionMenu } from './ReactionMenu';
 
-function isReactionEmojiId(value: string): value is ReactionEmojiId {
-    return (REACTION_EMOJI_IDS as readonly string[]).includes(value);
-}
-
-const MessageMeta: FC<{ message: Message }> = ({ message }) => {
-    return (
-        <div className={styles.bubbleMeta}>
-            <time className={styles.bubbleTime} dateTime={message.createdAt}>
-                {formatMessageTime(message.createdAt)}
-            </time>
-            {message.isMine ? (
-                message.isRead ? (
-                    <Checks className={styles.bubbleReadStatus} />
-                ) : (
-                    <Check className={styles.bubbleReadStatus} />
-                )
-            ) : null}
-        </div>
-    );
-}
-
-const InlineImage: FC<{
-    chatId: string;
-    attachment: MessageAttachment;
-}> = ({
-    chatId,
-    attachment,
-}) => {
-    const url = useAuthenticatedMediaUrl(chatId, attachment.id);
-    if (!url) {
-        return <div className={styles.mediaSkeleton} />;
-    }
-    return (
-        <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className={styles.mediaLink}
-        >
-            <img
-                src={url}
-                alt={attachment.fileName ?? ''}
-                className={styles.mediaImage}
-                draggable={false}
-            />
-        </a>
-    );
-}
-
-const InlineVideo: FC<{
-    chatId: string;
-    attachment: MessageAttachment;
-}> = ({
-    chatId,
-    attachment,
-}) => {
-    const url = useAuthenticatedMediaUrl(chatId, attachment.id);
-    if (!url) {
-        return <div className={styles.mediaSkeleton} />;
-    }
-    return (
-        <video
-            className={styles.mediaVideo}
-            src={url}
-            controls
-            playsInline
-            preload="metadata"
-        />
-    );
-}
-
-const FileCard: FC<{
-    chatId: string;
-    attachment: MessageAttachment;
-}> = ({
-    chatId,
-    attachment,
-}) => {
+const AttachmentContent: FC<{ chatId: string; attachment: Attachment }> = ({ chatId, attachment }) => {
     const { t } = useTranslation();
-    const name = attachment.fileName || t('messenger.attachFile');
-
-    return (
-        <button
-            type="button"
-            className={styles.fileCard}
-            onClick={() => {
-                void downloadAttachmentFile(chatId, attachment.id, name);
-            }}
-        >
-            <span className={styles.fileIcon}>
-                <FileTypeIcon
-                    fileName={attachment.fileName}
-                    mimeType={attachment.mimeType}
-                />
-            </span>
-            <span className={styles.fileMeta}>
-                <span className={styles.fileName}>{name}</span>
-                <span className={styles.fileSize}>
-                    {formatBytes(attachment.sizeBytes)} ·{' '}
-                    {t('messenger.downloadFile')}
-                </span>
-            </span>
-        </button>
-    );
-}
-
-const ReactionChips: FC<{
-    reactions: MessageReaction[];
-    ownUserId: string | null;
-    userPreviews?: Record<string, UserPreview>;
-    onToggle: (reaction: ReactionEmojiId) => void;
-}> = ({
-    reactions,
-    ownUserId,
-    userPreviews = {},
-    onToggle,
-}) => {
-    const grouped = useMemo(() => {
-        const groups = new Map<
-            ReactionEmojiId,
-            {
-                id: ReactionEmojiId;
-                mine: boolean;
-                users: MessageReaction[];
-            }
-        >();
-
-        for (const item of reactions) {
-            if (!isReactionEmojiId(item.reaction)) {
-                continue;
-            }
-            const current = groups.get(item.reaction) ?? {
-                id: item.reaction,
-                mine: false,
-                users: [],
-            };
-            current.users.push(item);
-            if (ownUserId && item.userId === ownUserId) {
-                current.mine = true;
-            }
-            groups.set(item.reaction, current);
-        }
-
-        return [...groups.values()].map((group) => ({
-            ...group,
-            users: group.users.toSorted((a, b) =>
-                a.createdAt.localeCompare(b.createdAt),
-            ),
-        }));
-    }, [reactions, ownUserId]);
-
-    if (grouped.length === 0) {
-        return null;
-    }
-
-    const now = Date.now();
-
-    return (
-        <div className={styles.reactionChips}>
-            {grouped.map((group) => {
-                const showAvatars = group.users.length <= 3;
-                const visibleUsers = showAvatars ? group.users : [];
-                const latestAt = group.users.reduce(
-                    (max, user) =>
-                        user.createdAt > max ? user.createdAt : max,
-                    group.users[0]?.createdAt ?? '',
-                );
-                const isFresh = group.users.some((user) => {
-                    const created = Date.parse(user.createdAt);
-                    return Number.isFinite(created) && now - created < 2500;
-                });
-
-                return (
-                    <button
-                        key={`${group.id}-${latestAt}-${group.users.length}`}
-                        type="button"
-                        className={[
-                            styles.reactionChip,
-                            group.mine ? styles.reactionChipMine : '',
-                            isFresh ? styles.reactionChipFresh : '',
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
-                        onClick={() => onToggle(group.id)}
-                    >
-                        <ReactionEmoji
-                            key={`${group.id}-${latestAt}`}
-                            id={group.id}
-                            size={26}
-                            animated={isFresh}
-                        />
-                        {showAvatars ? (
-                            <span className={styles.reactionChipAvatars}>
-                                {visibleUsers.map((user, index) => {
-                                    const preview = userPreviews[user.userId];
-                                    const avatarFresh = (() => {
-                                        const created = Date.parse(
-                                            user.createdAt,
-                                        );
-                                        return (
-                                            Number.isFinite(created) &&
-                                            now - created < 2500
-                                        );
-                                    })();
-                                    return (
-                                        <span
-                                            key={`${user.userId}-${user.createdAt}`}
-                                            className={[
-                                                styles.reactionChipAvatar,
-                                                avatarFresh
-                                                    ? styles.reactionChipAvatarFresh
-                                                    : '',
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' ')}
-                                            style={{ zIndex: index + 1 }}
-                                        >
-                                            <Avatar
-                                                src={preview?.avatarUrl}
-                                                name={
-                                                    preview?.name || user.userId
-                                                }
-                                                size={22}
-                                            />
-                                        </span>
-                                    );
-                                })}
-                            </span>
-                        ) : (
-                            <span className={styles.reactionChipCount}>
-                                {group.users.length}
-                            </span>
-                        )}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
+    const src = useAuthenticatedMediaUrl(chatId, attachment.kind === 'image' || attachment.kind === 'video' ? attachment.id : undefined);
+    if (attachment.kind !== 'image' && attachment.kind !== 'video' && attachment.kind !== 'file') return null;
+    const fileName = attachment.fileName || t('messenger.attachFile');
+    return <MessageAttachment kind={attachment.kind} src={src} fileName={fileName} mimeType={attachment.mimeType} secondaryText={`${formatBytes(attachment.sizeBytes)} · ${t('messenger.downloadFile')}`} onDownload={() => { void downloadAttachmentFile(chatId, attachment.id, fileName); }} />;
+};
 
 export const MessageBubble: FC<{
     chatId: string;
@@ -273,49 +27,40 @@ export const MessageBubble: FC<{
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
-}> = ({
-    chatId,
-    message,
-    userPreviews,
-    onReactionChange,
-    onReply,
-}) => {
+}> = ({ chatId, message, userPreviews, onReactionChange, onReply }) => {
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
-    const spacerRef = useRef<HTMLDivElement>(null);
     const ownUserId = useMemo(() => {
         const token = getAccessToken();
         return token ? getUserIdFromAccessToken(token) : null;
     }, []);
-
-    const hasMedia = message.attachments.some(
-        (attachment) =>
-            attachment.kind === 'image' || attachment.kind === 'video',
-    );
-
-    useEffect(() => {
-        if (!menuPosition) {
-            return;
+    const reactions = useMemo((): MessageReactionItem[] => {
+        const grouped = new Map<ReactionEmojiId, MessageReaction[]>();
+        for (const item of message.reactions) {
+            if (!(REACTION_EMOJI_IDS as readonly string[]).includes(item.reaction)) continue;
+            const id = item.reaction as ReactionEmojiId;
+            const group = grouped.get(id) ?? [];
+            group.push(item);
+            grouped.set(id, group);
         }
-
-        const spacer = spacerRef.current;
-        const pane = spacer?.closest(`.${styles.pane}`);
-        const messages = spacer?.closest(`.${styles.messages}`);
-        const previousOverflowY =
-            messages instanceof HTMLElement ? messages.style.overflowY : '';
-
-        pane?.classList.add(styles.paneMessageFocused);
-        if (messages instanceof HTMLElement) {
-            messages.style.overflowY = 'hidden';
-        }
-
-        return () => {
-            pane?.classList.remove(styles.paneMessageFocused);
-            if (messages instanceof HTMLElement) {
-                messages.style.overflowY = previousOverflowY;
-            }
+        const now = Date.now();
+        const isFresh = (createdAt: string) => {
+            const time = Date.parse(createdAt);
+            return Number.isFinite(time) && now - time < 2500;
         };
-    }, [menuPosition]);
+        return [...grouped].map(([id, group]) => {
+            const users = group.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            const latestAt = users[users.length - 1]?.createdAt ?? '';
+            return {
+                id,
+                count: users.length,
+                mine: users.some(user => user.userId === ownUserId),
+                fresh: users.some(user => isFresh(user.createdAt)),
+                animationKey: `${latestAt}-${users.length}`,
+                avatars: users.length <= 3 ? users.map(user => ({ id: `${user.userId}-${user.createdAt}`, name: userPreviews[user.userId]?.name || user.userId, src: userPreviews[user.userId]?.avatarUrl, fresh: isFresh(user.createdAt) })) : undefined,
+            };
+        });
+    }, [message.reactions, ownUserId, userPreviews]);
 
     const handleReply = useCallback(() => {
         closeMenu();
@@ -388,116 +133,18 @@ export const MessageBubble: FC<{
         ],
     );
 
-    const bubbleStack = (
-        <div
-            data-bubble-stack=""
-            className={[
-                styles.bubbleStack,
-                message.isMine
-                    ? styles.bubbleStackMine
-                    : styles.bubbleStackTheirs,
-                menuPosition ? styles.bubbleStackFocused : '',
-            ]
-                .filter(Boolean)
-                .join(' ')}
-        >
-            <div
-                className={[
-                    styles.bubble,
-                    message.isMine ? styles.bubbleMine : styles.bubbleTheirs,
-                    hasMedia ? styles.bubbleMedia : '',
-                ]
-                    .filter(Boolean)
-                    .join(' ')}
-                {...(menuPosition ? {} : bubbleProps)}
-            >
-                {message.replyTo ? (
-                    <div className={styles.bubbleReplyTo}>
-                        <span className={styles.bubbleReplyToName}>
-                            {userPreviews[message.replyTo.senderId]?.name ||
-                                message.replyTo.senderId}
-                        </span>
-                        <span className={styles.bubbleReplyToMessage}>
-                            {message.replyTo.content ||
-                                t('messenger.attachFile')}
-                        </span>
-                    </div>
-                ) : null}
-                {message.attachments.map((attachment) => {
-                    if (attachment.kind === 'image') {
-                        return (
-                            <InlineImage
-                                key={attachment.id}
-                                chatId={chatId}
-                                attachment={attachment}
-                            />
-                        );
-                    }
-                    if (attachment.kind === 'video') {
-                        return (
-                            <InlineVideo
-                                key={attachment.id}
-                                chatId={chatId}
-                                attachment={attachment}
-                            />
-                        );
-                    }
-                    if (attachment.kind === 'file') {
-                        return (
-                            <FileCard
-                                key={attachment.id}
-                                chatId={chatId}
-                                attachment={attachment}
-                            />
-                        );
-                    }
-                    return null;
-                })}
-                {message.content ? (
-                    <p className={styles.bubbleText}>{message.content}</p>
-                ) : null}
-                <MessageMeta message={message} />
-            </div>
-            <ReactionChips
-                reactions={message.reactions}
-                ownUserId={ownUserId}
-                userPreviews={userPreviews}
-                onToggle={(reaction) => {
-                    void handleSelectReaction(reaction);
-                }}
-            />
-        </div>
-    );
-
-    return (
-        <>
-            {menuPosition ? (
-                <div
-                    ref={spacerRef}
-                    className={styles.focusSpacer}
-                    style={{
-                        width: menuPosition.width,
-                        height: menuPosition.height,
-                    }}
-                    aria-hidden
-                />
-            ) : (
-                bubbleStack
-            )}
-            {menuPosition ? (
-                <ReactionMenu
-                    position={menuPosition}
-                    isMine={message.isMine}
-                    onSelect={(reaction) => {
-                        void handleSelectReaction(reaction);
-                    }}
-                    onReply={handleReply}
-                    onCopy={handleCopy}
-                    onClose={closeMenu}
-                >
-                    {bubbleStack}
-                </ReactionMenu>
-            ) : null}
-        </>
-    );
-}
+    const bubble = <DesktopMessageBubble
+        isMine={message.isMine}
+        content={message.content}
+        createdAt={message.createdAt}
+        timeLabel={formatMessageTime(message.createdAt)}
+        isRead={message.isRead}
+        replyTo={message.replyTo ? { author: userPreviews[message.replyTo.senderId]?.name || message.replyTo.senderId, content: message.replyTo.content || t('messenger.attachFile') } : undefined}
+        attachments={message.attachments.map(attachment => <AttachmentContent key={attachment.id} chatId={chatId} attachment={attachment} />)}
+        hasMedia={message.attachments.some(attachment => attachment.kind === 'image' || attachment.kind === 'video')}
+        reactions={<MessageReactions items={reactions} onToggle={reaction => { void handleSelectReaction(reaction); }} />}
+        focused={Boolean(menuPosition)}
+        interactionProps={menuPosition ? undefined : bubbleProps}
+    />;
+    return menuPosition ? <ReactionMenu position={menuPosition} isMine={message.isMine} onSelect={reaction => { void handleSelectReaction(reaction); }} onReply={handleReply} onCopy={handleCopy} onClose={closeMenu}>{bubble}</ReactionMenu> : bubble;
+};

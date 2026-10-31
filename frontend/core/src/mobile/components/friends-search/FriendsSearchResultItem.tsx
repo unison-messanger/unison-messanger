@@ -1,44 +1,19 @@
-import { useTranslation } from '@/shared/i18n';
-import { Avatar } from '@/shared/ui';
-import styles from './FriendsSearch.module.css';
 import { type FC } from 'react';
+import { useTranslation } from '@/shared/i18n';
+import {
+    FriendsSearchResultItem as FriendsSearchResultItemView,
+    type FriendsSearchResultItemProps as ViewProps,
+} from '@unison/ui-kit';
 
-interface FriendsSearchResultItemProps {
-    name: string;
-    username?: string | null;
-    avatarUrl?: string | null;
-    actionLabel: string;
-    disabled?: boolean;
-    isOpening?: boolean;
-    onSelect: () => void;
-}
+type FriendsSearchResultItemProps = Omit<ViewProps, 'openingLabel'>;
 
-export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = ({
-    name,
-    username,
-    avatarUrl,
-    actionLabel,
-    disabled = false,
-    isOpening = false,
-    onSelect,
-}) => {
+export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = (props) => {
     const { t } = useTranslation();
 
     return (
-        <button
-            type="button"
-            className={styles.item}
-            disabled={disabled}
-            onClick={onSelect}
-        >
-            <Avatar src={avatarUrl} name={name} size={44} />
-            <div className={styles.body}>
-                <span className={styles.displayName}>{name}</span>
-                {username ? <span className={styles.username}>@{username}</span> : null}
-            </div>
-            <span className={styles.action}>
-                {isOpening ? t('messenger.friendsStartingChat') : actionLabel}
-            </span>
-        </button>
+        <FriendsSearchResultItemView
+            {...props}
+            openingLabel={t('messenger.friendsStartingChat')}
+        />
     );
-}
+};

@@ -1,4 +1,5 @@
 const path = require('path');
+const { execFileSync } = require('node:child_process');
 const { createBundlerConfig } = require('../config/createBundlerConfig.cjs');
 const { loadEnv, resolveBundler } = require('../config/loadEnv.cjs');
 
@@ -18,6 +19,14 @@ function hasFlag(name) {
 
 async function run() {
     const rootDir = path.resolve(__dirname, '..');
+    if (process.env.UNISON_UI_KIT_BUILT !== '1') {
+        const command = process.env.npm_execpath ? process.execPath : 'npm';
+        const args = [...(process.env.npm_execpath ? [process.env.npm_execpath] : []), 'run', 'build'];
+        execFileSync(command, args, {
+            cwd: path.resolve(rootDir, '../ui-kit'),
+            stdio: 'inherit',
+        });
+    }
     loadEnv(rootDir);
 
     const bundler = resolveBundler();

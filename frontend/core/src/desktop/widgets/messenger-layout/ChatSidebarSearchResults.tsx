@@ -3,7 +3,11 @@ import { ChatListItem } from '../../components/chat-list';
 import { FriendsSearchResultItem } from '../../components/friends-search/FriendsSearchResultItem';
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
 import { useTranslation } from '@/shared/i18n';
-import styles from './ChatSidebarParts.module.css';
+import {
+    SidebarSearchResults,
+    type SidebarSearchSection,
+    type SidebarSearchStatus,
+} from '@unison/ui-kit';
 import { type FC } from 'react';
 
 interface ChatSidebarSearchResultsProps {
@@ -31,69 +35,42 @@ export const ChatSidebarSearchResults: FC<ChatSidebarSearchResultsProps> = ({
     const error = openError ?? searchError;
     const showEmpty = isQueryActive && !isSearching && !error && !hasAnyResults;
 
-    return (
-        <div className={styles.searchResults}>
-            {error ? (
-                <p className={styles.searchStatus} role="alert">
-                    {error}
-                </p>
-            ) : null}
+    const statuses: SidebarSearchStatus[] = [];
+    if (error) statuses.push({ id: 'error', message: error, alert: true });
+    if (isQueryTooShort) statuses.push({ id: 'short', message: t('messenger.friendsSearchMinLength') });
+    if (isSearching && !hasAnyResults) statuses.push({ id: 'loading', message: t('messenger.friendsSearchLoading') });
+    if (showEmpty) statuses.push({ id: 'empty', message: t('common.nothingFound') });
 
-            {isQueryTooShort ? (
-                <p className={styles.searchStatus}>{t('messenger.friendsSearchMinLength')}</p>
-            ) : null}
-
-            {isSearching && !hasAnyResults ? (
-                <p className={styles.searchStatus}>{t('messenger.friendsSearchLoading')}</p>
-            ) : null}
-
-            {showEmpty ? (
-                <p className={styles.searchStatus}>{t('common.nothingFound')}</p>
-            ) : null}
-
-            {localChats.length > 0 ? (
-                <section className={styles.searchSection} aria-label={t('messenger.chats')}>
-                    <h2 className={styles.searchSectionTitle}>{t('messenger.chats')}</h2>
-                    <ul className={styles.searchList} role="list">
-                        {localChats.map((chat) => (
-                            <li key={chat.id}>
-                                <ChatListItem
-                                    chat={chat}
-                                    isActive={chat.id === activeChatId}
-                                />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            ) : null}
-
-            {globalUsers.length > 0 ? (
-                <section
-                    className={styles.searchSection}
-                    aria-label={t('messenger.friendsSearchGlobal')}
-                >
-                    <h2 className={styles.searchSectionTitle}>
-                        {t('messenger.friendsSearchGlobal')}
-                    </h2>
-                    <ul className={styles.searchList} role="list">
-                        {globalUsers.map((user) => (
-                            <li key={user.id}>
-                                <FriendsSearchResultItem
-                                    name={user.displayName || user.username}
-                                    username={user.username}
-                                    avatarUrl={user.avatar}
-                                    actionLabel={t('messenger.friendsStartChat')}
-                                    disabled={openingUserId !== null}
-                                    isOpening={openingUserId === user.id}
-                                    onSelect={() => {
-                                        void openChatWithUser(user.id);
-                                    }}
-                                />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            ) : null}
-        </div>
-    );
-}
+    const sections: SidebarSearchSection[] = [];
+    if (localChats.length > 0) {
+        sections.push({
+            id: 'chats',
+            title: t('messenger.chats'),
+            items: localChats.map((chat) => ({
+                id: chat.id,
+                content: <ChatListItem chat={chat} isActive={chat.id === activeChatId} />,
+            })),
+        });
+    }
+    if (globalUsers.length > 0) {
+        sections.push({
+            id: 'users',
+            title: t('messenger.friendsSearchGlobal'),
+            items: globalUsers.map((user) => ({
+                id: user.id,
+                content: (
+                    <FriendsSearchResultItem
+                        name={user.displayName || user.username}
+                        username={user.username}
+                        avatarUrl={user.avatar}
+                        actionLabel={t('messenger.friendsStartChat')}
+                        disabled={openingUserId !== null}
+                        isOpening={openingUserId === user.id}
+                        onSelect={() => { void openChatWithUser(user.id); }}
+                    />
+                ),
+            })),
+        });
+    }
+    return <SidebarSearchResults statuses={statuses} sections={sections} />;
+};

@@ -1,0 +1,30 @@
+.item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: var(--field-font-size);
+    font-weight: var(--field-label-font-weight);
+    text-align: left;
+    color: var(--field-text);
+    background-color: transparent;
+    transition: background-color 0.2s ease;
+}
+
+.item:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--field-text) 8%, transparent);
+}
+
+.item:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: -2px;
+}
+
+.item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

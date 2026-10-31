@@ -1,0 +1,25 @@
+.fields,
+.fields * {
+    box-sizing: border-box;
+}
+
+.fields button,
+.fields input,
+.fields textarea {
+    font-family: inherit;
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+}
+
+.error {
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #dc2626;
+}

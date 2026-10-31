@@ -4,8 +4,7 @@ import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { LoginForm } from '../components/auth/LoginForm';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
 import { useDocumentTitle } from '@/shared/lib';
-import { AuthLoading, UnisonLogo } from '@/shared/ui';
-import styles from './LoginPage.module.css';
+import { AuthLoading, DesktopAuthPageContent } from '@unison/ui-kit';
 
 export const LoginPage: FC = () => {
     useDocumentTitle('Вход | Unison');
@@ -60,12 +59,8 @@ export const LoginPage: FC = () => {
     }
 
     return (
-        <div className={styles.page}>
-            <div className={styles.brand}>
-                <UnisonLogo size={72} />
-                <h1 className={styles.title}>Unison</h1>
-            </div>
+        <DesktopAuthPageContent>
             <LoginForm />
-        </div>
+        </DesktopAuthPageContent>
     );
 }
