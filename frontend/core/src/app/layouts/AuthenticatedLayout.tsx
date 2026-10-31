@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode, FC } from 'react';
 import { Outlet } from 'react-router';
 import type { UserProfile } from '@/entities/user';
 import { useRequireAuth } from '@/entities/user';
-import { AuthLoading } from '@unison/ui-kit';
+import { AuthLoading } from '@unison-messanger/ui-kit';
 
 interface MessengerLayoutProps {
     profile: UserProfile;

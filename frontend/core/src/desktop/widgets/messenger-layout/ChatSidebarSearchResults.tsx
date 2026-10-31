@@ -7,7 +7,7 @@ import {
     SidebarSearchResults,
     type SidebarSearchSection,
     type SidebarSearchStatus,
-} from '@unison/ui-kit';
+} from '@unison-messanger/ui-kit';
 import { type FC } from 'react';
 
 interface ChatSidebarSearchResultsProps {

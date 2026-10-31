@@ -3,7 +3,7 @@ import { getCountryDialCode } from '@/entities/country';
 import { AUTH_CODE_LENGTH } from '@/features/auth/model/types';
 import { useTranslation } from '@/shared/i18n';
 import { formatPhoneNumber } from '@/shared/lib/phone';
-import { DesktopCodeStep, type OtpInputHandle } from '@unison/ui-kit';
+import { DesktopCodeStep, type OtpInputHandle } from '@unison-messanger/ui-kit';
 
 const SLIDE_DURATION_MS = 350;
 const RESEND_COOLDOWN_SEC = 60;

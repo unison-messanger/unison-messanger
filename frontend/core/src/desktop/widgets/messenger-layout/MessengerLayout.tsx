@@ -4,7 +4,7 @@ import { ChatList } from '../../components/chat-list';
 import type { UserProfile } from '@/entities/user';
 import { getActiveChatId, useMessengerChats } from '@/features/chat-list/lib/useMessengerChats';
 import { useTranslation } from '@/shared/i18n';
-import { Button, DesktopMessengerFrame, Text } from '@unison/ui-kit';
+import { Button, DesktopMessengerFrame, Text } from '@unison-messanger/ui-kit';
 import { ChatSidebarHeader, EmptyChatList } from './ChatSidebarParts';
 import { ChatSidebarSearchResults } from './ChatSidebarSearchResults';
 import { ProfilePane } from './ProfilePane';

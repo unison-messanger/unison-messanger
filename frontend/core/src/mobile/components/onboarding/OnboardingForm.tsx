@@ -8,7 +8,7 @@ import {
 import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
 import { getOnboardingErrorMessageKey } from '@/features/onboarding/lib/getOnboardingErrorMessageKey';
 import { useTranslation } from '@/shared/i18n';
-import { MobileOnboardingFormView } from '@unison/ui-kit';
+import { MobileOnboardingFormView } from '@unison-messanger/ui-kit';
 import { AvatarPicker } from './AvatarPicker';
 
 const MIN_USERNAME_LENGTH = 3;

@@ -5,7 +5,7 @@ import {
 } from '@/features/onboarding/lib/createLetterAvatarDataUrl';
 import { fileToAvatarDataUrl } from '@/features/onboarding/lib/fileToAvatarDataUrl';
 import { useTranslation } from '@/shared/i18n';
-import { AvatarPicker as AvatarPickerView } from '@unison/ui-kit';
+import { AvatarPicker as AvatarPickerView } from '@unison-messanger/ui-kit';
 
 interface AvatarPickerProps {
     value: string | null;

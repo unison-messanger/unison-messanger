@@ -1,7 +1,7 @@
 import { formatPresenceLabel } from '@/entities/chat-pane/lib/formatPresenceLabel';
 import type { PeerPresence } from '@/entities/chat-pane/model/types';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopChatHeader, PresenceIndicator, TypingIndicator } from '@unison/ui-kit';
+import { DesktopChatHeader, PresenceIndicator, TypingIndicator } from '@unison-messanger/ui-kit';
 import type { FC } from 'react';
 export type { PeerPresence };
 

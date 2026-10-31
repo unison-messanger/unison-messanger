@@ -1,5 +1,5 @@
 import { RouterProvider, type RouterProviderProps } from 'react-router';
-import { UiKitProvider } from '@unison/ui-kit';
+import { UiKitProvider } from '@unison-messanger/ui-kit';
 import { applyRemoteStaticAssets, mediaFileUrl } from '@/shared/config/staticAssets';
 import { Providers } from './providers';
 import { type FC } from 'react';

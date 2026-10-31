@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import type { ChatPreview } from '@/entities/chat';
-import { DesktopChatList } from '@unison/ui-kit';
+import { DesktopChatList } from '@unison-messanger/ui-kit';
 import { ChatListItem } from './ChatListItem';
 
 interface ChatListProps {

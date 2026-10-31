@@ -6,7 +6,7 @@ import {
 import { useAutoDetectCountry } from '@/features/auth/model/useAutoDetectCountry';
 import { useTranslation } from '@/shared/i18n';
 import { isPhoneNumberComplete } from '@/shared/lib/phone';
-import { DesktopPhoneStep } from '@unison/ui-kit';
+import { DesktopPhoneStep } from '@unison-messanger/ui-kit';
 import { type FC } from 'react';
 
 interface PhoneStepProps {

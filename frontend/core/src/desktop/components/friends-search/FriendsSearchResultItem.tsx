@@ -3,7 +3,7 @@ import { useTranslation } from '@/shared/i18n';
 import {
     FriendsSearchResultItem as FriendsSearchResultItemView,
     type FriendsSearchResultItemProps as ViewProps,
-} from '@unison/ui-kit';
+} from '@unison-messanger/ui-kit';
 
 type FriendsSearchResultItemProps = Omit<ViewProps, 'openingLabel'>;
 

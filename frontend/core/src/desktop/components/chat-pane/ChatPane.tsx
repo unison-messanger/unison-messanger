@@ -47,7 +47,7 @@ import {
     useState, type FC,
 } from 'react';
 import { ChatHeader } from './ChatHeader';
-import { DesktopChatPane } from '@unison/ui-kit';
+import { DesktopChatPane } from '@unison-messanger/ui-kit';
 import type {
     ComposerAttachment,
     MessageComposerHandle,

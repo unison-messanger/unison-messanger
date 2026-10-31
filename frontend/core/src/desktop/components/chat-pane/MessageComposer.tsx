@@ -1,7 +1,7 @@
 import type { Message } from '@/entities/message/model/types';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopMessageComposer, type DesktopComposerAttachment, type DesktopComposerAttachMode, type DesktopMessageComposerHandle } from '@unison/ui-kit';
+import { DesktopMessageComposer, type DesktopComposerAttachment, type DesktopComposerAttachMode, type DesktopMessageComposerHandle } from '@unison-messanger/ui-kit';
 import { forwardRef, useMemo } from 'react';
 
 export type ComposerAttachMode = DesktopComposerAttachMode;

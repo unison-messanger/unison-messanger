@@ -1,6 +1,6 @@
 import type { ReactionMenuPosition } from '@/entities/chat-pane/model/types';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopReactionMenu, type ReactionEmojiId } from '@unison/ui-kit';
+import { DesktopReactionMenu, type ReactionEmojiId } from '@unison-messanger/ui-kit';
 import type { FC, ReactNode } from 'react';
 export type { ReactionMenuPosition };
 

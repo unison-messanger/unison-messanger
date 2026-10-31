@@ -3,7 +3,7 @@ import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/ent
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { useEffect, useMemo, type FC } from 'react';
-import { MobileChatPane } from '@unison/ui-kit';
+import { MobileChatPane } from '@unison-messanger/ui-kit';
 import { ChatHeader } from './components/ChatHeader/ChatHeader';
 import { MessageComposer } from './MessageComposer';
 import { MessageList } from './MessageList';

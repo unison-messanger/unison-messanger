@@ -35,8 +35,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint --workspace @unison/ui-kit
-      - run: npm run typecheck --workspace @unison/ui-kit
+      - run: npm run lint --workspace @unison-messanger/ui-kit
+      - run: npm run typecheck --workspace @unison-messanger/ui-kit
       - run: npm run test:eslint-rules
       - run: npm run build:ui-kit
       - run: npm run build-storybook
@@ -45,7 +45,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     permissions:
       contents: read
       id-token: write
@@ -119,10 +119,54 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         # prepack normally builds the library; it has already been built above.
-        run: npm publish --workspace @unison/ui-kit --access public --tag latest --ignore-scripts
+        run: npm publish --workspace @unison-messanger/ui-kit --access public --tag latest --ignore-scripts
+      - name: Verify public npm release
+        if: steps.release.outputs.publish == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          node <<'NODE'
+          const { readFileSync } = require('node:fs');
+          const { setTimeout: delay } = require('node:timers/promises');
+          const manifest = JSON.parse(readFileSync('ui-kit/package.json', 'utf8'));
+          const version = process.env.RELEASE_VERSION;
+          if (!version || version !== manifest.version) {
+            throw new Error('Prepared release version does not match the package manifest.');
+          }
+          const release = `${manifest.name}@${version}`;
+          const url = `https://registry.npmjs.org/${encodeURIComponent(manifest.name)}/${encodeURIComponent(version)}`;
+          async function verifyRelease() {
+            const deadline = Date.now() + 10 * 60 * 1000;
+            while (Date.now() < deadline) {
+              // Read the public registry directly, without npm authentication.
+              const response = await fetch(url, {
+                signal: AbortSignal.timeout(Math.min(15000, deadline - Date.now())),
+              });
+              if (response.status === 404) {
+                console.log(`${release} is not public yet; waiting for npm processing.`);
+                await delay(Math.min(30000, Math.max(0, deadline - Date.now())));
+                continue;
+              }
+              if (!response.ok) {
+                throw new Error(`Public registry returned HTTP ${response.status} for ${release}.`);
+              }
+              const published = await response.json();
+              if (published.name !== manifest.name || published.version !== version) {
+                throw new Error(`Public registry returned unexpected metadata for ${release}.`);
+              }
+              console.log(`Verified ${release} is publicly available on npm.`);
+              return;
+            }
+            throw new Error(`${release} did not become publicly available within 10 minutes; npm may still be processing it.`);
+          }
+          verifyRelease().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          NODE
       - name: Report published version
         if: steps.release.outputs.publish == 'true'
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
-          printf 'Published @unison/ui-kit@%s to npm.\n' "$RELEASE_VERSION" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Published @unison-messanger/ui-kit@%s to npm.\n' "$RELEASE_VERSION" >> "$GITHUB_STEP_SUMMARY"

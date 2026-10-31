@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { ChatPreview } from '@/entities/chat';
 import { formatChatTime, getChatPreviewText } from '@/features/chat-list';
 import { useTranslation } from '@/shared/i18n';
-import { MobileChatListItem } from '@unison/ui-kit';
+import { MobileChatListItem } from '@unison-messanger/ui-kit';
 
 interface ChatListItemProps {
     chat: ChatPreview;

@@ -1,7 +1,7 @@
 import type { Message } from '@/entities/message/model/types';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
-import { MobileMessageComposer, type MobileComposerAttachment, type MobileComposerAttachMode, type MobileMessageComposerHandle } from '@unison/ui-kit';
+import { MobileMessageComposer, type MobileComposerAttachment, type MobileComposerAttachMode, type MobileMessageComposerHandle } from '@unison-messanger/ui-kit';
 import { forwardRef, useMemo } from 'react';
 
 export type ComposerAttachMode = MobileComposerAttachMode;

@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import type { UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopProfilePane } from '@unison/ui-kit';
+import { DesktopProfilePane } from '@unison-messanger/ui-kit';
 
 interface ProfilePaneProps {
     profile: UserProfile;

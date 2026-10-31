@@ -9,7 +9,7 @@ import type { UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from '@/shared/auth/accessToken';
 import { useTranslation } from '@/shared/i18n';
-import { MobileMessageBubble, MessageAttachment, MessageReactions, REACTION_EMOJI_IDS, type MessageReactionItem, type ReactionEmojiId } from '@unison/ui-kit';
+import { MobileMessageBubble, MessageAttachment, MessageReactions, REACTION_EMOJI_IDS, type MessageReactionItem, type ReactionEmojiId } from '@unison-messanger/ui-kit';
 import { useCallback, useMemo, type FC } from 'react';
 import { ReactionMenu } from './ReactionMenu';
 

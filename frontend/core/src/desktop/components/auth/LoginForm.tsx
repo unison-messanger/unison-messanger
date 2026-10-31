@@ -8,7 +8,7 @@ import { getAuthErrorMessageKey } from '@/features/auth/model/getAuthErrorMessag
 import { useAuthFlow } from '@/features/auth/model/useAuthFlow';
 import { clearAccessToken, setAccessToken } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
-import { AuthLoading, DesktopLoginFormView } from '@unison/ui-kit';
+import { AuthLoading, DesktopLoginFormView } from '@unison-messanger/ui-kit';
 import { toE164Phone } from '@/shared/lib/phone';
 import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';

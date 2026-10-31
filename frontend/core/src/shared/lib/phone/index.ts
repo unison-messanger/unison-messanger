@@ -1,1 +1,1 @@
-export * from '@unison/ui-kit/phone';
+export * from '@unison-messanger/ui-kit/phone';

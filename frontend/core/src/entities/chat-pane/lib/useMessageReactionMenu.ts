@@ -1,2 +1,2 @@
-export { useMessageReactionMenu } from '@unison/ui-kit';
-export type { MessageReactionMenuPosition, UseMessageReactionMenuResult } from '@unison/ui-kit';
+export { useMessageReactionMenu } from '@unison-messanger/ui-kit';
+export type { MessageReactionMenuPosition, UseMessageReactionMenuResult } from '@unison-messanger/ui-kit';

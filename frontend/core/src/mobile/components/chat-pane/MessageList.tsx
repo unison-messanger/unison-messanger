@@ -8,7 +8,7 @@ import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScr
 import type { Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useEffect, useMemo, useRef, type FC } from 'react';
-import { MobileMessageList } from '@unison/ui-kit';
+import { MobileMessageList } from '@unison-messanger/ui-kit';
 import { MessageBubble } from './MessageBubble';
 
 interface MessageListProps {

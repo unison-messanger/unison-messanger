@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Avatar } from '@unison/ui-kit';
+import { Avatar } from '@unison-messanger/ui-kit';
 import { type FC } from 'react';
 
 interface AvatarLinkProps {

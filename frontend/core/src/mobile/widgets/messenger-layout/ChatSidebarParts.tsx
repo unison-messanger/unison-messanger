@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import type { UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
-import { MobileChatSidebarHeader, MessengerEmptyState } from '@unison/ui-kit';
+import { MobileChatSidebarHeader, MessengerEmptyState } from '@unison-messanger/ui-kit';
 
 interface ChatSidebarHeaderProps {
     profile: UserProfile;

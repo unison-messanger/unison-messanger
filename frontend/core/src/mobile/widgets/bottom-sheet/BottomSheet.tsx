@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { BottomSheetItem } from '@/entities/bdui';
-import { MobileBottomNavigation } from '@unison/ui-kit';
+import { MobileBottomNavigation } from '@unison-messanger/ui-kit';
 import { isOptionActive } from './utils/isOptionActive';
 
 interface BottomOptionsProps {

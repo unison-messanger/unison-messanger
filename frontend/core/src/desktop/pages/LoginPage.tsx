@@ -4,7 +4,7 @@ import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { LoginForm } from '../components/auth/LoginForm';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
 import { useDocumentTitle } from '@/shared/lib';
-import { AuthLoading, DesktopAuthPageContent } from '@unison/ui-kit';
+import { AuthLoading, DesktopAuthPageContent } from '@unison-messanger/ui-kit';
 
 export const LoginPage: FC = () => {
     useDocumentTitle('Вход | Unison');

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useMessengerChats } from '@/features/chat-list';
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopFriendsSearchView, type DesktopFriendsSearchViewProps } from '@unison/ui-kit';
+import { DesktopFriendsSearchView, type DesktopFriendsSearchViewProps } from '@unison-messanger/ui-kit';
 import { FriendsSearchResultItem } from './FriendsSearchResultItem';
 
 export const FriendsSearch: FC = () => {
