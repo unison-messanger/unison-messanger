@@ -8,7 +8,7 @@ import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScr
 import type { Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useEffect, useMemo, useRef, type FC } from 'react';
-import styles from './ChatPane.module.css';
+import { MobileMessageList } from '@unison/ui-kit';
 import { MessageBubble } from './MessageBubble';
 
 interface MessageListProps {
@@ -128,34 +128,17 @@ export const MessageList: FC<MessageListProps> = ({
     }, [messages, lastReadAt]);
 
     return (
-        <div className={styles.messages} ref={containerRef}>
-            {messages.map((message) => (
-                <div
-                    key={message.id}
-                    data-message-id={message.id}
-                    ref={(node) => {
-                        if (node) {
-                            messageRefs.current.set(message.id, node);
-                        } else {
-                            messageRefs.current.delete(message.id);
-                        }
-                    }}
-                    className={[
-                        styles.bubbleWrap,
-                        message.isMine
-                            ? styles.bubbleWrapMine
-                            : styles.bubbleWrapTheirs,
-                    ].join(' ')}
-                >
-                    <MessageBubble
-                        chatId={chatId}
-                        message={message}
-                        userPreviews={userPreviews}
-                        onReactionChange={onReactionChange}
-                        onReply={onReply}
-                    />
-                </div>
-            ))}
-        </div>
+        <MobileMessageList
+            ref={containerRef}
+            onItemRef={(id, node) => {
+                if (node) messageRefs.current.set(id, node);
+                else messageRefs.current.delete(id);
+            }}
+            items={messages.map(message => ({
+                id: message.id,
+                isMine: message.isMine,
+                content: <MessageBubble chatId={chatId} message={message} userPreviews={userPreviews} onReactionChange={onReactionChange} onReply={onReply} />,
+            }))}
+        />
     );
-}
+};

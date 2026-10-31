@@ -17,6 +17,7 @@ bin/
 .next/
 out/
 coverage/
+storybook-static/
 *.tsbuildinfo
 *.exe
 *.test

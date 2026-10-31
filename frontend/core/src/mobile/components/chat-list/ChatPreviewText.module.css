@@ -1,9 +1,0 @@
-.preview {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-    color: var(--field-label);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}

@@ -1,0 +1,10 @@
+.presence {
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--field-label);
+}
+
+.presenceOnline {
+  color: #2563eb;
+  font-weight: 500;
+}

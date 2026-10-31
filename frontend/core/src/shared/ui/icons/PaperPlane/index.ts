@@ -1,1 +1,0 @@
-export { PaperPlane } from './PaperPlane';

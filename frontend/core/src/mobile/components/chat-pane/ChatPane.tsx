@@ -3,7 +3,7 @@ import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/ent
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { useEffect, useMemo, type FC } from 'react';
-import styles from './ChatPane.module.css';
+import { MobileChatPane } from '@unison/ui-kit';
 import { ChatHeader } from './components/ChatHeader/ChatHeader';
 import { MessageComposer } from './MessageComposer';
 import { MessageList } from './MessageList';
@@ -11,7 +11,6 @@ import { useChatSocket } from './hooks/useChatSocket';
 import { useChatMessages } from './hooks/useChatMessages';
 import { useComposer } from './hooks/useComposer';
 import { usePresence } from './hooks/usePresence';
-import { useChatLayout } from './hooks/useChatLayout';
 import { maxReadAt } from '@/entities/chat-pane/lib/readReceipts';
 import { getAccessToken } from '@/shared/auth';
 
@@ -84,7 +83,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const { replyTo, sendError, composerRef, handleReply, clearReply, clearSendError, handleSend } =
         useComposer();
 
-    const { paneRef } = useChatLayout(chat?.id, loading, error);
 
     useEffect(() => {
         updatePeerUserId(chat?.peerUserId || null);
@@ -126,29 +124,24 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         return seed;
     }, [ownProfile, chat?.peerUserId, chat?.title, chat?.avatarUrl]);
 
-    if (loading) {
-        return (
-            <div className={styles.empty}>
-                <p className={styles.emptyTitle}>Loading…</p>
-            </div>
-        );
-    }
-
-    if (!chat || error) {
-        return (
-            <div className={styles.empty}>
-                <p className={styles.emptyTitle}>{error ?? t('messenger.chatNotFound')}</p>
-            </div>
-        );
-    }
+    if (loading) return <MobileChatPane emptyMessage="Loading…" />;
+    if (!chat || error) return <MobileChatPane emptyMessage={error ?? t('messenger.chatNotFound')} />;
 
     const peerPresence = chat.peerUserId ? (presenceByUserId[chat.peerUserId] ?? null) : null;
     const effectiveLastReadAt = maxReadAt(lastReadAt, chat.lastReadAt);
 
     return (
-        <div onContextMenu={(e) => e.preventDefault()} className={styles.pane} ref={paneRef}>
-            <ChatHeader title={chat.title} avatarUrl={chat.avatarUrl} presence={peerPresence} />
-            {sendError && <p role="alert">{sendError}</p>}
+        <MobileChatPane onContextMenu={event => event.preventDefault()}
+            header={<ChatHeader title={chat.title} avatarUrl={chat.avatarUrl} presence={peerPresence} />}
+            alert={sendError}
+            composer={<MessageComposer
+                ref={composerRef}
+                onSend={(text, attachments) => handleSend(chatId, text, attachments, refreshMessages)}
+                onTypingChange={sendTypingSet}
+                replyTo={replyTo ?? undefined}
+                userPreviewSeed={userPreviewSeed}
+            />}
+        >
             <MessageList
                 chatId={chatId}
                 messages={messages}
@@ -159,13 +152,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
             />
-            <MessageComposer
-                ref={composerRef}
-                onSend={(text, attachments) => handleSend(chatId, text, attachments, refreshMessages)}
-                onTypingChange={sendTypingSet}
-                replyTo={replyTo ?? undefined}
-                userPreviewSeed={userPreviewSeed}
-            />
-        </div>
+        </MobileChatPane>
     );
-}
+};

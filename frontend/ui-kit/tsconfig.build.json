@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": false,
+    "emitDeclarationOnly": true,
+    "rootDir": "src"
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/stories/**",
+    "src/**/*.stories.tsx",
+    "src/**/*.stories.ts",
+    "dist",
+    "storybook-static",
+    "node_modules"
+  ]
+}

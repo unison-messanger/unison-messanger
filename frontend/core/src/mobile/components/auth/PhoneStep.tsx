@@ -6,8 +6,7 @@ import {
 import { useAutoDetectCountry } from '@/features/auth/model/useAutoDetectCountry';
 import { useTranslation } from '@/shared/i18n';
 import { isPhoneNumberComplete } from '@/shared/lib/phone';
-import { Form, TelephoneInput, Button } from '@/shared/ui';
-import styles from './authSteps.module.css';
+import { MobilePhoneStep } from '@unison/ui-kit';
 import { type FC } from 'react';
 
 interface PhoneStepProps {
@@ -91,23 +90,18 @@ export const PhoneStep: FC<PhoneStepProps> = ({
     };
 
     return (
-        <Form className={styles.fields} onSubmit={handleSubmit}>
-            <CountrySelect value={countryCode} onChange={handleCountryChange} />
-            <TelephoneInput
-                label={t('auth.phone')}
-                name="phone"
-                id="phone"
-                countryCode={countryCode}
-                dialCode={dialCode}
-                value={phone}
-                onChange={handlePhoneChange}
-            />
-            {error ? <p className={styles.error}>{error}</p> : null}
-            {isFormComplete ? (
-                <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-                    {t('auth.nextStep')}
-                </Button>
-            ) : null}
-        </Form>
+        <MobilePhoneStep
+            countrySelect={<CountrySelect value={countryCode} onChange={handleCountryChange} />}
+            countryCode={countryCode}
+            dialCode={dialCode}
+            phone={phone}
+            phoneLabel={t('auth.phone')}
+            submitLabel={t('auth.nextStep')}
+            isComplete={isFormComplete}
+            isSubmitting={isSubmitting}
+            error={error}
+            onPhoneChange={handlePhoneChange}
+            onSubmit={handleSubmit}
+        />
     );
 };

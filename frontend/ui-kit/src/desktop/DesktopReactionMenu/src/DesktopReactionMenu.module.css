@@ -1,0 +1,165 @@
+.focusSpacer {
+    flex-shrink: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.messageFocusLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    pointer-events: none;
+}
+
+.messageFocusStage {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(calc(100vw - 32px), 480px);
+    max-height: calc(100dvh - 48px);
+    will-change: transform;
+}
+
+.messageFocusStageMine {
+    align-items: flex-end;
+}
+
+.messageFocusStageTheirs {
+    align-items: flex-start;
+}
+
+.messageFocusMessage {
+    width: max-content;
+    max-width: none;
+    min-height: 0;
+    flex-shrink: 0;
+}
+
+.messageFocusStage .reactionMenu,
+.messageFocusStage .messageActionsMenu {
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+        opacity 0.22s ease,
+        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.messageFocusStage[data-ready='true'] .reactionMenu {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0s;
+}
+
+.messageFocusStage[data-ready='true'] .messageActionsMenu {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.06s;
+}
+
+.reactionMenu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: var(--background);
+    box-shadow: var(--field-dropdown-shadow);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.messageActionsMenu {
+    width: 100%;
+    min-width: 180px;
+    padding: 8px;
+    border-radius: var(--field-border-radius);
+    background: var(--background);
+    box-shadow: var(--field-dropdown-shadow);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.messageActionItem {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    align-items: center;
+    column-gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: var(--field-font-size);
+    font-weight: var(--field-label-font-weight);
+    text-align: left;
+    color: var(--field-text);
+    background-color: transparent;
+    transition: background-color 0.2s ease;
+}
+
+.messageActionItem:hover {
+    background-color: color-mix(in srgb, var(--field-text) 8%, transparent);
+}
+
+.messageActionItem:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: -2px;
+}
+
+.reactionMenuItem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.reactionMenuItem:hover {
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    transform: scale(1.12);
+}
+
+.reactionMenuItem:active {
+    transform: scale(0.96);
+}
+
+@keyframes reactionMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.92);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.messageFocusStage .reactionMenu,
+.messageFocusStage .messageActionsMenu {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+.reactionMenuItem {
+        transition: none;
+    }
+
+.messageActionItem {
+        transition: none;
+    }
+}
+

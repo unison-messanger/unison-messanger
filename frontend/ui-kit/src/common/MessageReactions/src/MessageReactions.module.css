@@ -1,0 +1,99 @@
+.reactionChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0 2px;
+}
+
+.reactionChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background) 88%, var(--foreground));
+    color: var(--foreground);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.reactionChipFresh {
+    animation: reactionChipIn 0.42s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.reactionChipMine {
+    border-color: color-mix(in srgb, var(--button-primary-bg) 55%, transparent);
+    background: color-mix(
+        in srgb,
+        var(--button-primary-bg) 16%,
+        var(--background)
+    );
+}
+
+.reactionChipAvatars {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 1px;
+}
+
+.reactionChipAvatar {
+    position: relative;
+    display: inline-flex;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px
+        color-mix(in srgb, var(--background) 88%, var(--foreground));
+}
+
+.reactionChipAvatarFresh {
+    animation: reactionAvatarIn 0.38s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.reactionChipMine .reactionChipAvatar {
+    box-shadow: 0 0 0 1.5px
+        color-mix(in srgb, var(--button-primary-bg) 16%, var(--background));
+}
+
+.reactionChipAvatar + .reactionChipAvatar {
+    margin-left: -8px;
+}
+
+.reactionChipCount {
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes reactionChipIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.72);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes reactionAvatarIn {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.reactionChipFresh,
+.reactionChipAvatarFresh {
+        animation: none;
+    }
+}
+

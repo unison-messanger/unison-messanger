@@ -1,0 +1,71 @@
+.root {
+    display: inline-block;
+    flex-shrink: 0;
+    line-height: 0;
+    vertical-align: middle;
+    overflow: visible;
+}
+
+.root svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.appear {
+    transform-origin: center;
+    animation: reactionAppear 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.appearSoft {
+    animation: reactionAppearSoft 0.45s ease-out both;
+}
+
+.appearDelay1 {
+    animation-delay: 0.06s;
+}
+
+.appearDelay2 {
+    animation-delay: 0.12s;
+}
+
+@keyframes reactionAppear {
+    0% {
+        transform: scale(0.2);
+        opacity: 0;
+    }
+
+    60% {
+        transform: scale(1.18);
+        opacity: 1;
+    }
+
+    80% {
+        transform: scale(0.94);
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes reactionAppearSoft {
+    0% {
+        transform: translateY(-4px) scale(0.6);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .appear,
+    .appearSoft {
+        animation: none;
+    }
+}

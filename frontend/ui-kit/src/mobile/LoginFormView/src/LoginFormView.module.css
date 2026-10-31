@@ -1,0 +1,58 @@
+.form,
+.form * {
+    box-sizing: border-box;
+}
+
+.form button,
+.form input,
+.form textarea {
+    font-family: inherit;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.viewport {
+    overflow: hidden;
+    width: 100%;
+}
+
+.track {
+    display: flex;
+    width: 100%;
+    transform: translateX(0);
+    will-change: transform;
+}
+
+.trackStep2 {
+    transform: translateX(-100%);
+}
+
+.trackAnimated {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trackAnimated {
+        transition: none;
+    }
+}
+
+.subtitle {
+    margin: 0 0 8px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--field-label);
+}

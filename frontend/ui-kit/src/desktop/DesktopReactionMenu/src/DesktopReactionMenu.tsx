@@ -1,0 +1,221 @@
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type FC } from 'react';
+import { createPortal } from 'react-dom';
+import { Copy } from '../../../common/Copy/src';
+import { Reply } from '../../../common/Reply/src';
+import { REACTION_EMOJI_IDS, ReactionEmoji, type ReactionEmojiId } from '../../../common/ReactionEmoji/src';
+import { Text } from '../../../common/Text/src';
+import styles from './DesktopReactionMenu.module.css';
+
+const VIEWPORT_PADDING = 16;
+const LIFT_MS = 520;
+
+export interface DesktopReactionMenuPosition { left: number; top: number; width: number; height: number; }
+export interface DesktopReactionMenuLabels {
+    reactions: Record<ReactionEmojiId, string>;
+    reactionMenu: string;
+    messageMenu: string;
+    reply: string;
+    copy: string;
+}
+export interface DesktopReactionMenuProps {
+    position: DesktopReactionMenuPosition;
+    isMine: boolean;
+    labels: DesktopReactionMenuLabels;
+    onSelect: (reaction: ReactionEmojiId) => void;
+    onReply: () => void;
+    onCopy: () => void;
+    onClose: () => void;
+    children: ReactNode;
+}
+
+function prefersReducedMotion() {
+    return (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+}
+
+export const DesktopReactionMenu: FC<DesktopReactionMenuProps> = ({
+    position,
+    isMine,
+    labels,
+    onSelect,
+    onReply,
+    onCopy,
+    onClose,
+    children,
+}) => {
+    const placeholderRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const stage = stageRef.current;
+        if (!stage) {
+            return;
+        }
+
+        const stageWidth = Math.max(stage.offsetWidth, position.width, 180);
+        let left = isMine
+            ? position.left + position.width - stageWidth
+            : position.left;
+        left = Math.min(
+            Math.max(VIEWPORT_PADDING, left),
+            window.innerWidth - stageWidth - VIEWPORT_PADDING,
+        );
+
+        stage.style.left = `${left}px`;
+        stage.style.top = `${VIEWPORT_PADDING}px`;
+
+        const stageHeight = stage.offsetHeight;
+        let top = (window.innerHeight - stageHeight) / 2;
+        top = Math.min(
+            Math.max(VIEWPORT_PADDING, top),
+            window.innerHeight - stageHeight - VIEWPORT_PADDING,
+        );
+        stage.style.top = `${top}px`;
+
+        const messageEl = stage.querySelector(`.${styles.messageFocusMessage}`);
+        if (!(messageEl instanceof HTMLElement)) {
+            stage.dataset.ready = 'true';
+            return;
+        }
+
+        const messageRect = messageEl.getBoundingClientRect();
+        const dx = position.left - messageRect.left;
+        const dy = position.top - messageRect.top;
+
+        if (prefersReducedMotion()) {
+            stage.style.transform = '';
+            stage.dataset.ready = 'true';
+            return;
+        }
+
+        const animation = stage.animate(
+            [
+                { transform: `translate(${dx}px, ${dy}px)` },
+                { transform: 'translate(0, 0)' },
+            ],
+            {
+                duration: LIFT_MS,
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                fill: 'forwards',
+            },
+        );
+
+        const readyTimer = window.setTimeout(() => {
+            stage.dataset.ready = 'true';
+        }, 160);
+
+        return () => {
+            window.clearTimeout(readyTimer);
+            animation.cancel();
+            delete stage.dataset.ready;
+            stage.style.transform = '';
+        };
+    }, [position.left, position.top, position.width, position.height, isMine]);
+
+    useEffect(() => {
+        const handlePointerDown = (event: PointerEvent) => {
+            if (!stageRef.current?.contains(event.target as Node)) {
+                onClose();
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [onClose]);
+
+    useEffect(() => {
+        const pane = placeholderRef.current?.closest<HTMLElement>('[data-chat-pane]');
+        const messages = pane?.querySelector<HTMLElement>('[data-message-list]');
+        const previousFocus = pane?.dataset.messageFocused;
+        const previousOverflow = messages?.style.overflowY ?? '';
+        if (pane) pane.dataset.messageFocused = 'true';
+        if (messages) messages.style.overflowY = 'hidden';
+        return () => {
+            if (pane) {
+                if (previousFocus === undefined) delete pane.dataset.messageFocused;
+                else pane.dataset.messageFocused = previousFocus;
+            }
+            if (messages) messages.style.overflowY = previousOverflow;
+        };
+    }, []);
+
+    return <>
+        <div ref={placeholderRef} className={styles.focusSpacer} style={{ width: position.width, height: position.height }} aria-hidden />
+        {createPortal(
+        <div className={styles.messageFocusLayer} role="presentation">
+            <div
+                ref={stageRef}
+                className={[
+                    styles.messageFocusStage,
+                    isMine
+                        ? styles.messageFocusStageMine
+                        : styles.messageFocusStageTheirs,
+                ].join(' ')}
+                style={{ minWidth: Math.max(position.width, 180) }}
+            >
+                <div
+                    className={styles.reactionMenu}
+                    role="menu"
+                    aria-label={labels.reactionMenu}
+                >
+                    {REACTION_EMOJI_IDS.map((id) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="menuitem"
+                            className={styles.reactionMenuItem}
+                            aria-label={labels.reactions[id]}
+                            onClick={() => onSelect(id)}
+                        >
+                            <ReactionEmoji id={id} size={32} animated />
+                        </button>
+                    ))}
+                </div>
+                <div
+                    className={styles.messageFocusMessage}
+                    style={{ width: position.width }}
+                >
+                    {children}
+                </div>
+                <div
+                    className={styles.messageActionsMenu}
+                    role="menu"
+                    aria-label={labels.messageMenu}
+                >
+                    <button
+                        type="button"
+                        role="menuitem"
+                        className={styles.messageActionItem}
+                        onClick={onReply}
+                    >
+                        <Reply width={20} height={20} />
+                        <Text>{labels.reply}</Text>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        className={styles.messageActionItem}
+                        onClick={onCopy}
+                    >
+                        <Copy width={20} height={20} />
+                        <Text>{labels.copy}</Text>
+                    </button>
+                </div>
+            </div>
+        </div>,
+        document.body,
+    )}</>;
+}

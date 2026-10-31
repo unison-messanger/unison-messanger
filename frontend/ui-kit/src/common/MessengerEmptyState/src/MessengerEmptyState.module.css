@@ -1,0 +1,44 @@
+.emptyState,
+.emptyState * {
+    box-sizing: border-box;
+}
+
+.emptyState {
+    font-family: var(--font-geist-sans);
+    color: var(--foreground);
+}
+
+.emptyState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+    padding: 32px 24px;
+    text-align: center;
+}
+
+.emptyTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.emptyHint {
+    margin: 0 0 8px;
+    max-width: 280px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--field-label);
+}
+
+
+.emptyTitle {
+    max-width: 100%;
+}
+
+.emptyTitle,
+.emptyHint {
+    overflow-wrap: anywhere;
+}

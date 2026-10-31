@@ -1,1 +1,0 @@
-export { MessengerShell } from './MessengerShell';

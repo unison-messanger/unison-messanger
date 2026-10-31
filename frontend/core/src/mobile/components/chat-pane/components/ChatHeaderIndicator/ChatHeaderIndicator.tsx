@@ -1,8 +1,7 @@
 import type { PeerPresence } from '@/entities/chat-pane/model/types';
 import { formatPresenceLabel } from '@/entities/chat-pane/lib';
-import { PresenceIndicator } from '@/shared/ui/Indicators/PresenceIndicator';
+import { PresenceIndicator, TypingIndicator } from '@unison/ui-kit';
 import { useTranslation } from '@/shared/i18n';
-import { TypingIndicator } from '../../../../../shared/ui/Indicators/TypingIndicator';
 import { type FC } from 'react';
 
 interface ChatHeaderIndicatorProps {
@@ -17,7 +16,7 @@ export const ChatHeaderIndicator: FC<ChatHeaderIndicatorProps> = ({ presence }) 
     }
 
     if (presence.isTyping) {
-        return <TypingIndicator />;
+        return <TypingIndicator label={t('messenger.typing')} />;
     }
 
     const presenceLabel = formatPresenceLabel(presence, t);

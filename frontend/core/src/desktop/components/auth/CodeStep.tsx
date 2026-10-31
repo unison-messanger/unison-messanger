@@ -3,9 +3,7 @@ import { getCountryDialCode } from '@/entities/country';
 import { AUTH_CODE_LENGTH } from '@/features/auth/model/types';
 import { useTranslation } from '@/shared/i18n';
 import { formatPhoneNumber } from '@/shared/lib/phone';
-import { Button, Form, OtpInput, type OtpInputHandle } from '@/shared/ui';
-import sharedStyles from './authSteps.module.css';
-import styles from './CodeStep.module.css';
+import { DesktopCodeStep, type OtpInputHandle } from '@unison/ui-kit';
 
 const SLIDE_DURATION_MS = 350;
 const RESEND_COOLDOWN_SEC = 60;
@@ -103,40 +101,22 @@ export const CodeStep: FC<CodeStepProps> = ({
             : t('auth.resendCode');
 
     return (
-        <div className={styles.root}>
-            <p className={styles.phoneHint}>{formattedPhone}</p>
-            <Form className={sharedStyles.fields} onSubmit={handleSubmit}>
-                <OtpInput
-                    ref={otpRef}
-                    id="code"
-                    name="code"
-                    label={t('auth.verificationCode')}
-                    length={AUTH_CODE_LENGTH}
-                    value={code}
-                    disabled={isSubmitting || isResending}
-                    onChange={onCodeChange}
-                    onComplete={onSubmit}
-                />
-                {error ? <p className={sharedStyles.error}>{error}</p> : null}
-            </Form>
-            <Button
-                type="button"
-                variant="link"
-                className={styles.resendLink}
-                disabled={!canResend}
-                onClick={handleResend}
-            >
-                {resendLabel}
-            </Button>
-            <Button
-                type="button"
-                variant="link"
-                className={styles.backLink}
-                disabled={isSubmitting || isResending}
-                onClick={onBack}
-            >
-                {t('auth.editPhone')}
-            </Button>
-        </div>
+        <DesktopCodeStep
+            formattedPhone={formattedPhone}
+            code={code}
+            codeLength={AUTH_CODE_LENGTH}
+            codeLabel={t('auth.verificationCode')}
+            resendLabel={resendLabel}
+            backLabel={t('auth.editPhone')}
+            disabled={isSubmitting || isResending}
+            canResend={canResend}
+            error={error}
+            otpRef={otpRef}
+            onCodeChange={onCodeChange}
+            onBack={onBack}
+            onResend={() => { void handleResend(); }}
+            onSubmit={handleSubmit}
+            onComplete={onSubmit}
+        />
     );
 };

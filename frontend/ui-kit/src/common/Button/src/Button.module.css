@@ -1,0 +1,106 @@
+.button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--field-min-height);
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: var(--field-border-radius);
+    font-size: var(--field-font-size);
+    font-weight: var(--field-font-weight);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        color 0.25s ease,
+        opacity 0.25s ease,
+        transform 0.15s ease;
+}
+
+.button:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: 2px;
+}
+
+.button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+.primary {
+    background-color: var(--button-primary-bg);
+    color: var(--button-primary-text);
+}
+
+.primary:hover:not(:disabled) {
+    background-color: var(--button-primary-hover);
+}
+
+.secondary {
+    background-color: var(--button-secondary-bg);
+    color: var(--button-secondary-text);
+    border-color: var(--button-secondary-border);
+}
+
+.secondary:hover:not(:disabled) {
+    background-color: var(--button-secondary-hover);
+}
+
+.tertiary,
+.ghost {
+    background-color: transparent;
+    color: var(--button-ghost-text);
+}
+
+.tertiary:hover:not(:disabled),
+.ghost:hover:not(:disabled) {
+    background-color: var(--button-ghost-hover);
+}
+
+.link {
+    min-height: auto;
+    padding: 0;
+    background: transparent;
+    color: var(--button-link-text);
+    font-weight: var(--field-label-font-weight);
+    text-decoration: none;
+}
+
+.link:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.link:active:not(:disabled) {
+    transform: none;
+}
+
+.icon {
+    min-height: auto;
+    min-width: auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--icon-color, var(--field-label));
+    cursor: pointer;
+}
+
+.icon:hover:not(:disabled) {
+    cursor: pointer;
+    color: var(--field-text);
+}
+
+.icon:active:not(:disabled) {
+    transform: none;
+}

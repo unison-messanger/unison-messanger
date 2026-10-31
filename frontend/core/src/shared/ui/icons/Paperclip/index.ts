@@ -1,1 +1,0 @@
-export { Paperclip } from './Paperclip';

@@ -1,0 +1,111 @@
+import { useEffect, useState, type FC } from 'react';
+import { Avatar } from '../../../common/Avatar/src';
+import { Button } from '../../../common/Button/src';
+import { Cross } from '../../../common/Cross/src';
+import { Text } from '../../../common/Text/src';
+import styles from './MobileProfilePane.module.css';
+
+const EXIT_MS = 320;
+
+export interface MobileProfilePaneProps {
+    displayName: string;
+    avatarSrc?: string;
+    usernameLabel?: string;
+    bio?: string;
+    title: string;
+    closeLabel: string;
+    open: boolean;
+    onClose: () => void;
+}
+
+export const MobileProfilePane: FC<MobileProfilePaneProps> = ({
+    displayName,
+    avatarSrc,
+    usernameLabel,
+    bio,
+    title,
+    closeLabel,
+    open,
+    onClose,
+}) => {
+    const [rendered, setRendered] = useState(open);
+    const [entered, setEntered] = useState(open);
+
+    if (open && !rendered) {
+        setRendered(true);
+    }
+
+    useEffect(() => {
+        if (!open) {
+            setEntered(false);
+            return;
+        }
+
+        const frame = requestAnimationFrame(() => {
+            setEntered(true);
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [open]);
+
+    useEffect(() => {
+        if (open) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            setRendered(false);
+        }, EXIT_MS);
+
+        return () => window.clearTimeout(timeout);
+    }, [open]);
+
+    if (!rendered) {
+        return null;
+    }
+
+    return (
+        <section
+            className={[
+                styles.pane,
+                styles.overlay,
+                entered ? styles.overlayEntered : '',
+            ]
+                .filter(Boolean)
+                .join(' ')}
+            aria-label={title}
+            aria-hidden={!entered}
+            inert={!entered}
+        >
+            <div
+                className={[styles.inner, styles.overlayInner].join(' ')}
+            >
+                <header className={styles.header}>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className={styles.menuButton}
+                        onClick={onClose}
+                        aria-label={closeLabel}
+                    >
+                        <Cross />
+                    </Button>
+                    <Text as="h2" className={styles.title}>{title}</Text>
+                </header>
+                <div className={styles.body}>
+                    <Avatar
+                        src={avatarSrc}
+                        alt={displayName}
+                        name={displayName}
+                        size={96}
+                    />
+                    <Text as="p" className={styles.name}>{displayName}</Text>
+                    {usernameLabel ? (
+                        <Text as="p" className={styles.username}>{usernameLabel}</Text>
+                    ) : null}
+                    {bio ? <Text as="p" className={styles.bio}>{bio}</Text> : null}
+                </div>
+            </div>
+        </section>
+    );
+};

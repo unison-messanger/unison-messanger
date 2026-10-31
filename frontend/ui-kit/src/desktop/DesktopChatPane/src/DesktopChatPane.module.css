@@ -1,0 +1,49 @@
+.pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.empty {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+}
+
+.emptyTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--field-label);
+}
+
+.alert {
+    margin: 1em 0;
+}
+
+.pane[data-message-focused='true'] > [data-chat-header],
+.pane[data-message-focused='true'] > [data-message-composer],
+.pane[data-message-focused='true'] > [role='alert'],
+.pane[data-message-focused='true'] [data-message-list] > * {
+    filter: blur(7px);
+    opacity: 0.45;
+    pointer-events: none;
+    user-select: none;
+    transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pane[data-message-focused='true'] > [data-chat-header],
+    .pane[data-message-focused='true'] > [data-message-composer],
+    .pane[data-message-focused='true'] > [role='alert'],
+    .pane[data-message-focused='true'] [data-message-list] > * {
+        filter: none;
+        opacity: 0.35;
+        transition: none;
+    }
+}

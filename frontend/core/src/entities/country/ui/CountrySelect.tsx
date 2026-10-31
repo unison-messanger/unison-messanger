@@ -1,4 +1,4 @@
-import { Select, type SelectOption } from '@/shared/ui';
+import { Select, type SelectOption } from '@unison/ui-kit';
 import { useTranslation } from '@/shared/i18n';
 import { getCountryFlag } from '@/entities/country/lib/getCountryFlag';
 import { countries } from '@/entities/country/model/countries';

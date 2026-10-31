@@ -42,13 +42,12 @@ import { useTranslation } from '@/shared/i18n';
 import {
     useCallback,
     useEffect,
-    useLayoutEffect,
     useMemo,
     useRef,
     useState, type FC,
 } from 'react';
 import { ChatHeader } from './ChatHeader';
-import styles from './ChatPane.module.css';
+import { DesktopChatPane } from '@unison/ui-kit';
 import type {
     ComposerAttachment,
     MessageComposerHandle,
@@ -85,7 +84,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const pendingMarkIdRef = useRef<string | null>(null);
     const lastReadAtRef = useRef<string | null>(null);
     const composerRef = useRef<MessageComposerHandle>(null);
-    const paneRef = useRef<HTMLDivElement>(null);
 
     const clearPeerTypingTimeout = () => {
         if (peerTypingTimeoutRef.current) {
@@ -414,43 +412,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         return seed;
     }, [ownProfile, chat?.peerUserId, chat?.title, chat?.avatarUrl]);
 
-    useLayoutEffect(() => {
-        const pane = paneRef.current;
-        const composer = pane?.querySelector(`.${styles.composer}`);
-        if (!pane || !(composer instanceof HTMLElement)) {
-            return;
-        }
-
-        const syncHeight = () => {
-            pane.style.setProperty(
-                '--composer-height',
-                `${composer.offsetHeight}px`,
-            );
-        };
-
-        syncHeight();
-        const observer = new ResizeObserver(syncHeight);
-        observer.observe(composer);
-        return () => observer.disconnect();
-    }, [chat?.id, loading, error]);
-
-    if (loading) {
-        return (
-            <div className={styles.empty}>
-                <p className={styles.emptyTitle}>Loading…</p>
-            </div>
-        );
-    }
-
-    if (!chat || error) {
-        return (
-            <div className={styles.empty}>
-                <p className={styles.emptyTitle}>
-                    {error ?? t('messenger.chatNotFound')}
-                </p>
-            </div>
-        );
-    }
+    if (loading) return <DesktopChatPane emptyMessage="Loading…" />;
+    if (!chat || error) return <DesktopChatPane emptyMessage={error ?? t('messenger.chatNotFound')} />;
 
     const peerPresence = chat.peerUserId
         ? (presenceByUserId[chat.peerUserId] ?? null)
@@ -553,13 +516,21 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     };
 
     return (
-        <div className={styles.pane} ref={paneRef}>
-            <ChatHeader
+        <DesktopChatPane
+            header={<ChatHeader
                 title={chat.title}
                 avatarUrl={chat.avatarUrl}
                 presence={peerPresence}
-            />
-            {sendError && <p role="alert">{sendError}</p>}
+            />}
+            alert={sendError}
+            composer={<MessageComposer
+                ref={composerRef}
+                onSend={handleSend}
+                onTypingChange={handleTypingChange}
+                replyTo={replyTo ?? undefined}
+                userPreviewSeed={userPreviewSeed}
+            />}
+        >
             <MessageList
                 chatId={chatId}
                 messages={messages}
@@ -570,13 +541,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
             />
-            <MessageComposer
-                ref={composerRef}
-                onSend={handleSend}
-                onTypingChange={handleTypingChange}
-                replyTo={replyTo ?? undefined}
-                userPreviewSeed={userPreviewSeed}
-            />
-        </div>
+        </DesktopChatPane>
     );
-}
+};

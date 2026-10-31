@@ -8,9 +8,8 @@ import {
 import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
 import { getOnboardingErrorMessageKey } from '@/features/onboarding/lib/getOnboardingErrorMessageKey';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Field, Form, TextArea } from '@/shared/ui';
+import { MobileOnboardingFormView } from '@unison/ui-kit';
 import { AvatarPicker } from './AvatarPicker';
-import styles from './OnboardingForm.module.css';
 
 const MIN_USERNAME_LENGTH = 3;
 const MAX_USERNAME_LENGTH = 32;
@@ -71,73 +70,40 @@ export const OnboardingForm: FC = () => {
     };
 
     return (
-        <div className={styles.root}>
-            <p className={styles.subtitle}>{t('onboarding.hint')}</p>
-            <Form
-                className={styles.form}
-                onSubmit={() => {
-                    void handleSubmit();
-                }}
-            >
-                <div className={styles.layout}>
-                    <div className={styles.avatarColumn}>
-                        <AvatarPicker
-                            value={avatarDataUrl}
-                            firstName={firstName}
-                            lastName={lastName}
-                            gradient={avatarGradient}
-                            disabled={isSubmitting}
-                            onChange={setAvatarDataUrl}
-                        />
-                    </div>
-                    <div className={styles.fieldsColumn}>
-                        <Field
-                            label={t('onboarding.firstName')}
-                            name="firstName"
-                            id="firstName"
-                            autoComplete="given-name"
-                            autoFocus
-                            maxLength={MAX_NAME_LENGTH}
-                            value={firstName}
-                            onChange={setFirstName}
-                        />
-                        <Field
-                            label={t('onboarding.lastName')}
-                            name="lastName"
-                            id="lastName"
-                            autoComplete="family-name"
-                            maxLength={MAX_NAME_LENGTH}
-                            value={lastName}
-                            onChange={setLastName}
-                        />
-                        <Field
-                            label={t('onboarding.username')}
-                            name="username"
-                            id="username"
-                            autoComplete="username"
-                            maxLength={MAX_USERNAME_LENGTH}
-                            value={username}
-                            onChange={setUsername}
-                        />
-                        <TextArea
-                            label={t('onboarding.bio')}
-                            name="bio"
-                            id="bio"
-                            autoComplete="off"
-                            maxLength={MAX_BIO_LENGTH}
-                            showCounter
-                            value={bio}
-                            onChange={setBio}
-                        />
-                        {error ? <p className={styles.error}>{error}</p> : null}
-                    </div>
-                </div>
-                {isComplete ? (
-                    <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-                        {t('onboarding.continue')}
-                    </Button>
-                ) : null}
-            </Form>
-        </div>
+        <MobileOnboardingFormView
+            hint={t('onboarding.hint')}
+            labels={{
+                firstName: t('onboarding.firstName'),
+                lastName: t('onboarding.lastName'),
+                username: t('onboarding.username'),
+                bio: t('onboarding.bio'),
+                submit: t('onboarding.continue'),
+            }}
+            avatarPicker={(
+                <AvatarPicker
+                    value={avatarDataUrl}
+                    firstName={firstName}
+                    lastName={lastName}
+                    gradient={avatarGradient}
+                    disabled={isSubmitting}
+                    onChange={setAvatarDataUrl}
+                />
+            )}
+            firstName={firstName}
+            lastName={lastName}
+            username={username}
+            bio={bio}
+            maxNameLength={MAX_NAME_LENGTH}
+            maxUsernameLength={MAX_USERNAME_LENGTH}
+            maxBioLength={MAX_BIO_LENGTH}
+            isComplete={isComplete}
+            isSubmitting={isSubmitting}
+            error={error}
+            onFirstNameChange={setFirstName}
+            onLastNameChange={setLastName}
+            onUsernameChange={setUsername}
+            onBioChange={setBio}
+            onSubmit={() => { void handleSubmit(); }}
+        />
     );
 };

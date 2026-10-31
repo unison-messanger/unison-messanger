@@ -8,11 +8,10 @@ import { getAuthErrorMessageKey } from '@/features/auth/model/getAuthErrorMessag
 import { useAuthFlow } from '@/features/auth/model/useAuthFlow';
 import { clearAccessToken, setAccessToken } from '@/shared/auth';
 import { useTranslation } from '@/shared/i18n';
-import { AuthLoading } from '@/shared/ui';
+import { AuthLoading, DesktopLoginFormView } from '@unison/ui-kit';
 import { toE164Phone } from '@/shared/lib/phone';
 import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';
-import styles from './LoginForm.module.css';
 
 export const LoginForm: FC = () => {
     const { t } = useTranslation();
@@ -137,56 +136,38 @@ export const LoginForm: FC = () => {
         goToPhoneStep();
     };
 
-    const trackClassName = [
-        styles.track,
-        step === 2 ? styles.trackStep2 : '',
-        shouldAnimate ? styles.trackAnimated : '',
-    ]
-        .filter(Boolean)
-        .join(' ');
-
     return (
-        <div className={styles.form}>
-            <div className={styles.viewport}>
-                <div className={trackClassName}>
-                    <div
-                        className={styles.slide}
-                        aria-hidden={step !== 1}
-                        inert={step !== 1 ? true : undefined}
-                    >
-                        <p className={styles.subtitle}>{t('auth.phoneStepHint')}</p>
-                        <PhoneStep
-                            countryCode={countryCode}
-                            phone={phone}
-                            isSubmitting={isSendingOtp}
-                            error={phoneError}
-                            onCountryCodeChange={setCountryCode}
-                            onPhoneChange={setPhone}
-                            onSubmit={handlePhoneSubmit}
-                        />
-                    </div>
-                    <div
-                        className={styles.slide}
-                        aria-hidden={step !== 2}
-                        inert={step !== 2 ? true : undefined}
-                    >
-                        <p className={styles.subtitle}>{t('auth.codeStepHint')}</p>
-                        <CodeStep
-                            countryCode={countryCode}
-                            phone={phone}
-                            code={code}
-                            isActive={step === 2}
-                            isSubmitting={isVerifyingOtp}
-                            isResending={isSendingOtp}
-                            error={codeError}
-                            onCodeChange={setCode}
-                            onBack={handleBackToPhone}
-                            onResend={handleResendOtp}
-                            onSubmit={handleCodeSubmit}
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
+        <DesktopLoginFormView
+            step={step}
+            shouldAnimate={shouldAnimate}
+            phoneHint={t('auth.phoneStepHint')}
+            codeHint={t('auth.codeStepHint')}
+            phoneStep={(
+                <PhoneStep
+                    countryCode={countryCode}
+                    phone={phone}
+                    isSubmitting={isSendingOtp}
+                    error={phoneError}
+                    onCountryCodeChange={setCountryCode}
+                    onPhoneChange={setPhone}
+                    onSubmit={handlePhoneSubmit}
+                />
+            )}
+            codeStep={(
+                <CodeStep
+                    countryCode={countryCode}
+                    phone={phone}
+                    code={code}
+                    isActive={step === 2}
+                    isSubmitting={isVerifyingOtp}
+                    isResending={isSendingOtp}
+                    error={codeError}
+                    onCodeChange={setCode}
+                    onBack={handleBackToPhone}
+                    onResend={handleResendOtp}
+                    onSubmit={handleCodeSubmit}
+                />
+            )}
+        />
     );
 };
