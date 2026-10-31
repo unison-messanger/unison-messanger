@@ -4,7 +4,7 @@ import {
     presenceMapFromUsers,
     toPeerPresence,
 } from '@/entities/chat-pane/model/toPeerPresence';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 
 const PEER_TYPING_TIMEOUT_MS = 5000;

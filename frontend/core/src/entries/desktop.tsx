@@ -1,3 +1,3 @@
-import { bootstrap } from '@/desktop';
+import { showBootstrapError } from './showBootstrapError';
 
-bootstrap();
+void import('@/desktop').then(({ bootstrap }) => bootstrap()).catch(showBootstrapError);

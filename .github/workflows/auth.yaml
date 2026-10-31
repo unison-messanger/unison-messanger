@@ -1,0 +1,122 @@
+name: Auth microfrontend
+
+on:
+  # A merged PR produces one push to main, including merges from fork PRs.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: auth-s3-publish-main
+      cancel-in-progress: false
+      queue: max
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out current main commit
+        uses: actions/checkout@v7
+        with:
+          # Resolve main when this queued job starts so an older event cannot
+          # replace the latest pointer with an older source revision.
+          ref: main
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20.20.2'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/media-service/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/media-service/go.sum
+      - name: Identify release
+        id: release
+        run: |
+          main_sha="$(git rev-parse HEAD)"
+          printf 'sha=%s\nrelease=%s-%s-%s\n' \
+            "$main_sha" "$main_sha" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build UI kit dependency
+        run: npm run build:ui-kit
+      - name: Check auth types
+        run: npm run typecheck --workspace @unison-messanger/auth
+      - name: Lint auth
+        run: npm run lint --workspace @unison-messanger/auth
+      - name: Test auth
+        run: npm run test --workspace @unison-messanger/auth
+      - name: Test publisher and media proxy
+        working-directory: backend/media-service
+        run: go test ./cmd/publish-auth ./internal/api
+      - name: Build auth release
+        env:
+          UNISON_UI_KIT_BUILT: '1'
+        run: npm run build:auth
+      - name: Publish auth to media storage
+        working-directory: backend/media-service
+        env:
+          AUTH_RELEASE: ${{ steps.release.outputs.release }}
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+          S3_REGION: ${{ vars.S3_REGION }}
+          S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          PUBLIC_BASE_URL: ${{ vars.MEDIA_PUBLIC_URL || 'http://localhost:8081' }}
+        run: |
+          for setting in S3_ENDPOINT S3_REGION S3_BUCKET_NAME; do
+            if [ -z "${!setting}" ]; then
+              printf '::error::Missing required repository variable: %s\n' "$setting"
+              exit 1
+            fi
+          done
+          for setting in S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do
+            if [ -z "${!setting}" ]; then
+              printf '::error::Missing required repository secret: %s\n' "$setting"
+              exit 1
+            fi
+          done
+          go run ./cmd/publish-auth \
+            --dist "$GITHUB_WORKSPACE/frontend/microfonts/auth/dist" \
+            --release "$AUTH_RELEASE" > "$RUNNER_TEMP/auth-publish.json"
+      - name: Report published release
+        env:
+          MAIN_SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          node <<'NODE'
+          const { appendFileSync, readFileSync } = require('node:fs');
+          const path = require('node:path');
+          const result = JSON.parse(readFileSync(path.join(process.env.RUNNER_TEMP, 'auth-publish.json'), 'utf8'));
+          const summary = [
+            'Auth release uploaded to the existing media storage bucket.',
+            '',
+            `Main commit: ${process.env.MAIN_SHA}`,
+            `Release prefix: ${result.prefix}`,
+            `Files: ${result.files}`,
+            `Total bytes: ${result.totalBytes}`,
+            '',
+            'The bucket retains its private access policy. Release metadata is attached to this run.',
+            '',
+          ].join('\n');
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          console.log(summary);
+          NODE
+      - name: Save release metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: auth-release-${{ steps.release.outputs.release }}
+          path: ${{ runner.temp }}/auth-publish.json
+          if-no-files-found: error
+          retention-days: 30

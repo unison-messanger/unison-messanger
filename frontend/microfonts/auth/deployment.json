@@ -1,0 +1,9 @@
+{
+  "bucket": "s3-unison",
+  "prefix": "bdui/microfrontends/auth/releases/20261031T163910Z-7f307136e6b8/",
+  "files": 13,
+  "totalBytes": 1095165,
+  "remoteUrl": "http://localhost:8081/files/bdui/microfrontends/auth/releases/20261031T163910Z-7f307136e6b8/remoteEntry.js",
+  "latestKey": "bdui/microfrontends/auth/latest.json",
+  "latestManifestUrl": "http://localhost:8081/files/bdui/microfrontends/auth/latest.json"
+}

@@ -5,14 +5,14 @@ import { MessengerLayout } from './widgets/messenger-layout';
 import { ChatPage } from './pages/ChatPage';
 import { FriendsSearchPage } from './pages/FriendsSearchPage';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
+import { DesktopLoginPage } from 'auth/desktop';
 import { OnboardingPage } from './pages/OnboardingPage';
 
 export const router = createBrowserRouter([
     {
         element: <AuthPageLayout />,
         children: [
-            { path: '/login', element: <LoginPage /> },
+            { path: '/login', element: <DesktopLoginPage /> },
             { path: '/onboarding', element: <OnboardingPage /> },
         ],
     },

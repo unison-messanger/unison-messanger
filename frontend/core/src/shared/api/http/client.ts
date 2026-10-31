@@ -1,5 +1,5 @@
 import { getApiBaseUrl } from '@/shared/config';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { ApiError } from './errors';
 
 interface ApiRequestOptions extends Omit<RequestInit, 'body'> {

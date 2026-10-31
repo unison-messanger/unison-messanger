@@ -1,4 +1,4 @@
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 
 export async function fetchAttachmentBlob(

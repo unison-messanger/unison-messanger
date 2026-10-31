@@ -20,7 +20,7 @@ function toWsOrigin(url) {
     return origin.replace(/^http/, 'ws');
 }
 
-function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl }) {
+function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl }) {
     const connectSrc = ["'self'"];
     const apiOrigin = toOrigin(publicApiUrl);
     const chatOrigin = toOrigin(publicChatApiUrl);
@@ -43,6 +43,15 @@ function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl }) {
     }
 
     const scriptSrc = isDev ? ["'self'", "'unsafe-eval'", "'unsafe-inline'"] : ["'self'"];
+    const styleSrc = ["'self'", "'unsafe-inline'"];
+    const fontSrc = ["'self'"];
+    const authOrigins = new Set([authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl].map(toOrigin).filter(Boolean));
+    for (const authOrigin of authOrigins) {
+        scriptSrc.push(authOrigin);
+        styleSrc.push(authOrigin);
+        fontSrc.push(authOrigin);
+        connectSrc.push(authOrigin);
+    }
     const imgSrc = ["'self'", 'blob:', 'data:'];
     const mediaOrigin = toOrigin(publicMediaUrl);
 
@@ -57,9 +66,9 @@ function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl }) {
     return [
         "default-src 'self'",
         `script-src ${scriptSrc.join(' ')}`,
-        "style-src 'self' 'unsafe-inline'",
+        `style-src ${styleSrc.join(' ')}`,
         `img-src ${imgSrc.join(' ')}`,
-        "font-src 'self'",
+        `font-src ${fontSrc.join(' ')}`,
         `connect-src ${connectSrc.join(' ')}`,
         "media-src 'self' blob:",
         "object-src 'none'",
@@ -70,8 +79,8 @@ function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl }) {
     ].join('; ');
 }
 
-function getSecurityHeaders({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl }) {
-    const csp = buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl });
+function getSecurityHeaders(options) {
+    const csp = buildCsp(options);
 
     return {
         'Content-Security-Policy': csp,

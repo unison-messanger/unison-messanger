@@ -6,7 +6,7 @@ import {
     type Chat,
 } from '@/entities/chat';
 import { subscribeChatSocket } from '@/shared/api';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 
 interface ChatListWsPayload {
     type?: string;

@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
-    "@unison-messanger/ui-kit": "0.1.0",
+    "@unison-messanger/ui-kit": "0.1.1",
     "clsx": "^2.1.1",
     "libphonenumber-js": "1.13.8",
     "react": "19.2.4",

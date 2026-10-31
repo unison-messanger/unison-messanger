@@ -1,6 +1,6 @@
 import type { MessageKind } from '../model/types';
 import { ApiError } from '@/shared/api';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 
 export type UploadedMedia = {

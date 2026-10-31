@@ -1,3 +1,3 @@
-import { bootstrap } from '@/mobile';
+import { showBootstrapError } from './showBootstrapError';
 
-bootstrap();
+void import('@/mobile').then(({ bootstrap }) => bootstrap()).catch(showBootstrapError);
