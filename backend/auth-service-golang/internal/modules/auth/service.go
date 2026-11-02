@@ -81,6 +81,8 @@ func (s *Service) SendOTP(ctx context.Context, region, phone string) error {
 		cleanupErr := s.deps.OTP.Revoke(cleanupCtx, phone, code)
 		return fmt.Errorf("send OTP notification: %w", errors.Join(err, cleanupErr))
 	}
+
+	fmt.Print("[CODE]: ", code)
 	return nil
 }
 
