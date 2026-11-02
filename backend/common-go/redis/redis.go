@@ -31,7 +31,7 @@ func New(ctx context.Context, options *goredis.Options, log logger.Logger) (*Cli
 		_ = client.Close()
 		return nil, fmt.Errorf("redis ping failed: %w", err)
 	}
-	
+
 	log.Info("Redis connection pool established", "address", options.Addr, "db", options.DB)
 	return &Client{Client: client, log: log}, nil
 }

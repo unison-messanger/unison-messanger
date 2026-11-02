@@ -1,7 +1,8 @@
 # Общие Go-пакеты
 
 `github.com/unison-messanger/unison-messanger/backend/common-go` — общий модуль
-инфраструктуры для `chat-service`, `media-service` и `auth-service-golang`.
+инфраструктуры для `chat-service`, `media-service`, `auth-service-golang`
+и `layout-constructor`.
 Повторяющаяся реализация меняется здесь; сервисы хранят свою конфигурацию,
 правила доступа и бизнес-логику.
 
@@ -75,7 +76,7 @@ make -C backend vet-go
 make -C backend build-go
 ```
 
-Команды проверяют общий модуль и все три Go-сервиса. Тесты Redis используют
+Команды проверяют общий модуль и все Go-сервисы. Тесты Redis используют
 локальный miniredis, отдельный сервер Redis или PostgreSQL не нужен.
 Те же модули проверяются в `.github/workflows/go-services.yaml` при изменении
 общего кода или любого Go-сервиса. Добавляя новый сервис, включите его в

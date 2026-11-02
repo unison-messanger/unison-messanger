@@ -174,7 +174,9 @@ body, err := json.Marshal(struct {
 `@unison-messanger/contracts/gen/layout/v1/layout`; исходная схема — через
 `PROTO_PATHS.LAYOUT`. Примеры Protobuf JSON находятся в `layouts/v1/examples`.
 
-На первом этапе определён межсервисный контракт. Сервер `layout-constructor`,
-проверка содержимого и подключение gateway/фронтенда ещё не реализованы.
+Сервер [`layout-constructor`](../layout-constructor/README.md) реализован на Go:
+конфигурации хранятся в отдельной PostgreSQL-базе, проверяются на сгенерированных
+моделях и публикуются через явные команды миграции, seed и импорта.
+Подключение gateway и фронтенда еще не реализовано.
 Публичный HTTP-контракт и генерация TypeScript для фронтенда будут опираться
 на OpenAPI gateway после добавления соответствующих эндпоинтов.

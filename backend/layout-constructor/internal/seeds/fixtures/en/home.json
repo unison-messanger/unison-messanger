@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "revision": "home-en-1",
+  "locale": "en",
+  "home": {
+    "bottomNavigation": {
+      "items": [
+        {
+          "id": "contacts",
+          "image": {
+            "light": "http://localhost:8081/files/bdui/bottom-sheet/contacts-light.svg",
+            "dark": "http://localhost:8081/files/bdui/bottom-sheet/contacts-dark.svg"
+          },
+          "label": {
+            "value": "Contacts",
+            "color": { "light": "#111111", "dark": "#FFFFFF" }
+          },
+          "link": "/contacts"
+        },
+        {
+          "id": "calls",
+          "image": {
+            "light": "http://localhost:8081/files/bdui/bottom-sheet/calls-light.svg",
+            "dark": "http://localhost:8081/files/bdui/bottom-sheet/calls-dark.svg"
+          },
+          "label": {
+            "value": "Calls",
+            "color": { "light": "#111111", "dark": "#FFFFFF" }
+          },
+          "link": "/calls"
+        },
+        {
+          "id": "chats",
+          "image": {
+            "light": "http://localhost:8081/files/bdui/bottom-sheet/chats-light.svg",
+            "dark": "http://localhost:8081/files/bdui/bottom-sheet/chats-dark.svg"
+          },
+          "label": {
+            "value": "Chats",
+            "color": { "light": "#111111", "dark": "#FFFFFF" }
+          },
+          "link": "/"
+        },
+        {
+          "id": "settings",
+          "image": {
+            "light": "http://localhost:8081/files/bdui/bottom-sheet/settings-light.svg",
+            "dark": "http://localhost:8081/files/bdui/bottom-sheet/settings-dark.svg"
+          },
+          "label": {
+            "value": "Settings",
+            "color": { "light": "#111111", "dark": "#FFFFFF" }
+          },
+          "link": "/settings"
+        }
+      ]
+    }
+  }
+}
