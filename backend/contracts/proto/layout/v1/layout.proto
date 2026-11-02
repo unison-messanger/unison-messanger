@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package layout.v1;
+
+// LayoutService supplies presentation data for screens already implemented by clients.
+service LayoutService {
+  rpc GetLayout(GetLayoutRequest) returns (GetLayoutResponse);
+}
+
+enum Screen {
+  SCREEN_UNSPECIFIED = 0;
+  SCREEN_AUTH = 1;
+  SCREEN_HOME = 2;
+}
+
+message GetLayoutRequest {
+  // SCREEN_UNSPECIFIED and unrecognized values are invalid.
+  Screen screen = 1;
+  // The service normalizes language tags and falls back to ru when unsupported.
+  string locale = 2;
+  // Must be 1 for this API. Unsupported versions are rejected, not silently upgraded.
+  uint32 schema_version = 3;
+}
+
+message GetLayoutResponse {
+  // Version of the presentation model; currently 1.
+  uint32 schema_version = 1;
+  // Opaque content revision. Clients must not order it numerically or lexically.
+  string revision = 2;
+  // Effective locale after normalization/fallback: ru or en.
+  string locale = 3;
+
+  // Exactly one branch must be present and match the requested screen.
+  // No arbitrary JSON, HTML, executable actions or authentication rules.
+  oneof content {
+    AuthLayout auth = 4;
+    HomeLayout home = 5;
+  }
+}
+
+message ThemedImage {
+  // Absolute public HTTP(S) media-service URLs, not internal addresses or asset keys.
+  string light = 1;
+  string dark = 2;
+}
+
+message ThemedColor {
+  // Colors use #RRGGBB.
+  string light = 1;
+  string dark = 2;
+}
+
+message Brand {
+  string title = 1;
+  ThemedImage image = 2;
+  string alt = 3;
+}
+
+message Action {
+  // Stable client action key. No handler URL or executable expression.
+  string key = 1;
+  string label = 2;
+}
+
+message PhoneStep {
+  // Must be phone. The client owns field behavior and phone validation.
+  string key = 1;
+  string label = 2;
+  string placeholder = 3;
+  string hint = 4;
+  // Uses the sendOtp action.
+  Action submit = 5;
+}
+
+message CountrySelect {
+  // Must be country. The country dataset remains on the client.
+  string key = 1;
+  string search_placeholder = 2;
+  string empty_message = 3;
+  string open_label = 4;
+  string close_label = 5;
+}
+
+message ResendAction {
+  // Must be resendCode. The client owns cooldown timing.
+  string key = 1;
+  string label = 2;
+  // Contains exactly one {seconds} placeholder and no other brace placeholders.
+  string countdown_label = 3;
+}
+
+message CodeStep {
+  // Must be code. OTP length, submission and validation remain in existing code.
+  string key = 1;
+  string label = 2;
+  string hint = 3;
+  // Uses the editPhone action.
+  Action back = 4;
+  ResendAction resend = 5;
+}
+
+message AuthMessages {
+  // The client selects messages from authentication results.
+  string send_code_error = 1;
+  string invalid_code = 2;
+  string invalid_phone = 3;
+  string network_error = 4;
+  string verify_error = 5;
+  string otp_rate_limited = 6;
+}
+
+message AuthLayout {
+  string page_title = 1;
+  Brand brand = 2;
+  PhoneStep phone = 3;
+  CountrySelect country_select = 4;
+  CodeStep code = 5;
+  AuthMessages messages = 6;
+}
+
+message NavigationLabel {
+  string value = 1;
+  ThemedColor color = 2;
+}
+
+message NavigationItem {
+  // Stable IDs in v1: contacts, calls, chats, settings. IDs must be unique.
+  string id = 1;
+  ThemedImage image = 2;
+  NavigationLabel label = 3;
+  // Corresponding routes: /contacts, /calls, /, /settings.
+  string link = 4;
+}
+
+message BottomNavigation {
+  // 1..4 items; array order controls display order and omission hides an item.
+  // Visibility does not grant or revoke access to the corresponding route.
+  repeated NavigationItem items = 1;
+}
+
+message HomeLayout {
+  // Client platforms choose where to display this navigation.
+  BottomNavigation bottom_navigation = 1;
+}

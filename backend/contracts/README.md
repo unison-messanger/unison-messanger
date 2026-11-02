@@ -9,6 +9,7 @@ proto/                  # Общие схемы, без зависимости �
   auth.proto            # auth.v1.AuthService
   users.proto           # users.v1.UsersService
   events/auth/v1/        # auth.events.v1.OtpRequestedEvent
+  layout/v1/            # layout.v1.LayoutService
 gen/
   ts/                   # Сгенерированные NestJS-типы и декораторы
   go/                   # Сгенерированные protobuf-типы и gRPC client/server
@@ -163,3 +164,17 @@ body, err := json.Marshal(struct {
 Существующие `auth.proto` и `users.proto` сохраняют пути ради совместимости.
 По этой причине в lint отключены только проверки расположения пакетов и
 общих имён RPC-ответов. Генерация следует [конфигурации Buf](https://buf.build/docs/configuration/v2/buf-gen-yaml/).
+
+## Конфигурации UI layouts
+
+[Контракт экранов `auth` и `home`](layouts/README.md) определён в
+`proto/layout/v1/layout.proto`: `layout.v1.LayoutService.GetLayout` возвращает
+метаданные и типизированную ветку `auth` либо `home`. Сгенерированные SDK доступны
+в Go-пакете `gen/go/layout/v1` и npm-пути
+`@unison-messanger/contracts/gen/layout/v1/layout`; исходная схема — через
+`PROTO_PATHS.LAYOUT`. Примеры Protobuf JSON находятся в `layouts/v1/examples`.
+
+На первом этапе определён межсервисный контракт. Сервер `layout-constructor`,
+проверка содержимого и подключение gateway/фронтенда ещё не реализованы.
+Публичный HTTP-контракт и генерация TypeScript для фронтенда будут опираться
+на OpenAPI gateway после добавления соответствующих эндпоинтов.

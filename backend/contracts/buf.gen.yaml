@@ -4,6 +4,9 @@ managed:
   enabled: true
   override:
     - file_option: go_package
+      path: layout/v1/layout.proto
+      value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/layout/v1;layoutv1
+    - file_option: go_package
       path: auth.proto
       value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/auth/v1;authv1
     - file_option: go_package
