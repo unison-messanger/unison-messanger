@@ -3,7 +3,7 @@ import { getUser } from '@/entities/user/api/getUser';
 import type { UserProfile } from '@/entities/user/model/types';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 
 interface RoomResponse {
     id: string;

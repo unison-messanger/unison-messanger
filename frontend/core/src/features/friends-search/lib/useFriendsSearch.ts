@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Chat } from '@/entities/chat';
 import { getUserIdFromAccessToken, searchUsers, type UserProfile } from '@/entities/user';
 import { isApiError } from '@/shared/api';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { useTranslation } from '@/shared/i18n';
 import {
     excludeKnownChatUsers,

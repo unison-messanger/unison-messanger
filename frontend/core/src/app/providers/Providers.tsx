@@ -1,5 +1,6 @@
 import { I18nProvider } from './I18nProvider';
 import { StoreProvider } from './StoreProvider';
+import { AuthProvider } from './AuthProvider';
 import { type FC } from 'react';
 
 interface ProvidersProps {
@@ -9,7 +10,9 @@ interface ProvidersProps {
 export const Providers: FC<ProvidersProps> = ({ children }) => {
     return (
         <StoreProvider>
-            <I18nProvider>{children}</I18nProvider>
+            <I18nProvider>
+                <AuthProvider>{children}</AuthProvider>
+            </I18nProvider>
         </StoreProvider>
     );
 };

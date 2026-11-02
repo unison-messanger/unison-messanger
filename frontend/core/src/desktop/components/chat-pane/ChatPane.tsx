@@ -36,7 +36,7 @@ import {
 } from '@/entities/message';
 import { selectUserProfile, type UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import {

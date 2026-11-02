@@ -1,6 +1,8 @@
 const path = require('path');
 const { getPublicEnv } = require('./loadEnv.cjs');
 const { getSecurityHeaders } = require('./securityHeaders.cjs');
+const { createAuthRemotePromise, getAuthSharedDependencies } = require('./authFederation.cjs');
+const { getAuthRuntimeConfig, sendAuthRuntimeConfig } = require('./authRuntimeConfig.cjs');
 
 const TARGETS = new Set(['desktop', 'mobile']);
 
@@ -63,15 +65,17 @@ function createBundlerConfig({
     const isDev = mode !== 'production';
     const isRspack = bundler === 'rspack';
     const publicEnv = getPublicEnv();
+    const authRuntimeConfig = getAuthRuntimeConfig({ isDev });
     const outputPath = path.resolve(rootDir, 'dist', target);
     const securityHeaders = getSecurityHeaders({
         isDev,
         publicApiUrl: publicEnv.PUBLIC_API_URL,
         publicChatApiUrl: publicEnv.PUBLIC_CHAT_API_URL,
         publicMediaUrl: publicEnv.PUBLIC_MEDIA_URL,
+        ...authRuntimeConfig,
     });
 
-    const { HtmlPlugin, DefinePlugin, CopyPlugin, CssExtractPlugin, ReactRefreshPlugin } =
+    const { HtmlPlugin, DefinePlugin, CopyPlugin, CssExtractPlugin, ReactRefreshPlugin, ModuleFederationPlugin } =
         loadPlugins(bundler, isDev);
 
     const cssExtractLoader = isDev ? require.resolve('style-loader') : CssExtractPlugin.loader;
@@ -85,6 +89,7 @@ function createBundlerConfig({
         devtool: isDev ? 'cheap-module-source-map' : 'source-map',
         output: {
             path: outputPath,
+            uniqueName: `unison-core-${target}`,
             publicPath: '/',
             filename: isDev ? 'assets/[name].js' : 'assets/[name].[contenthash:8].js',
             chunkFilename: isDev ? 'assets/[name].js' : 'assets/[name].[contenthash:8].js',
@@ -142,6 +147,11 @@ function createBundlerConfig({
             ],
         },
         plugins: [
+            new ModuleFederationPlugin({
+                name: `unison_core_${target}`,
+                remotes: { auth: createAuthRemotePromise() },
+                shared: getAuthSharedDependencies(),
+            }),
             new DefinePlugin({
                 'process.env.NODE_ENV': JSON.stringify(isDev ? 'development' : 'production'),
                 'process.env.APP_TARGET': JSON.stringify(target),
@@ -212,6 +222,11 @@ function createBundlerConfig({
             setupMiddlewares: (middlewares) => {
                 const { geoCountryMiddleware } = require('../server/geoCountry.cjs');
                 middlewares.unshift({
+                    name: 'runtime-config',
+                    path: '/runtime-config.js',
+                    middleware: (_request, response) => sendAuthRuntimeConfig(response, { isDev: true }),
+                });
+                middlewares.unshift({
                     name: 'geo-country',
                     path: '/api/geo/country',
                     middleware: geoCountryMiddleware,
@@ -245,6 +260,7 @@ function loadPlugins(bundler, isDev) {
             CopyPlugin: rspack.CopyRspackPlugin,
             CssExtractPlugin: rspack.CssExtractRspackPlugin,
             ReactRefreshPlugin,
+            ModuleFederationPlugin: rspack.container.ModuleFederationPluginV1,
         };
     }
 
@@ -262,6 +278,7 @@ function loadPlugins(bundler, isDev) {
         CopyPlugin: CopyWebpackPlugin,
         CssExtractPlugin: MiniCssExtractPlugin,
         ReactRefreshPlugin,
+        ModuleFederationPlugin: webpack.container.ModuleFederationPlugin,
     };
 }
 

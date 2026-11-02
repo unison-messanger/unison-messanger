@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -178,7 +179,7 @@ func TestPublicObjectSkipsAuth(t *testing.T) {
 	})
 	wrapped := handler.optionalAuthForNonAvatars(next)
 
-	for _, key := range []string{"avatars/u/a.png", "bdui/bottom-sheet/item-dark.svg"} {
+	for _, key := range []string{"avatars/u/a.png", "bdui/bottom-sheet/item-dark.svg", "bdui/microfrontends/auth/releases/release-1/remoteEntry.js", "bdui/microfrontends/auth/latest.json"} {
 		t.Run(key, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/files/"+key, nil)
 			request.SetPathValue("key", key)
@@ -204,5 +205,183 @@ func TestPrivateObjectRequiresAuth(t *testing.T) {
 	wrapped.ServeHTTP(response, request)
 	if response.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401, got %d", response.Code)
+	}
+}
+
+func TestAuthReleaseDownloadHeaders(t *testing.T) {
+	const prefix = "bdui/microfrontends/auth/releases/release-1/"
+	for _, tt := range []struct {
+		file        string
+		contentType string
+		cache       string
+	}{
+		{"remoteEntry.js", "text/javascript; charset=utf-8", "no-store"},
+		{"release-manifest.json", "application/json", "no-store"},
+		{"assets/login.123456ab.js", "application/javascript", "public, max-age=31536000, immutable"},
+		{"assets/login.123456ab.css", "text/css", "public, max-age=31536000, immutable"},
+		{"assets/login.123456ab.js.map", "application/json", "public, max-age=31536000, immutable"},
+		{"assets/data.json", "application/json", "public, max-age=31536000, immutable"},
+		{"assets/font.woff", "font/woff", "public, max-age=31536000, immutable"},
+		{"assets/font.woff2", "font/woff2", "public, max-age=31536000, immutable"},
+		{"assets/font.ttf", "font/ttf", "public, max-age=31536000, immutable"},
+		{"assets/logo.svg", "image/svg+xml", "public, max-age=31536000, immutable"},
+		{"assets/logo.png", "image/png", "public, max-age=31536000, immutable"},
+		{"LICENSE.txt", "text/plain", "public, max-age=31536000, immutable"},
+	} {
+		t.Run(tt.file, func(t *testing.T) {
+			headers := make(http.Header)
+			setDownloadHeaders(headers, prefix+tt.file, tt.contentType, 123, false)
+			if got := headers.Get("Content-Disposition"); !strings.HasPrefix(got, "inline;") {
+				t.Errorf("browser asset must render inline, got %q", got)
+			}
+			if got := headers.Get("Cache-Control"); got != tt.cache {
+				t.Errorf("got cache policy %q, want %q", got, tt.cache)
+			}
+			if got := headers.Get("Content-Type"); got != tt.contentType {
+				t.Errorf("content type changed: %q", got)
+			}
+			if got := headers.Get("Content-Length"); got != "123" {
+				t.Errorf("unexpected content length: %q", got)
+			}
+			if got := headers.Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Errorf("missing nosniff: %q", got)
+			}
+		})
+	}
+}
+
+func TestAuthLatestDownloadHeaders(t *testing.T) {
+	const key = "bdui/microfrontends/auth/latest.json"
+	for _, contentType := range []string{"application/json", "text/plain", "application/octet-stream", ""} {
+		t.Run(contentType, func(t *testing.T) {
+			headers := make(http.Header)
+			setDownloadHeaders(headers, key, contentType, 123, false)
+			if got := headers.Get("Content-Type"); got != "application/json" {
+				t.Errorf("pointer content type: got %q, want application/json", got)
+			}
+			if got := headers.Get("Content-Disposition"); got != `inline; filename="latest.json"` {
+				t.Errorf("pointer disposition: got %q, want inline", got)
+			}
+			if got := headers.Get("Cache-Control"); got != "no-store" {
+				t.Errorf("pointer cache policy: got %q, want no-store", got)
+			}
+			if got := headers.Get("Content-Length"); got != "123" {
+				t.Errorf("unexpected content length: %q", got)
+			}
+			if got := headers.Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Errorf("missing nosniff: %q", got)
+			}
+		})
+	}
+}
+
+func TestAuthLatestPolicyMatchesOnlyExactPointerKey(t *testing.T) {
+	for _, key := range []string{
+		"bdui/microfrontends/auth/latest.json.bak",
+		"bdui/microfrontends/auth/latest.json/child.json",
+		"bdui/microfrontends/auth/Latest.json",
+		"bdui/microfrontends/auth/other/latest.json",
+		"bdui/microfrontends/other/latest.json",
+		"bdui/settings.json",
+	} {
+		t.Run(key, func(t *testing.T) {
+			headers := make(http.Header)
+			setDownloadHeaders(headers, key, "text/plain", 0, false)
+			if got := headers.Get("Content-Type"); got != "text/plain" {
+				t.Errorf("ordinary BDUI content type changed: %q", got)
+			}
+			if got := headers.Get("Content-Disposition"); !strings.HasPrefix(got, "attachment;") {
+				t.Errorf("ordinary BDUI document disposition changed: %q", got)
+			}
+			if got := headers.Get("Cache-Control"); got != "public, max-age=604800" {
+				t.Errorf("ordinary BDUI cache policy changed: %q", got)
+			}
+		})
+	}
+}
+
+func TestAuthLatestPreservesExplicitDownload(t *testing.T) {
+	headers := make(http.Header)
+	setDownloadHeaders(headers, "bdui/microfrontends/auth/latest.json", "application/json", 0, true)
+	if got := headers.Get("Content-Disposition"); got != `attachment; filename="latest.json"` {
+		t.Errorf("explicit download must remain an attachment, got %q", got)
+	}
+	if got := headers.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("explicit pointer download must not be cached, got %q", got)
+	}
+}
+
+func TestAuthReleaseHeadersPreserveExplicitDownloadAndDocumentPolicy(t *testing.T) {
+	for _, tt := range []struct {
+		key         string
+		contentType string
+		download    bool
+		cache       string
+	}{
+		{"bdui/microfrontends/auth/releases/release-1/remoteEntry.js", "text/javascript", true, "no-store"},
+		{"bdui/microfrontends/auth/releases/release-1/assets/app.css", "text/css", true, "public, max-age=31536000, immutable"},
+		{"bdui/microfrontends/auth/releases/release-1/index.html", "text/html", false, "public, max-age=31536000, immutable"},
+		{"bdui/microfrontends/auth/releases/release-1/guide.pdf", "application/pdf", false, "public, max-age=31536000, immutable"},
+		{"bdui/app.js", "text/javascript", false, "public, max-age=604800"},
+		{"bdui/microfrontends/auth/remoteEntry.js", "text/javascript", false, "public, max-age=604800"},
+		{"bdui/microfrontends/other/releases/release-1/app.css", "text/css", false, "public, max-age=604800"},
+		{"chats/room-1/remoteEntry.js", "text/javascript", false, "private, max-age=3600"},
+		{"chats/room-1/document.pdf", "application/pdf", false, "private, max-age=3600"},
+		{"chats/room-1/latest.json", "application/json", false, "private, max-age=3600"},
+	} {
+		t.Run(tt.key, func(t *testing.T) {
+			headers := make(http.Header)
+			setDownloadHeaders(headers, tt.key, tt.contentType, 0, tt.download)
+			if got := headers.Get("Content-Disposition"); !strings.HasPrefix(got, "attachment;") {
+				t.Errorf("expected attachment, got %q", got)
+			}
+			if got := headers.Get("Cache-Control"); got != tt.cache {
+				t.Errorf("got cache policy %q, want %q", got, tt.cache)
+			}
+		})
+	}
+}
+
+func TestAuthReleasePrefixRequiresReleaseAndCanonicalFile(t *testing.T) {
+	for _, key := range []string{
+		"bdui/microfrontends/auth/releases/remoteEntry.js",
+		"bdui/microfrontends/auth/releases//remoteEntry.js",
+		"bdui/microfrontends/auth/releases/release-1/",
+		"bdui/microfrontends/auth/releases/release-1/../remoteEntry.js",
+		"bdui/microfrontends/auth/releases/release-1//remoteEntry.js",
+		"bdui/microfrontends/auth/releases/release-1\\assets/app.js",
+		"chats/bdui/microfrontends/auth/releases/release-1/remoteEntry.js",
+	} {
+		t.Run(key, func(t *testing.T) {
+			if _, ok := authReleaseFile(key); ok {
+				t.Fatal("key must not receive auth release policy")
+			}
+		})
+	}
+}
+
+func TestAuthReleaseSupportDoesNotExposePrivateChatAssets(t *testing.T) {
+	const secret = "test-secret"
+	handler := &Handler{secret: []byte(secret)}
+	protected := handler.optionalAuthForNonAvatars(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	for _, key := range []string{"chats/room-1/app.js", "chats/room-1/auth/releases/release-1/remoteEntry.js", "chats/room-1/latest.json"} {
+		t.Run(key, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "/files/"+key, nil)
+			request.SetPathValue("key", key)
+			response := httptest.NewRecorder()
+			protected.ServeHTTP(response, request)
+			if response.Code != http.StatusUnauthorized {
+				t.Fatalf("private asset without auth: got %d, want 401", response.Code)
+			}
+
+			request.Header.Set("Authorization", "Bearer "+mediaToken(t, secret, "", time.Now().Add(time.Minute)))
+			response = httptest.NewRecorder()
+			protected.ServeHTTP(response, request)
+			if response.Code != http.StatusNoContent {
+				t.Fatalf("valid access token rejected: got %d, want 204", response.Code)
+			}
+		})
 	}
 }

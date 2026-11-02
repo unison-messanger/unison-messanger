@@ -129,27 +129,7 @@ func (h *Handler) download(w http.ResponseWriter, r *http.Request) {
 	}
 	defer obj.Body.Close()
 
-	if obj.ContentType != "" {
-		w.Header().Set("Content-Type", obj.ContentType)
-	}
-	filename := storage.SanitizeKey(key)
-	disposition := "inline"
-	if r.URL.Query().Get("download") == "1" || isDocumentContentType(obj.ContentType) {
-		disposition = "attachment"
-	}
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disposition, filename))
-	if obj.Size > 0 {
-		w.Header().Set("Content-Length", fmt.Sprintf("%d", obj.Size))
-	}
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	switch {
-	case strings.HasPrefix(key, "bdui/"):
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-	case isPublicObject(key):
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-	default:
-		w.Header().Set("Cache-Control", "private, max-age=3600")
-	}
+	setDownloadHeaders(w.Header(), key, obj.ContentType, obj.Size, r.URL.Query().Get("download") == "1")
 
 	if _, err := io.Copy(w, obj.Body); err != nil {
 		h.log.Error("[API] stream failed", "key", key, "err", err)

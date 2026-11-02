@@ -7,7 +7,7 @@ import type {
 } from '../model/types';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 
 type ApiAttachment = {
     id: string;

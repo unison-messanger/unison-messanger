@@ -1,4 +1,4 @@
-import { getAccessToken } from '@/shared/auth/accessToken';
+import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 import { ApiError } from './errors';
 
