@@ -37,6 +37,7 @@ test('packed contracts support existing runtime and NodeNext TypeScript imports'
     for (const [subpath, output] of [
       ['gen/auth', 'gen/ts/auth'],
       ['gen/users', 'gen/ts/users'],
+      ['gen/layout/v1/layout', 'gen/ts/layout/v1/layout'],
       ['gen/events/auth/v1/events', 'gen/ts/events/auth/v1/events'],
     ]) {
       const resolved = consumerRequire.resolve(`${packageName}/${subpath}`);
@@ -47,39 +48,48 @@ test('packed contracts support existing runtime and NodeNext TypeScript imports'
 
     const auth = consumerRequire(`${packageName}/gen/auth`);
     const users = consumerRequire(`${packageName}/gen/users`);
+    const layout = consumerRequire(`${packageName}/gen/layout/v1/layout`);
     assert.equal(auth.AUTH_V1_PACKAGE_NAME, 'auth.v1');
     assert.equal(auth.AUTH_SERVICE_NAME, 'AuthService');
     assert.equal(typeof auth.AuthServiceControllerMethods, 'function');
     assert.equal(users.USERS_V1_PACKAGE_NAME, 'users.v1');
     assert.equal(users.USERS_SERVICE_NAME, 'UsersService');
+    assert.equal(layout.LAYOUT_V1_PACKAGE_NAME, 'layout.v1');
+    assert.equal(layout.LAYOUT_SERVICE_NAME, 'LayoutService');
+    assert.equal(typeof layout.LayoutServiceControllerMethods, 'function');
 
-    for (const name of ['AUTH', 'USERS']) {
+    for (const name of ['AUTH', 'USERS', 'LAYOUT']) {
       assert.ok(existsSync(contracts.PROTO_PATHS[name]), `${name} proto is packed`);
       assert.ok(contracts.PROTO_PATHS[name].startsWith(`${installed}${path.sep}`));
     }
     const definitions = protoLoader.loadSync([
-      contracts.PROTO_PATHS.AUTH, contracts.PROTO_PATHS.USERS,
+      contracts.PROTO_PATHS.AUTH, contracts.PROTO_PATHS.USERS, contracts.PROTO_PATHS.LAYOUT,
     ]);
     assert.equal(definitions['auth.v1.AuthService'].SendOtp.path, '/auth.v1.AuthService/SendOtp');
     assert.equal(definitions['auth.v1.AuthService'].VerifyOtp.path, '/auth.v1.AuthService/VerifyOtp');
     assert.equal(definitions['users.v1.UsersService'].GetUser.path, '/users.v1.UsersService/GetUser');
+    assert.equal(definitions['layout.v1.LayoutService'].GetLayout.path, '/layout.v1.LayoutService/GetLayout');
 
     writeFileSync(path.join(consumer, 'consumer.ts'), `
 import { PROTO_PATHS, type OtpRequestedEvent } from '${packageName}';
 import { AuthServiceControllerMethods, type AuthServiceClient, type SendOtpRequest, type VerifyOtpResponse } from '${packageName}/gen/auth';
 import { UsersServiceControllerMethods, type UsersServiceClient, type UpdateProfileRequest, type UserProfile } from '${packageName}/gen/users';
+import { LayoutServiceControllerMethods, Screen, type LayoutServiceClient, type GetLayoutRequest } from '${packageName}/gen/layout/v1/layout';
 import * as events from '${packageName}/gen/events/auth/v1/events';
 const otp: OtpRequestedEvent = { phone: '+79990000000', code: '123456' };
 const send: SendOtpRequest = { region: 'RU', phone: otp.phone };
 const update: UpdateProfileRequest = { userId: 'user', bio: '' };
 declare const auth: AuthServiceClient;
 declare const users: UsersServiceClient;
+declare const layout: LayoutServiceClient;
+const layoutRequest: GetLayoutRequest = { screen: Screen.SCREEN_AUTH, locale: 'ru', schemaVersion: 1 };
 declare const tokens: VerifyOtpResponse;
 declare const profile: UserProfile;
 auth.sendOtp(send);
 users.updateProfile(update);
+layout.getLayout(layoutRequest);
 void [PROTO_PATHS.AUTH, tokens.accessToken, profile.displayName, events];
-void [AuthServiceControllerMethods, UsersServiceControllerMethods];
+void [AuthServiceControllerMethods, UsersServiceControllerMethods, LayoutServiceControllerMethods];
 `);
     execFileSync(process.execPath, [
       require.resolve('typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck',

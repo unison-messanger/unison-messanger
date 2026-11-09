@@ -1,98 +1,93 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Gateway
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS HTTP gateway для сервисов Unison. Swagger доступен по `/docs`,
+спецификация OpenAPI — по `/openapi.yaml`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Установка и запуск
 
-## Description
+Gateway использует локальный пакет `@unison-messanger/contracts` из
+`../contracts`, чтобы `.proto` и SDK соответствовали Go-сервисам этого checkout.
+Перед установкой gateway нужно собрать контракты. Из корня репозитория:
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ yarn install
+```sh
+yarn --cwd backend/contracts install --frozen-lockfile
+yarn --cwd backend/contracts build
+yarn --cwd backend/gateway-service install --frozen-lockfile
+cp backend/gateway-service/.env.example backend/gateway-service/.env
+yarn --cwd backend/gateway-service start:dev
 ```
 
-## Compile and run the project
+После изменения контрактов повторите их сборку и выполните
+`yarn --cwd backend/gateway-service install --force`, чтобы обновить локальную
+копию пакета. Не требуется публиковать npm-пакет для разработки в монорепозитории.
 
-```bash
-# development
-$ yarn run start
+Для работы HTTP API запустите соответствующие сервисы и инфраструктуру.
+Подготовка базы, миграции и seed для LC описаны в
+[`layout-constructor/README.md`](../layout-constructor/README.md).
+Общий `yarn --cwd backend start` уже включает LC и gateway.
 
-# watch mode
-$ yarn run start:dev
+## Layout constructor
 
-# production mode
-$ yarn run start:prod
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `LAYOUT_GRPC_URL` | `127.0.0.1:50053` | Адрес `layout.v1.LayoutService`. |
+| `LAYOUT_GRPC_TIMEOUT_MS` | `3000` | Положительное целое число: максимальное время ожидания LC в миллисекундах. |
+
+При таймауте gateway отменяет gRPC-вызов и возвращает HTTP 504.
+Соединение использует тот же внутренний gRPC-транспорт без TLS, что auth и users.
+
+`AppModule` подключает `LayoutModule` напрямую. `LayoutController` принимает
+HTTP-запросы и вызывает gRPC-клиент LC; отдельного BDUI-модуля и промежуточного
+сервиса в gateway нет. Префикс `/bdui` сохранен как существующий публичный URL API,
+включая `bottom-sheet`, который использует текущий фронтенд.
+
+### HTTP API
+
+Маршруты доступны без access-токена: layout содержит только данные представления,
+а правила авторизации остаются в существующих API и компонентах.
+
+| Маршрут | Ответ |
+| --- | --- |
+| `GET /bdui/layout/auth` | `schemaVersion`, `revision`, фактическая `locale` и `auth`. |
+| `GET /bdui/layout/home` | `schemaVersion`, `revision`, фактическая `locale` и `home`. |
+| `GET /bdui/bottom-sheet` | Существующий формат `{ items: [{ image, label, link }] }`, полученный из `home.bottomNavigation.items`. |
+
+Все маршруты принимают query-параметры `locale` (строка, по умолчанию `ru`)
+и `schemaVersion` (только `1`, по умолчанию `1`). Неподдерживаемый экран или
+версия возвращают 400 до обращения к LC. Нормализацию языка и fallback на `ru`
+выполняет LC; gateway возвращает фактическую локаль публикации.
+
+```sh
+curl 'http://localhost:4000/bdui/layout/auth?locale=en-US&schemaVersion=1'
+curl 'http://localhost:4000/bdui/layout/home'
+curl 'http://localhost:4000/bdui/bottom-sheet?locale=en'
 ```
 
-## Run tests
+Поля HTTP layout совпадают с camelCase-моделью
+[`GetLayoutResponse`](../contracts/proto/layout/v1/layout.proto): ровно одна ветка
+`auth` или `home`, без обертки `content`. Вложенные модели описаны в OpenAPI.
+`revision` — непрозрачный идентификатор публикации.
 
-```bash
-# unit tests
-$ yarn run test
+`bottom-sheet` сохраняет форму ответа для текущего фронтенда, порядок и состав
+опубликованной навигации, подписи, цвета и публичные URL. Gateway не подменяет
+ошибки LC статическими данными и не кеширует ответы: следующая загрузка читает
+текущую публикацию. Полное подключение layouts на фронтенде остается отдельным
+этапом.
 
-# e2e tests
-$ yarn run test:e2e
+Ошибки LC отображаются через общий gRPC HTTP filter: 400 — неверный запрос,
+404 — публикация отсутствует, 500 — ошибка чтения или поврежденная публикация,
+503 — сервис или хранилище недоступны, 504 — истекло время ожидания.
+Несовпадение метаданных/ветки ответа или отсутствие необходимой навигации
+приводит к 502.
 
-# test coverage
-$ yarn run test:cov
+## Проверки
+
+```sh
+yarn --cwd backend/gateway-service build
+yarn --cwd backend/gateway-service test --runInBand
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ yarn install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Интеграционные тесты запускают gRPC-сервер на свободном loopback-порту и
+проверяют реальные HTTP-запросы через LayoutModule, protobuf-сериализацию,
+параметры, совместимость `bottom-sheet`, ошибки, таймаут с отменой вызова и OpenAPI.
+PostgreSQL и Redis для этих тестов не требуются.

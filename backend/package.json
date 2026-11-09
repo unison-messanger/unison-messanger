@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
-    "start:go-auth": "concurrently -k -n auth,gateway,notification,users,chat,media -c cyan,green,yellow,blue,magenta,red \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\"",
+    "start": "concurrently -k -n auth,gateway,notification,users,chat,media,layout -c cyan,green,yellow,blue,magenta,red,white \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\" \"yarn start:layout\"",
+    "start:go-auth": "concurrently -k -n auth,gateway,notification,users,chat,media,layout -c cyan,green,yellow,blue,magenta,red,white \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\" \"yarn start:layout\"",
     "start:auth": "yarn --cwd auth-service start:dev",
     "start:auth:go": "make -C auth-service-golang start",
     "start:gateway": "yarn --cwd gateway-service start:dev",
@@ -12,6 +12,7 @@
     "start:users": "yarn --cwd users-service start:dev",
     "start:chat": "cd chat-service && go run ./cmd/server",
     "start:media": "cd media-service && go run ./cmd/server",
+    "start:layout": "make -C layout-constructor start",
     "docker:up": "docker compose -f docker/docker-compose.yaml up -d",
     "docker:down": "docker compose -f docker/docker-compose.yaml down"
   },

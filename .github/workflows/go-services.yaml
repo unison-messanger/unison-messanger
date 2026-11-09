@@ -9,6 +9,7 @@ on:
       - backend/chat-service/**
       - backend/media-service/**
       - backend/auth-service-golang/**
+      - backend/layout-constructor/**
       - .github/workflows/go-services.yaml
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - backend/chat-service/**
       - backend/media-service/**
       - backend/auth-service-golang/**
+      - backend/layout-constructor/**
       - .github/workflows/go-services.yaml
 
 jobs:
@@ -25,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [common-go, chat-service, media-service, auth-service-golang]
+        module: [common-go, chat-service, media-service, auth-service-golang, layout-constructor]
     defaults:
       run:
         working-directory: backend/${{ matrix.module }}
@@ -100,4 +102,39 @@ jobs:
             backend/auth-service-golang/go.sum
       - run: go mod download
       - name: Test auth with PostgreSQL, Redis and RabbitMQ
+        run: go test -race -count=1 -timeout 60s ./...
+
+  layout-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend/layout-constructor
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: layout_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d layout_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      LAYOUT_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/layout_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/layout-constructor/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/contracts/go.sum
+            backend/layout-constructor/go.sum
+      - run: go mod download
+      - name: Test layout constructor with PostgreSQL
         run: go test -race -count=1 -timeout 60s ./...
