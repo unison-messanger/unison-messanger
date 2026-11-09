@@ -1,4 +1,4 @@
-import { getChatApiBaseUrl } from '@/shared/config';
+import { getApiBaseUrl } from '@/shared/config';
 
 export type ChatSocketMessageHandler = (rawData: string) => void;
 
@@ -8,7 +8,7 @@ let refCount = 0;
 const handlers = new Set<ChatSocketMessageHandler>();
 
 function createSocket(token: string): WebSocket {
-    const url = new URL('/ws', getChatApiBaseUrl());
+    const url = new URL('/ws', getApiBaseUrl());
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const next = new WebSocket(url, ['bearer', token]);
 

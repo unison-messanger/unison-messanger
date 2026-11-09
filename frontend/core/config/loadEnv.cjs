@@ -5,9 +5,9 @@ const dotenv = require('dotenv');
 function loadEnv(rootDir, env = process.env) {
     const base = path.join(rootDir, '.env');
     const local = path.join(rootDir, '.env.local');
-    const configuredAuthEnv = {};
-    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'PUBLIC_MEDIA_URL']) {
-        if (env[key] !== undefined) configuredAuthEnv[key] = env[key];
+    const configuredEnv = {};
+    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'PUBLIC_MEDIA_URL', 'PUBLIC_API_URL', 'NEXT_PUBLIC_API_URL']) {
+        if (env[key] !== undefined) configuredEnv[key] = env[key];
     }
 
     if (fs.existsSync(base)) {
@@ -18,15 +18,13 @@ function loadEnv(rootDir, env = process.env) {
         dotenv.config({ path: local, override: true, quiet: true, processEnv: env });
     }
 
-    Object.assign(env, configuredAuthEnv);
+    Object.assign(env, configuredEnv);
     return env;
 }
 
 function getPublicEnv(env = process.env) {
     return {
-        PUBLIC_API_URL: env.PUBLIC_API_URL || env.NEXT_PUBLIC_API_URL || '',
-        PUBLIC_CHAT_API_URL:
-            env.PUBLIC_CHAT_API_URL || env.NEXT_PUBLIC_CHAT_API_URL || '',
+        PUBLIC_API_URL: env.PUBLIC_API_URL || env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
         PUBLIC_MEDIA_URL:
             env.PUBLIC_MEDIA_URL ||
             env.NEXT_PUBLIC_MEDIA_URL ||

@@ -70,7 +70,6 @@ function createBundlerConfig({
     const securityHeaders = getSecurityHeaders({
         isDev,
         publicApiUrl: publicEnv.PUBLIC_API_URL,
-        publicChatApiUrl: publicEnv.PUBLIC_CHAT_API_URL,
         publicMediaUrl: publicEnv.PUBLIC_MEDIA_URL,
         ...authRuntimeConfig,
     });
@@ -156,10 +155,8 @@ function createBundlerConfig({
                 'process.env.NODE_ENV': JSON.stringify(isDev ? 'development' : 'production'),
                 'process.env.APP_TARGET': JSON.stringify(target),
                 'process.env.PUBLIC_API_URL': JSON.stringify(publicEnv.PUBLIC_API_URL),
-                'process.env.PUBLIC_CHAT_API_URL': JSON.stringify(publicEnv.PUBLIC_CHAT_API_URL),
                 'process.env.PUBLIC_MEDIA_URL': JSON.stringify(publicEnv.PUBLIC_MEDIA_URL),
                 'process.env.NEXT_PUBLIC_API_URL': JSON.stringify(publicEnv.PUBLIC_API_URL),
-                'process.env.NEXT_PUBLIC_CHAT_API_URL': JSON.stringify(publicEnv.PUBLIC_CHAT_API_URL),
                 'process.env.NEXT_PUBLIC_MEDIA_URL': JSON.stringify(publicEnv.PUBLIC_MEDIA_URL),
             }),
             new HtmlPlugin({
