@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from 'src/modules/auth/auth.module';
-import { BduiModule } from 'src/modules/bdui/bdui.module';
+import { LayoutModule } from 'src/modules/layout/layout.module';
 import { UsersModule } from 'src/modules/users/users.module';
 import { AuthJwtModule } from 'src/shared/auth';
 
@@ -16,7 +16,7 @@ import { AppService } from './app.service';
 		AuthJwtModule,
 		AuthModule,
 		UsersModule,
-		BduiModule
+		LayoutModule
 	],
 	controllers: [AppController],
 	providers: [AppService]

@@ -8,8 +8,10 @@
 
 Определены protobuf-модели и RPC, сгенерированы Go/NestJS SDK, реализованы сервер,
 семантическая проверка, явные миграции, начальное заполнение и импорт публикаций.
-HTTP-маршруты gateway, клиентское кеширование и подключение фронтенда появятся
-на следующих этапах.
+Gateway подключен к сервису через gRPC: `GET /bdui/layout/:screen` возвращает
+layout для `auth` и `home`, а существующий `GET /bdui/bottom-sheet` адаптирует
+навигацию из `home` для текущего фронтенда. Полное подключение layouts
+на фронтенде и клиентское кеширование остаются следующими этапами.
 
 ## Использование контракта
 
@@ -28,10 +30,12 @@ import type { LayoutServiceClient } from '@unison-messanger/contracts/gen/layout
 const protoPath = PROTO_PATHS.LAYOUT;
 ```
 
-Будущий публичный HTTP-контракт опишет OpenAPI gateway. Из этой спецификации
-можно будет генерировать TypeScript-типы и клиент для фронтенда после добавления
-эндпоинтов. Примеры ниже показывают Protobuf JSON для gRPC-моделей; они ещё не
-фиксируют внешний HTTP DTO.
+Публичный HTTP-контракт описан в OpenAPI gateway (`/docs`, `/openapi.yaml`).
+`GET /bdui/layout/auth` и `GET /bdui/layout/home` принимают `locale` (по умолчанию
+`ru`) и `schemaVersion` (только `1`, по умолчанию `1`). Ответ сохраняет структуру
+`GetLayoutResponse` с полями в camelCase, включая метаданные и ровно одну ветку.
+Из OpenAPI можно генерировать TypeScript-типы и клиент для фронтенда.
+Подробности — в [`gateway-service/README.md`](../../gateway-service/README.md).
 
 ## Запрос и ответ
 

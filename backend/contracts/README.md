@@ -177,6 +177,8 @@ body, err := json.Marshal(struct {
 Сервер [`layout-constructor`](../layout-constructor/README.md) реализован на Go:
 конфигурации хранятся в отдельной PostgreSQL-базе, проверяются на сгенерированных
 моделях и публикуются через явные команды миграции, seed и импорта.
-Подключение gateway и фронтенда еще не реализовано.
+Gateway подключен через gRPC: `GET /bdui/layout/auth` и `GET /bdui/layout/home`
+возвращают layout, а `GET /bdui/bottom-sheet` адаптирует навигацию `home` для
+существующего фронтенда. Полное подключение layouts на фронтенде еще не реализовано.
 Публичный HTTP-контракт и генерация TypeScript для фронтенда будут опираться
-на OpenAPI gateway после добавления соответствующих эндпоинтов.
+на OpenAPI gateway (`/docs`, `/openapi.yaml`).

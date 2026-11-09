@@ -3,7 +3,12 @@
 Go-сервис опубликованных UI-конфигураций для экранов авторизации и главной
 страницы. Возвращает типизированный `layout.v1.LayoutService.GetLayout` через
 gRPC. Содержимое хранится в PostgreSQL, а не в исходниках gateway или JSON-файлах
-запущенного сервиса. HTTP gateway и фронтенд пока не подключены.
+запущенного сервиса. Gateway подключен через gRPC и предоставляет
+`GET /bdui/layout/auth`, `GET /bdui/layout/home` и совместимый
+`GET /bdui/bottom-sheet`. Существующий фронтенд получает навигацию через последний
+маршрут; подключение полного layout авторизации и главной страницы на фронтенде
+остается отдельным этапом. Настройки и HTTP-контракт — в
+[`gateway-service/README.md`](../gateway-service/README.md).
 
 Контракт и правила полей описаны в
 [`backend/contracts/layouts`](../contracts/layouts/README.md).
