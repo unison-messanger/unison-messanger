@@ -1,6 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { getAccessToken, setAccessToken } from 'auth/client';
 import { apiRequest } from '@/shared/api/http/client';
+import { chatRequest } from '@/shared/api/http/chatClient';
+import { subscribeChatSocket } from '@/shared/api/ws/chatSocket';
+import { uploadChatMedia } from '@/entities/message/api/uploadChatMedia';
+import { fetchAttachmentBlob } from '@/entities/message/api/fetchAttachment';
 import { authClient, clearAccessToken } from './index';
 
 vi.mock('@/shared/config', () => ({
@@ -41,4 +45,43 @@ it('uses the auth workspace token for core API requests and logout', async () =>
 
     await authClient.logoutSession();
     expect(getAccessToken()).toBeNull();
+});
+
+it('uses the common public API origin and token for profiles, chats, uploads, downloads and WebSocket', async () => {
+    setAccessToken('shared-token');
+    const fetchMock = vi.fn()
+        .mockResolvedValueOnce(Response.json({ id: 'user-1' }))
+        .mockResolvedValueOnce(Response.json({ rooms: [] }))
+        .mockResolvedValueOnce(Response.json({ media_key: 'chats/photo', kind: 'image', mime_type: 'image/png', size_bytes: 5 }))
+        .mockResolvedValueOnce(new Response('image'));
+    vi.stubGlobal('fetch', fetchMock);
+    const connect = vi.fn();
+    class SocketMock {
+        static OPEN = 1;
+        static CONNECTING = 0;
+        readyState = SocketMock.OPEN;
+        close = vi.fn();
+        constructor(url: URL, protocols: string[]) { connect(url.href, protocols); }
+    }
+    vi.stubGlobal('WebSocket', SocketMock);
+
+    await apiRequest('/users/me');
+    await chatRequest('/v1/rooms');
+    await uploadChatMedia('room-1', new File(['image'], 'photo.png', { type: 'image/png' }), 'image');
+    await fetchAttachmentBlob('room-1', 'attachment-1');
+    const unsubscribe = subscribeChatSocket('shared-token', vi.fn());
+    try {
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+            'https://api.example.test/users/me',
+            'https://api.example.test/v1/rooms',
+            'https://api.example.test/v1/rooms/room-1/media',
+            'https://api.example.test/v1/rooms/room-1/attachments/attachment-1',
+        ]);
+        for (const [, options] of fetchMock.mock.calls) {
+            expect(options.headers.Authorization).toBe('Bearer shared-token');
+        }
+        expect(connect).toHaveBeenCalledWith('wss://api.example.test/ws', ['bearer', 'shared-token']);
+    } finally {
+        unsubscribe();
+    }
 });

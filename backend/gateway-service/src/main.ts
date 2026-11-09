@@ -37,8 +37,9 @@ async function bootstrap() {
 
 	const port = config.getOrThrow<number>('HTTP_PORT');
 	const host = config.getOrThrow<string>('HTTP_HOST');
+	const bindAddress = config.get<string>('HTTP_BIND_ADDRESS') ?? '127.0.0.1';
 
-	await app.listen(port ?? 4000);
+	await app.listen(port ?? 4000, bindAddress);
 
 	logger.log(`Gateway started: ${host}`);
 	logger.log(`Swagger: ${host}/docs`);

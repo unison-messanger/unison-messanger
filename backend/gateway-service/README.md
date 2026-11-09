@@ -3,6 +3,12 @@
 NestJS HTTP gateway для сервисов Unison. Swagger доступен по `/docs`,
 спецификация OpenAPI — по `/openapi.yaml`.
 
+Публичный адрес API — `http://localhost:8000` через Nginx reverse proxy.
+Gateway по умолчанию слушает `127.0.0.1:4000` (`HTTP_BIND_ADDRESS` и `HTTP_PORT`);
+HTTP и WebSocket чата Nginx направляет прямо в chat-service.
+Общий запуск включает Nginx; отдельно — `yarn --cwd backend start:proxy`.
+Настройка описана в [backend/README.md](../README.md).
+
 ## Установка и запуск
 
 Gateway использует локальный пакет `@unison-messanger/contracts` из
@@ -58,9 +64,9 @@ HTTP-запросы и вызывает gRPC-клиент LC; отдельног
 выполняет LC; gateway возвращает фактическую локаль публикации.
 
 ```sh
-curl 'http://localhost:4000/bdui/layout/auth?locale=en-US&schemaVersion=1'
-curl 'http://localhost:4000/bdui/layout/home'
-curl 'http://localhost:4000/bdui/bottom-sheet?locale=en'
+curl 'http://localhost:8000/bdui/layout/auth?locale=en-US&schemaVersion=1'
+curl 'http://localhost:8000/bdui/layout/home'
+curl 'http://localhost:8000/bdui/bottom-sheet?locale=en'
 ```
 
 Поля HTTP layout совпадают с camelCase-моделью

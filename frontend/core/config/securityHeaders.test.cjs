@@ -10,6 +10,12 @@ function directives(csp) {
     }));
 }
 
+test('the public API origin permits HTTPS and WSS in production', () => {
+    const policy = directives(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }));
+    assert.deepEqual(policy['connect-src'], ["'self'", 'https://api.example.com', 'wss://api.example.com']);
+    assert.equal(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }).includes('localhost'), false);
+});
+
 test('external auth only extends scripts, styles, fonts and connections with its origin', () => {
     const options = { isDev: false, authRemoteUrl: 'https://auth.example.com/releases/42/remoteEntry.js' };
     const actual = directives(buildCsp(options));

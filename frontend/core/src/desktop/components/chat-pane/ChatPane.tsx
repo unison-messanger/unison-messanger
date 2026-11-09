@@ -37,7 +37,7 @@ import {
 import { selectUserProfile, type UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from 'auth/client';
-import { getChatApiBaseUrl } from '@/shared/config';
+import { getApiBaseUrl } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import {
     useCallback,
@@ -134,7 +134,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         if (!token) return;
 
         const ownUserId = getUserIdFromAccessToken(token);
-        const url = new URL('/ws', getChatApiBaseUrl());
+        const url = new URL('/ws', getApiBaseUrl());
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(url, ['bearer', token]);
         socketRef.current = socket;

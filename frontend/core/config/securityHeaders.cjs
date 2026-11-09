@@ -20,22 +20,17 @@ function toWsOrigin(url) {
     return origin.replace(/^http/, 'ws');
 }
 
-function buildCsp({ isDev, publicApiUrl, publicChatApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl }) {
+function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl }) {
     const connectSrc = ["'self'"];
     const apiOrigin = toOrigin(publicApiUrl);
-    const chatOrigin = toOrigin(publicChatApiUrl);
-    const chatWsOrigin = toWsOrigin(publicChatApiUrl);
+    const apiWsOrigin = toWsOrigin(publicApiUrl);
 
     if (apiOrigin) {
         connectSrc.push(apiOrigin);
     }
 
-    if (chatOrigin) {
-        connectSrc.push(chatOrigin);
-    }
-
-    if (chatWsOrigin) {
-        connectSrc.push(chatWsOrigin);
+    if (apiWsOrigin) {
+        connectSrc.push(apiWsOrigin);
     }
 
     if (isDev) {

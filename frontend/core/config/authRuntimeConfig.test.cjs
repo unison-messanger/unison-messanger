@@ -149,18 +149,19 @@ test('publication discovery rejects missing and unsupported manifest versions', 
     }
 });
 
-test('external auth settings override env files while local files still override base defaults', (t) => {
+test('external public API and auth settings override env files while local files still override base defaults', (t) => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'unison-auth-env-'));
     t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
     fs.writeFileSync(path.join(directory, '.env'), [
-        'AUTH_REMOTE_MODE=published', 'AUTH_REMOTE_URL=https://base.example/remoteEntry.js',
+        'PUBLIC_API_URL=https://base-api.example', 'AUTH_REMOTE_MODE=published', 'AUTH_REMOTE_URL=https://base.example/remoteEntry.js',
         'AUTH_LOCAL_REMOTE_URL=http://localhost:3002/remoteEntry.js', 'PUBLIC_MEDIA_URL=https://base-media.example',
     ].join('\n'));
     fs.writeFileSync(path.join(directory, '.env.local'), [
-        'AUTH_REMOTE_MODE=auto', 'AUTH_REMOTE_URL=https://local.example/remoteEntry.js',
+        'PUBLIC_API_URL=https://local-api.example', 'AUTH_REMOTE_MODE=auto', 'AUTH_REMOTE_URL=https://local.example/remoteEntry.js',
         'AUTH_LOCAL_REMOTE_URL=http://localhost:3003/remoteEntry.js', 'PUBLIC_MEDIA_URL=https://local-media.example',
     ].join('\n'));
     const external = {
+        PUBLIC_API_URL: 'https://external-api.example',
         AUTH_REMOTE_MODE: 'published', AUTH_REMOTE_URL: 'https://external.example/remoteEntry.js',
         AUTH_LOCAL_REMOTE_URL: 'http://localhost:4002/remoteEntry.js', PUBLIC_MEDIA_URL: 'https://external-media.example',
     };
@@ -253,7 +254,8 @@ test('publication failures return a failed runtime response without an old or bu
 });
 
 test('public environment remains sourced from the server with existing defaults', () => {
+    assert.equal(getPublicEnv({}).PUBLIC_API_URL, 'http://localhost:8000');
     assert.deepEqual(getPublicEnv({ PUBLIC_API_URL: 'https://api.example.com' }), {
-        PUBLIC_API_URL: 'https://api.example.com', PUBLIC_CHAT_API_URL: '', PUBLIC_MEDIA_URL: 'http://localhost:8081',
+        PUBLIC_API_URL: 'https://api.example.com', PUBLIC_MEDIA_URL: 'http://localhost:8081',
     });
 });

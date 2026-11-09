@@ -1,5 +1,5 @@
 import { getAccessToken } from 'auth/client';
-import { getChatApiBaseUrl } from '@/shared/config';
+import { getApiBaseUrl } from '@/shared/config';
 
 export async function fetchAttachmentBlob(
     roomId: string,
@@ -9,7 +9,7 @@ export async function fetchAttachmentBlob(
     const token = getAccessToken();
     const query = download ? '?download=1' : '';
     const response = await fetch(
-        `${getChatApiBaseUrl()}/v1/rooms/${encodeURIComponent(roomId)}/attachments/${encodeURIComponent(attachmentId)}${query}`,
+        `${getApiBaseUrl()}/v1/rooms/${encodeURIComponent(roomId)}/attachments/${encodeURIComponent(attachmentId)}${query}`,
         {
             headers: {
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),

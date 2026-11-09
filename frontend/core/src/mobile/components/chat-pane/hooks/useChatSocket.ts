@@ -5,7 +5,7 @@ import {
     toPeerPresence,
 } from '@/entities/chat-pane/model/toPeerPresence';
 import { getAccessToken } from 'auth/client';
-import { getChatApiBaseUrl } from '@/shared/config';
+import { getApiBaseUrl } from '@/shared/config';
 
 const PEER_TYPING_TIMEOUT_MS = 5000;
 
@@ -66,7 +66,7 @@ export function useChatSocket({
         const token = getAccessToken();
         if (!token) return;
 
-        const url = new URL('/ws', getChatApiBaseUrl());
+        const url = new URL('/ws', getApiBaseUrl());
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(url, ['bearer', token]);
         socketRef.current = socket;
