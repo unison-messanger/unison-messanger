@@ -24,10 +24,11 @@ const AttachmentContent: FC<{ chatId: string; attachment: Attachment }> = ({ cha
 export const MessageBubble: FC<{
     chatId: string;
     message: Message;
+    hasTail?: boolean;
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
-}> = ({ chatId, message, userPreviews, onReactionChange, onReply }) => {
+}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply }) => {
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
     const ownUserId = useMemo(() => {
@@ -135,6 +136,7 @@ export const MessageBubble: FC<{
 
     const bubble = <MessageBubbleView
         isMine={message.isMine}
+        hasTail={hasTail}
         content={message.content}
         createdAt={message.createdAt}
         timeLabel={formatMessageTime(message.createdAt)}

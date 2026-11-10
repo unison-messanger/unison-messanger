@@ -10,6 +10,7 @@ export interface MessageBubbleProps {
     createdAt: string;
     timeLabel: string;
     isRead?: boolean;
+    hasTail?: boolean;
     replyTo?: { author: string; content: string };
     attachments?: ReactNode;
     hasMedia?: boolean;
@@ -18,19 +19,21 @@ export interface MessageBubbleProps {
     interactionProps?: HTMLAttributes<HTMLDivElement>;
 }
 
-export const MessageBubble: FC<MessageBubbleProps> = ({ isMine, content, createdAt, timeLabel, isRead, replyTo, attachments, hasMedia, reactions, focused, interactionProps }) => (
+export const MessageBubble: FC<MessageBubbleProps> = ({ isMine, content, createdAt, timeLabel, isRead, hasTail = true, replyTo, attachments, hasMedia, reactions, focused, interactionProps }) => (
     <div data-bubble-stack="" className={[styles.bubbleStack, isMine ? styles.bubbleStackMine : styles.bubbleStackTheirs, focused ? styles.bubbleStackFocused : ''].filter(Boolean).join(' ')}>
-        <div className={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs, hasMedia ? styles.bubbleMedia : ''].filter(Boolean).join(' ')} {...interactionProps}>
+        <div className={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs, hasTail ? styles.bubbleWithTail : '', hasMedia ? styles.bubbleMedia : ''].filter(Boolean).join(' ')} {...interactionProps}>
             {replyTo ? <div className={styles.bubbleReplyTo}>
                 <Text rows={1} className={styles.bubbleReplyToName}>{replyTo.author}</Text>
                 <Text rows={1} className={styles.bubbleReplyToMessage}>{replyTo.content}</Text>
             </div> : null}
             {attachments}
-            {content ? <Text as="p" className={styles.bubbleText}>{content}</Text> : null}
-            <div className={styles.bubbleMeta}>
-                <Text as="time" className={styles.bubbleTime} dateTime={createdAt}>{timeLabel}</Text>
-                {isMine ? isRead ? <Checks className={styles.bubbleReadStatus} /> : <Check className={styles.bubbleReadStatus} /> : null}
-            </div>
+            <Text as="p" className={styles.bubbleText}>
+                {content}
+                <span className={styles.bubbleMeta}>
+                    <Text as="time" className={styles.bubbleTime} dateTime={createdAt}>{timeLabel}</Text>
+                    {isMine ? isRead ? <Checks className={styles.bubbleReadStatus} /> : <Check className={styles.bubbleReadStatus} /> : null}
+                </span>
+            </Text>
         </div>
         {reactions}
     </div>

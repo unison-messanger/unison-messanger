@@ -134,10 +134,10 @@ export const MessageList: FC<MessageListProps> = ({
                 if (node) messageRefs.current.set(id, node);
                 else messageRefs.current.delete(id);
             }}
-            items={messages.map(message => ({
+            items={messages.map((message, index) => ({
                 id: message.id,
                 isMine: message.isMine,
-                content: <MessageBubble chatId={chatId} message={message} userPreviews={userPreviews} onReactionChange={onReactionChange} onReply={onReply} />,
+                content: <MessageBubble chatId={chatId} message={message} hasTail={messages[index + 1]?.senderId !== message.senderId} userPreviews={userPreviews} onReactionChange={onReactionChange} onReply={onReply} />,
             }))}
         />
     );

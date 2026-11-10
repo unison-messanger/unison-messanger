@@ -19,7 +19,8 @@ function hasFlag(name) {
 
 async function run() {
     const rootDir = path.resolve(__dirname, '..');
-    if (process.env.UNISON_UI_KIT_BUILT !== '1') {
+    const isServe = hasFlag('serve');
+    if (!isServe && process.env.UNISON_UI_KIT_BUILT !== '1') {
         const command = process.env.npm_execpath ? process.execPath : 'npm';
         const args = [...(process.env.npm_execpath ? [process.env.npm_execpath] : []), 'run', 'build'];
         execFileSync(command, args, {
@@ -33,7 +34,6 @@ async function run() {
     const target = readArg('target', 'desktop');
     const host = readArg('host', process.env.HOST || '0.0.0.0');
     const port = Number(readArg('port', process.env.PORT) || 0) || undefined;
-    const isServe = hasFlag('serve');
     const mode = isServe ? 'development' : 'production';
 
     console.log(`[bundler] ${bundler} (USE_RSPACK=${process.env.USE_RSPACK ?? 'unset'})`);

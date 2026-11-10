@@ -12,7 +12,7 @@ This is a React SPA, not Next.js.
 - For text rendered directly in composition, import `Text` from `@unison-messanger/ui-kit` and preserve semantic tags with `as`. Pass string presentation props to kit components as usual; use `rows` when a text slot needs truncation.
 - Keep `@unison-messanger/ui-kit/styles.css` imported by the app so packaged component styles are included.
 - Shared non-UI stays in `src/shared` (i18n, api, lib), `src/features` (hooks/lib/api), `src/entities`, `src/app` (store, providers).
-- Install dependencies from `frontend` with `npm install` to link both npm workspaces. App build/dev scripts build the UI kit before starting the bundler.
+- Install dependencies from `frontend` with `npm install` to link both npm workspaces. Production app builds build the UI kit first; development servers resolve its public entry points to local sources and watch them directly.
 - Entries: `src/entries/desktop.tsx` → `@/desktop`, `src/entries/mobile.tsx` → `@/mobile`
 
 Do not reintroduce Next.js APIs (`next/link`, `next/navigation`, `next/image`, App Router files).

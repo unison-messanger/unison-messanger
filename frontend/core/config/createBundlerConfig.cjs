@@ -16,8 +16,9 @@ function getDefaultPort(target) {
     return target === 'mobile' ? 3000 : 3000;
 }
 
-function createAlias(rootDir) {
+function createAlias(rootDir, isDev) {
     const src = path.resolve(rootDir, 'src');
+    const uiKitSrc = path.resolve(rootDir, '../ui-kit/src');
 
     return {
         '@': src,
@@ -27,6 +28,11 @@ function createAlias(rootDir) {
         '@/features': path.join(src, 'features'),
         '@/desktop': path.join(src, 'desktop'),
         '@/mobile': path.join(src, 'mobile'),
+        ...(isDev ? {
+            '@unison-messanger/ui-kit$': path.join(uiKitSrc, 'index.ts'),
+            '@unison-messanger/ui-kit/phone$': path.join(uiKitSrc, 'common/lib/phone/index.ts'),
+            '@unison-messanger/ui-kit/styles.css$': path.join(uiKitSrc, 'common/styles/index.css'),
+        } : {}),
     };
 }
 
@@ -97,7 +103,7 @@ function createBundlerConfig({
         },
         resolve: {
             extensions: ['.tsx', '.ts', '.js', '.json'],
-            alias: createAlias(rootDir),
+            alias: createAlias(rootDir, isDev),
         },
         module: {
             rules: [

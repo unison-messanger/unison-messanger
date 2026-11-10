@@ -99,7 +99,9 @@ and its formatted text as `children`; the app decides how to format the date.
 
 Add reusable UI and its stories here. Keep app-specific API calls, state, navigation, and desktop/mobile screen composition in `frontend/core`; pass the required data and callbacks through component props.
 
-When developing with the app, run `npm run dev --workspace @unison-messanger/ui-kit` in a second terminal from `frontend` so the packaged output stays current. The app's build and dev commands perform an initial package build automatically.
+When developing with the app, run `npm run dev:desktop` or `npm run dev:mobile` from `frontend`. Both Rspack and Webpack resolve the UI kit's public component, phone, and stylesheet imports directly to local sources in development, so component and style changes update automatically without a separate library watcher. Rebuilding the package does not interrupt the app's dev server.
+
+Production app builds build and consume the packaged output in `dist`. Use `npm run dev --workspace @unison-messanger/ui-kit` when another consumer needs the packaged JavaScript, CSS, and declarations to stay current.
 
 ## Assets and localization
 

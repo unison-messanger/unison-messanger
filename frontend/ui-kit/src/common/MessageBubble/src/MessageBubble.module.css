@@ -7,7 +7,7 @@
 }
 
 .bubbleStack:active {
-    transform: scale(0.98);
+    transform: scale(0.95);
 }
 
 .bubbleStack.bubbleStackFocused {
@@ -24,6 +24,9 @@
 }
 
 .bubble {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
     max-width: 100%;
     padding: 10px 14px;
     border-radius: 16px;
@@ -34,16 +37,40 @@
     touch-action: manipulation;
 }
 
+.bubble > :not(.bubbleText) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.bubbleWithTail::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 12px;
+    height: 16px;
+    background: inherit;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M0 0H4C4 6 6 12 12 16H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
 .bubbleMedia {
     padding: 4px;
-    overflow: hidden;
+}
+
+.bubbleMedia .bubbleText {
+    margin: 4px 10px 6px;
+}
+
+.bubbleMedia img,
+.bubbleMedia video {
+    max-width: 100%;
 }
 
 .bubbleMine {
     align-self: flex-end;
     background: var(--bubble-mine);
     color: var(--foreground);
-    border-bottom-right-radius: 4px;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
@@ -51,24 +78,45 @@
     align-self: flex-start;
     background: var(--bubble-theirs);
     color: var(--foreground);
-    border-bottom-left-radius: 4px;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
+.bubbleMine.bubbleWithTail {
+    border-bottom-right-radius: 4px;
+}
+
+.bubbleTheirs.bubbleWithTail {
+    border-bottom-left-radius: 4px;
+}
+
+.bubbleMine.bubbleWithTail::before {
+    right: -8px;
+}
+
+.bubbleTheirs.bubbleWithTail::before {
+    left: -8px;
+    transform: scaleX(-1);
+}
+
 .bubbleText {
+    display: flow-root;
+    min-width: 0;
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.4;
     white-space: pre-wrap;
     word-break: break-word;
 }
 
 .bubbleMeta {
-    align-self: flex-end;
-    display: flex;
+    float: right;
+    display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 0 6px 2px;
+    margin: 8px 0 0 8px;
+    line-height: 14px;
+    white-space: nowrap;
+    word-break: normal;
 }
 
 .bubbleTime {
