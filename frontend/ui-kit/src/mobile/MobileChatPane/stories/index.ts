@@ -4,7 +4,7 @@ import { fn, userEvent, within } from 'storybook/test';
 import { MobileChatPane } from '../src';
 import { MobileChatHeader } from '../../MobileChatHeader/src';
 import { MobileMessageList } from '../../MobileMessageList/src';
-import { MobileMessageBubble } from '../../MobileMessageBubble/src';
+import { MessageBubble } from '../../../common/MessageBubble/src';
 import { MobileMessageComposer } from '../../MobileMessageComposer/src';
 import { MobileReactionMenu, type MobileReactionMenuPosition } from '../../MobileReactionMenu/src';
 import { PresenceIndicator } from '../../../common/PresenceIndicator/src';
@@ -17,8 +17,8 @@ const header = createElement(MobileChatHeader, {
 });
 const composer = createElement(MobileMessageComposer, { labels, onSend: fn(async () => undefined) });
 const items = [
-    { id: '1', isMine: false, content: createElement(MobileMessageBubble, { isMine: false, content: 'Are we meeting today?', timeLabel: '18:42', createdAt: '2026-10-27T15:42:00Z' }) },
-    { id: '2', isMine: true, content: createElement(MobileMessageBubble, { isMine: true, isRead: true, content: 'Yes, at 7!', timeLabel: '18:43', createdAt: '2026-10-27T15:43:00Z' }) },
+    { id: '1', isMine: false, content: createElement(MessageBubble, { isMine: false, content: 'Are we meeting today?', timeLabel: '18:42', createdAt: '2026-10-27T15:42:00Z' }) },
+    { id: '2', isMine: true, content: createElement(MessageBubble, { isMine: true, isRead: true, content: 'Yes, at 7!', timeLabel: '18:43', createdAt: '2026-10-27T15:43:00Z' }) },
 ];
 
 const meta = {
@@ -37,7 +37,7 @@ export const SendError: Story = { args: { alert: 'Message could not be sent. Ple
 
 function FocusedPaneDemo() {
     const [position, setPosition] = useState<MobileReactionMenuPosition | null>(null);
-    const bubble = createElement(MobileMessageBubble, {
+    const bubble = createElement(MessageBubble, {
         isMine: false, content: 'A message to focus', timeLabel: '18:42', createdAt: '2026-10-27T15:42:00Z', focused: Boolean(position),
         interactionProps: position ? undefined : {
             onContextMenu: event => {

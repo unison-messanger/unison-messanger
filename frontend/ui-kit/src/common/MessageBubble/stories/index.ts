@@ -1,15 +1,15 @@
 import { createElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { DesktopMessageBubble } from '../src';
-import { MessageAttachment } from '../../../common/MessageAttachment/src';
-import { MessageReactions } from '../../../common/MessageReactions/src';
+import { MessageBubble } from '../src';
+import { MessageAttachment } from '../../MessageAttachment/src';
+import { MessageReactions } from '../../MessageReactions/src';
 const meta = {
-    title: 'Chat/Desktop/MessageBubble',
-    component: DesktopMessageBubble,
+    title: 'Chat/Common/MessageBubble',
+    component: MessageBubble,
     args: { isMine: false, content: 'Hi! Are we still meeting at 7?', createdAt: '2026-10-27T15:42:00Z', timeLabel: '18:42' },
     decorators: [Story => createElement('div', { style: { width: '100%', maxWidth: 760 }, children: createElement(Story) })],
-} satisfies Meta<typeof DesktopMessageBubble>;
+} satisfies Meta<typeof MessageBubble>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

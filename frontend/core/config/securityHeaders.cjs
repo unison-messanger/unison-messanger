@@ -70,7 +70,8 @@ function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLoca
         "base-uri 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
-        'upgrade-insecure-requests',
+        // Safari upgrades localhost too, but development services only speak HTTP.
+        ...(isDev ? [] : ['upgrade-insecure-requests']),
     ].join('; ');
 }
 

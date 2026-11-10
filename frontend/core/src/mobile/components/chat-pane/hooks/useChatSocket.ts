@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import type { ChatWsPayload, PeerPresence } from '@/entities/chat-pane/model/types';
+import { sendMessageRead as sendSocketMessageRead } from '@/entities/chat-pane/lib/sendMessageRead';
+import { sendTypingSet as sendSocketTypingSet } from '@/entities/chat-pane/lib/sendTypingSet';
 import {
     presenceMapFromUsers,
     toPeerPresence,
@@ -31,36 +33,28 @@ export function useChatSocket({
     const socketRef = useRef<WebSocket | null>(null);
     const peerTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const clearPeerTypingTimeout = () => {
+    // Event callbacks stay current without reconnecting on every render.
+    const handleMessageCreated = useEffectEvent(onMessageCreated);
+    const handleMessageRead = useEffectEvent(onMessageRead);
+    const handleReactionUpdated = useEffectEvent(onReactionUpdated);
+    const handleReplyUpdated = useEffectEvent(onReplyUpdated);
+    const handlePresenceUpdated = useEffectEvent(onPresenceUpdated);
+    const handleTypingUpdated = useEffectEvent(onTypingUpdated);
+
+    const clearPeerTypingTimeout = useCallback(() => {
         if (peerTypingTimeoutRef.current) {
             clearTimeout(peerTypingTimeoutRef.current);
             peerTypingTimeoutRef.current = null;
         }
-    };
+    }, []);
 
-    const sendTypingSet = (isTyping: boolean) => {
-        if (socketRef.current?.readyState === WebSocket.OPEN) {
-            socketRef.current.send(
-                JSON.stringify({
-                    type: 'typing.set',
-                    data: { room_id: chatId, is_typing: isTyping },
-                }),
-            );
-        }
-    };
+    const sendTypingSet = useCallback((isTyping: boolean) => {
+        sendSocketTypingSet(socketRef.current, chatId, isTyping);
+    }, [chatId]);
 
-    const sendMessageRead = (messageId: string) => {
-        if (socketRef.current?.readyState === WebSocket.OPEN) {
-            socketRef.current.send(
-                JSON.stringify({
-                    type: 'message.read',
-                    data: { room_id: chatId, message_id: messageId },
-                }),
-            );
-            return true;
-        }
-        return false;
-    };
+    const sendMessageRead = useCallback((messageId: string) => {
+        return sendSocketMessageRead(socketRef.current, chatId, messageId);
+    }, [chatId]);
 
     useEffect(() => {
         const token = getAccessToken();
@@ -85,7 +79,7 @@ export function useChatSocket({
                     const userId = payload.data.user_id;
                     const reactionValue = payload.data.reaction;
                     const createdAt = payload.data.created_at ?? new Date().toISOString();
-                    onReactionUpdated(messageId, userId, reactionValue ?? null, createdAt);
+                    handleReactionUpdated(messageId, userId, reactionValue ?? null, createdAt);
                     return;
                 }
 
@@ -93,14 +87,14 @@ export function useChatSocket({
                     clearPeerTypingTimeout();
                     const senderId = payload.data.sender_id;
                     if (senderId) {
-                        onTypingUpdated(senderId, false);
+                        handleTypingUpdated(senderId, false);
                     }
-                    onMessageCreated();
+                    handleMessageCreated();
                     return;
                 }
 
                 if (payload.type === 'reply.updated' && payload.data?.room_id === chatId) {
-                    onReplyUpdated();
+                    handleReplyUpdated();
                     return;
                 }
 
@@ -111,14 +105,14 @@ export function useChatSocket({
                     payload.data.read_at
                 ) {
                     const { user_id: readerId, read_at: readAt, message_id: messageId } = payload.data;
-                    onMessageRead(readerId, readAt, messageId);
+                    handleMessageRead(readerId, readAt, messageId);
                     return;
                 }
 
                 if (payload.type === 'presence.snapshot' && Array.isArray(payload.data?.users)) {
                     const presenceMap = presenceMapFromUsers(payload.data.users);
                     Object.entries(presenceMap).forEach(([userId, presence]) => {
-                        onPresenceUpdated(userId, presence);
+                        handlePresenceUpdated(userId, presence);
                     });
                     return;
                 }
@@ -127,7 +121,7 @@ export function useChatSocket({
                     const presence = toPeerPresence(payload.data);
                     if (!presence) return;
                     const userId = payload.data.user_id;
-                    onPresenceUpdated(userId, presence);
+                    handlePresenceUpdated(userId, presence);
                     return;
                 }
 
@@ -138,12 +132,12 @@ export function useChatSocket({
                 ) {
                     const userId = payload.data.user_id;
                     const isTyping = Boolean(payload.data.is_typing);
-                    onTypingUpdated(userId, isTyping);
+                    handleTypingUpdated(userId, isTyping);
 
                     clearPeerTypingTimeout();
                     if (isTyping) {
                         peerTypingTimeoutRef.current = setTimeout(() => {
-                            onTypingUpdated(userId, false);
+                            handleTypingUpdated(userId, false);
                         }, PEER_TYPING_TIMEOUT_MS);
                     }
                 }
@@ -155,9 +149,10 @@ export function useChatSocket({
         return () => {
             clearPeerTypingTimeout();
             socketRef.current = null;
+            socket.onmessage = null;
             socket.close();
         };
-    }, [chatId, onMessageCreated, onMessageRead, onReactionUpdated, onReplyUpdated, onPresenceUpdated, onTypingUpdated]);
+    }, [chatId, clearPeerTypingTimeout]);
 
     return { sendTypingSet, sendMessageRead };
 }

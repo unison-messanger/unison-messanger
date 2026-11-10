@@ -1,4 +1,5 @@
 import { useAppDispatch, useAppSelector } from '@/app/store';
+import { notifyChatsChanged } from '@/entities/chat';
 import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/entities/chat/store/chatStore';
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
@@ -47,6 +48,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             if (readerId === ownUserId) {
                 updateLastReadAt(readAt);
                 clearPendingMark(messageId);
+                notifyChatsChanged();
             } else {
                 const peerUserId = peerUserIdRef.current;
                 if (!peerUserId || readerId === peerUserId) {

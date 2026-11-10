@@ -30,6 +30,7 @@ export * from './Input/src';
 export * from './LaughReaction/src';
 export * from './Menu/src';
 export * from './MessageAttachment/src';
+export * from './MessageBubble/src';
 export * from './MessageReactions/src';
 export * from './MessengerEmptyState/src';
 export * from './MessengerShell/src';

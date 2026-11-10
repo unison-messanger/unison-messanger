@@ -3,6 +3,11 @@
     max-width: min(72%, 480px);
     flex-direction: column;
     gap: 4px;
+    transition: transform 0.2s ease-in-out;
+}
+
+.bubbleStack:active {
+    transform: scale(0.98);
 }
 
 .bubbleStack.bubbleStackFocused {

@@ -240,13 +240,15 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                         ) {
                             pendingMarkIdRef.current = null;
                         }
+                        notifyChatsChanged();
                         return;
                     }
 
                     const peerUserId = peerUserIdRef.current;
                     if (!peerUserId || readerId === peerUserId) {
-                        peerLastReadAtRef.current = readAt;
-                        setMessages((prev) => applyPeerReadAt(prev, readAt));
+                        const next = maxReadAt(peerLastReadAtRef.current, readAt);
+                        peerLastReadAtRef.current = next;
+                        setMessages((prev) => applyPeerReadAt(prev, next));
                     }
                     return;
                 }
@@ -337,18 +339,23 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             }
 
             pendingMarkIdRef.current = message.id;
-            lastReadAtRef.current = message.createdAt;
-            setLastReadAt(message.createdAt);
 
             const sent = sendMessageRead(socketRef.current, chatId, message.id);
             if (!sent) {
                 void markMessageRead(chatId, message.id)
                     .then(() => {
-                        pendingMarkIdRef.current = null;
+                        if (pendingMarkIdRef.current === message.id) {
+                            pendingMarkIdRef.current = null;
+                            const next = maxReadAt(lastReadAtRef.current, message.createdAt);
+                            lastReadAtRef.current = next;
+                            setLastReadAt(next);
+                        }
                         notifyChatsChanged();
                     })
                     .catch(() => {
-                        pendingMarkIdRef.current = null;
+                        if (pendingMarkIdRef.current === message.id) {
+                            pendingMarkIdRef.current = null;
+                        }
                     });
             }
         },

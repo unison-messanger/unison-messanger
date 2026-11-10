@@ -1,10 +1,10 @@
 import type { FC, HTMLAttributes, ReactNode } from 'react';
-import { Check } from '../../../common/Check/src';
-import { Checks } from '../../../common/Checks/src';
-import { Text } from '../../../common/Text/src';
-import styles from './MobileMessageBubble.module.css';
+import { Check } from '../../Check/src';
+import { Checks } from '../../Checks/src';
+import { Text } from '../../Text/src';
+import styles from './MessageBubble.module.css';
 
-export interface MobileMessageBubbleProps {
+export interface MessageBubbleProps {
     isMine: boolean;
     content?: string;
     createdAt: string;
@@ -18,7 +18,7 @@ export interface MobileMessageBubbleProps {
     interactionProps?: HTMLAttributes<HTMLDivElement>;
 }
 
-export const MobileMessageBubble: FC<MobileMessageBubbleProps> = ({ isMine, content, createdAt, timeLabel, isRead, replyTo, attachments, hasMedia, reactions, focused, interactionProps }) => (
+export const MessageBubble: FC<MessageBubbleProps> = ({ isMine, content, createdAt, timeLabel, isRead, replyTo, attachments, hasMedia, reactions, focused, interactionProps }) => (
     <div data-bubble-stack="" className={[styles.bubbleStack, isMine ? styles.bubbleStackMine : styles.bubbleStackTheirs, focused ? styles.bubbleStackFocused : ''].filter(Boolean).join(' ')}>
         <div className={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs, hasMedia ? styles.bubbleMedia : ''].filter(Boolean).join(' ')} {...interactionProps}>
             {replyTo ? <div className={styles.bubbleReplyTo}>

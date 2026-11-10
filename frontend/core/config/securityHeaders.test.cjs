@@ -10,6 +10,24 @@ function directives(csp) {
     }));
 }
 
+test('development keeps local HTTP scripts and connections usable in Safari', () => {
+    const headers = getSecurityHeaders({
+        isDev: true,
+        publicApiUrl: 'http://localhost:8000',
+        authRemoteUrl: 'http://localhost:8081/files/auth/remoteEntry.js',
+    });
+    const policy = directives(headers['Content-Security-Policy']);
+    assert.equal(Object.hasOwn(policy, 'upgrade-insecure-requests'), false);
+    assert.equal(policy['script-src'].includes('http://localhost:8081'), true);
+    assert.equal(policy['connect-src'].includes('http://localhost:8000'), true);
+    assert.equal(policy['connect-src'].includes('ws://localhost:8000'), true);
+});
+
+test('production continues to upgrade insecure requests', () => {
+    const policy = directives(getSecurityHeaders({ isDev: false })['Content-Security-Policy']);
+    assert.deepEqual(policy['upgrade-insecure-requests'], []);
+});
+
 test('the public API origin permits HTTPS and WSS in production', () => {
     const policy = directives(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }));
     assert.deepEqual(policy['connect-src'], ["'self'", 'https://api.example.com', 'wss://api.example.com']);

@@ -9,7 +9,7 @@ import type { UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from 'auth/client';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopMessageBubble, MessageAttachment, MessageReactions, REACTION_EMOJI_IDS, type MessageReactionItem, type ReactionEmojiId } from '@unison-messanger/ui-kit';
+import { MessageBubble as MessageBubbleView, MessageAttachment, MessageReactions, REACTION_EMOJI_IDS, type MessageReactionItem, type ReactionEmojiId } from '@unison-messanger/ui-kit';
 import { useCallback, useMemo, type FC } from 'react';
 import { ReactionMenu } from './ReactionMenu';
 
@@ -133,7 +133,7 @@ export const MessageBubble: FC<{
         ],
     );
 
-    const bubble = <DesktopMessageBubble
+    const bubble = <MessageBubbleView
         isMine={message.isMine}
         content={message.content}
         createdAt={message.createdAt}

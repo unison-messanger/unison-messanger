@@ -47,22 +47,25 @@ export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProp
             }
 
             pendingMarkIdRef.current = message.id;
-            lastReadAtRef.current = message.createdAt;
-            setLastReadAt(message.createdAt);
 
             const sent = sendMessageRead(message.id);
             if (!sent) {
                 void markMessageRead(chatId, message.id)
                     .then(() => {
-                        pendingMarkIdRef.current = null;
+                        if (pendingMarkIdRef.current === message.id) {
+                            pendingMarkIdRef.current = null;
+                            updateLastReadAt(message.createdAt);
+                        }
                         notifyChatsChanged();
                     })
                     .catch(() => {
-                        pendingMarkIdRef.current = null;
+                        if (pendingMarkIdRef.current === message.id) {
+                            pendingMarkIdRef.current = null;
+                        }
                     });
             }
         },
-        [chatId, sendMessageRead],
+        [chatId, sendMessageRead, updateLastReadAt],
     );
 
     const handleReactionChange = useCallback((messageId: string, reaction: MessageReaction) => {
