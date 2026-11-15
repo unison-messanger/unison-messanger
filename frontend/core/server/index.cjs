@@ -3,7 +3,7 @@ const http = require('http');
 const path = require('path');
 const { loadEnv, getPublicEnv } = require('../config/loadEnv.cjs');
 const { getSecurityHeaders } = require('../config/securityHeaders.cjs');
-const { getAuthRuntimeConfig, sendAuthRuntimeConfig } = require('../config/authRuntimeConfig.cjs');
+const { getRuntimeConfig, sendRuntimeConfig } = require('../config/runtimeConfig.cjs');
 const { resolveCountryCode } = require('./geoCountry.cjs');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -121,12 +121,12 @@ function getDistRoot(target) {
 }
 
 const publicEnv = getPublicEnv();
-const authRuntimeConfig = getAuthRuntimeConfig();
+const runtimeConfig = getRuntimeConfig();
 const securityHeaders = getSecurityHeaders({
     isDev: false,
     publicApiUrl: publicEnv.PUBLIC_API_URL,
     publicMediaUrl: publicEnv.PUBLIC_MEDIA_URL,
-    ...authRuntimeConfig,
+    ...runtimeConfig,
 });
 
 const server = http.createServer((request, response) => {
@@ -135,7 +135,7 @@ const server = http.createServer((request, response) => {
     const url = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
 
     if (request.method === 'GET' && url.pathname === '/runtime-config.js') {
-        void sendAuthRuntimeConfig(response);
+        void sendRuntimeConfig(response);
         return;
     }
 

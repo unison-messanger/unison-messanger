@@ -56,6 +56,7 @@ export interface SelectProps {
     options: SelectOption[];
     value: string;
     onChange: (value: string) => void;
+    name?: string;
     label?: string;
     emptyMessage?: string;
     openListLabel?: string;
@@ -66,6 +67,7 @@ export const Select: FC<SelectProps> = ({
     options,
     value,
     onChange,
+    name,
     label,
     emptyMessage = 'Nothing found',
     openListLabel = 'Open list',
@@ -209,6 +211,7 @@ export const Select: FC<SelectProps> = ({
 
     return (
         <div className={styles.select} ref={containerRef}>
+            {name && <input type="hidden" name={name} value={value} readOnly />}
             <div
                 className={`${styles.selectContainer} ${isFocused || isOpen ? styles.selectContainerFocused : ''}`}
             >

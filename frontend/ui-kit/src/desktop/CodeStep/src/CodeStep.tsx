@@ -10,6 +10,7 @@ export interface DesktopCodeStepProps {
     code: string;
     codeLength: number;
     codeLabel: string;
+    codeName?: string;
     resendLabel: string;
     backLabel: string;
     disabled?: boolean;
@@ -24,7 +25,7 @@ export interface DesktopCodeStepProps {
 }
 
 export const DesktopCodeStep: FC<DesktopCodeStepProps> = ({
-    formattedPhone, code, codeLength, codeLabel, resendLabel, backLabel,
+    formattedPhone, code, codeLength, codeLabel, codeName = 'code', resendLabel, backLabel,
     disabled = false, canResend, error, otpRef, onCodeChange, onBack,
     onResend, onSubmit, onComplete,
 }) => {
@@ -35,7 +36,7 @@ export const DesktopCodeStep: FC<DesktopCodeStepProps> = ({
                 <OtpInput
                     ref={otpRef}
                     id="code"
-                    name="code"
+                    name={codeName}
                     label={codeLabel}
                     length={codeLength}
                     value={code}

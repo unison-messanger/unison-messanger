@@ -42,6 +42,19 @@ describe('auth session persistence', () => {
     });
 
     it.each([
+        { step: 1 as const, countryCode: 'RU', phone: '999' },
+        { step: 2 as const, countryCode: 'RU', phone: '9991234567', resendAvailableAt: 60_000 },
+    ])('restores the active step with its saved data: %j', async (saved) => {
+        const session = await import('./authSession');
+        session.updateAuthSession(() => saved);
+
+        vi.resetModules();
+        const restoredSession = await import('./authSession');
+
+        expect(restoredSession.getAuthSessionSnapshot()).toEqual(saved);
+    });
+
+    it.each([
         { countryCode: '', phone: '9991234567' },
         { countryCode: 'RU', phone: '' },
         { countryCode: '', phone: '' },

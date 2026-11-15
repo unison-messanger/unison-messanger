@@ -17,9 +17,18 @@ import {
 } from '@nestjs/swagger';
 import { Screen } from '@unison-messanger/contracts/gen/layout/v1/layout';
 
-import { GetLayoutQuery, LayoutScreen } from './dto/requests/get-layout.query';
+import {
+	AuthLayoutStep,
+	GetAuthStepQuery,
+	GetLayoutQuery,
+	LayoutScreen
+} from './dto/requests/get-layout.query';
 import { BottomSheetResponse } from './dto/responses/bottom-sheet.response';
-import { LayoutResponse } from './dto/responses/layout.response';
+import {
+	AuthOtpLayoutResponse,
+	AuthPhoneLayoutResponse,
+	LayoutResponse
+} from './dto/responses/layout.response';
 import { LayoutClientGrpc } from './layout.grpc';
 
 @ApiTags('layout')
@@ -41,6 +50,73 @@ import { LayoutClientGrpc } from './layout.grpc';
 @Controller('bdui')
 export class LayoutController {
 	public constructor(private readonly layoutClient: LayoutClientGrpc) {}
+
+	@ApiOperation({
+		summary: 'Get a published sign-in step layout',
+		description:
+			'Returns localized presentation data for the phone or OTP step. The endpoint is public.'
+	})
+	@ApiExtraModels(AuthPhoneLayoutResponse, AuthOtpLayoutResponse)
+	@ApiOkResponse({
+		schema: {
+			oneOf: [
+				{ $ref: getSchemaPath(AuthPhoneLayoutResponse) },
+				{ $ref: getSchemaPath(AuthOtpLayoutResponse) }
+			],
+			discriminator: {
+				propertyName: 'type',
+				mapping: {
+					phone: getSchemaPath(AuthPhoneLayoutResponse),
+					otp: getSchemaPath(AuthOtpLayoutResponse)
+				}
+			}
+		}
+	})
+	@Get('layout/auth-step')
+	public async getAuthStep(
+		@Query() query: GetAuthStepQuery
+	): Promise<AuthPhoneLayoutResponse | AuthOtpLayoutResponse> {
+		const { schemaVersion, revision, locale, auth } =
+			await this.layoutClient.getLayout({
+				screen: Screen.SCREEN_AUTH,
+				locale: query.locale,
+				schemaVersion: query.schemaVersion
+			});
+		const { pageTitle, brand, messages, phone, countrySelect, code } =
+			auth ?? {};
+		if (!pageTitle || !brand?.image || !messages) {
+			throw new BadGatewayException('Invalid auth layout metadata');
+		}
+
+		const shared = {
+			schemaVersion,
+			revision,
+			locale,
+			pageTitle,
+			brand: { ...brand, image: brand.image },
+			messages
+		};
+		if (query.type === AuthLayoutStep.PHONE) {
+			if (!phone?.submit || !countrySelect) {
+				throw new BadGatewayException('Invalid phone layout');
+			}
+			return {
+				...shared,
+				type: query.type,
+				phone: { ...phone, submit: phone.submit },
+				countrySelect
+			};
+		}
+
+		if (!code?.back || !code.resend) {
+			throw new BadGatewayException('Invalid OTP layout');
+		}
+		return {
+			...shared,
+			type: query.type,
+			code: { ...code, back: code.back, resend: code.resend }
+		};
+	}
 
 	@ApiOperation({
 		summary: 'Get a published screen layout',

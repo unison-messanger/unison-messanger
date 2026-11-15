@@ -18,3 +18,4 @@ export const Search: Story = { render: (args) => createElement(SearchExample, ar
 export const WithQuery: Story = { args: { searchQuery: 'Alex' }, render: (args) => createElement(SearchExample, args) };
 export const LongPlaceholder: Story = { args: { searchPlaceholder: 'Search all conversations and contacts' }, render: (args) => createElement(SearchExample, args) };
 export const LongMenuLabels: Story = { args: { displayName: 'Alexandra Morgan Wilson', favoriteMessagesLabel: 'My saved and favorite messages' }, render: (args) => createElement(SearchExample, args) };
+export const WithSettings: Story = { args: { settingsLabel: 'Settings', onOpenSettings: () => {} }, render: (args) => createElement(SearchExample, args) };

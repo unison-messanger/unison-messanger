@@ -39,6 +39,9 @@ export const en = {
     },
     settings: {
         language: 'Language',
+        loading: 'Loading settings…',
+        loadError: 'Could not load settings. Please try again.',
+        retry: 'Retry',
     },
     messenger: {
         chats: 'Chats',

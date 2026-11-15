@@ -8,16 +8,18 @@ export interface UnisonLogoProps {
     className?: string;
     size?: number;
     title?: string;
+    image?: { light: string; dark: string };
 }
 
 export const UnisonLogo: FC<UnisonLogoProps> = ({
     className,
     size = 64,
     title = 'Unison',
+    image,
 }) => {
     const { resolveAssetUrl } = useUiKitConfig();
-    const lightUrl = resolveAssetUrl?.('bdui/logo/unison-logo-light.svg') ?? logoLightUrl;
-    const darkUrl = resolveAssetUrl?.('bdui/logo/unison-logo-dark.svg') ?? logoDarkUrl;
+    const lightUrl = image?.light ?? resolveAssetUrl?.('bdui/logo/unison-logo-light.svg') ?? logoLightUrl;
+    const darkUrl = image?.dark ?? resolveAssetUrl?.('bdui/logo/unison-logo-dark.svg') ?? logoDarkUrl;
 
     return (
         <picture>

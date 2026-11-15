@@ -31,7 +31,7 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const isSearchActive = searchQuery.trim().length > 0;
     const isFriendsSearch = pathname.startsWith('/friends');
-    const showPane = Boolean(activeChatId) || isFriendsSearch;
+    const showPane = Boolean(activeChatId) || isFriendsSearch || pathname === '/settings';
 
     return (
         <MobileMessengerFrame

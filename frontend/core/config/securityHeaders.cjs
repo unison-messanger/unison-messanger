@@ -20,7 +20,7 @@ function toWsOrigin(url) {
     return origin.replace(/^http/, 'ws');
 }
 
-function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl }) {
+function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl, settingsRemoteUrl }) {
     const connectSrc = ["'self'"];
     const apiOrigin = toOrigin(publicApiUrl);
     const apiWsOrigin = toWsOrigin(publicApiUrl);
@@ -40,18 +40,21 @@ function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLoca
     const scriptSrc = isDev ? ["'self'", "'unsafe-eval'", "'unsafe-inline'"] : ["'self'"];
     const styleSrc = ["'self'", "'unsafe-inline'"];
     const fontSrc = ["'self'"];
-    const authOrigins = new Set([authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl].map(toOrigin).filter(Boolean));
-    for (const authOrigin of authOrigins) {
-        scriptSrc.push(authOrigin);
-        styleSrc.push(authOrigin);
-        fontSrc.push(authOrigin);
-        connectSrc.push(authOrigin);
+    const remoteOrigins = new Set([authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl, settingsRemoteUrl].map(toOrigin).filter(Boolean));
+    for (const origin of remoteOrigins) {
+        scriptSrc.push(origin);
+        styleSrc.push(origin);
+        fontSrc.push(origin);
+        connectSrc.push(origin);
     }
     const imgSrc = ["'self'", 'blob:', 'data:'];
     const mediaOrigin = toOrigin(publicMediaUrl);
 
     if (mediaOrigin) {
         imgSrc.push(mediaOrigin);
+        if (!connectSrc.includes(mediaOrigin)) {
+            connectSrc.push(mediaOrigin);
+        }
     }
 
     if (isDev) {

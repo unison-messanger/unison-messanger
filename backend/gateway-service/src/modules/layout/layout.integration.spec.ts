@@ -131,6 +131,38 @@ describe('Layout HTTP to gRPC integration', () => {
 		});
 	});
 
+	it.each(['phone', 'otp'])(
+		'returns only the %s step and shared presentation data',
+		async (type) => {
+			const layout = fixture('auth', 'en');
+			const { pageTitle, brand, messages, phone, countrySelect, code } =
+				layout.auth!;
+			handler = (_call, callback) => callback(null, layout);
+
+			const response = await request(app.getHttpServer())
+				.get(`/bdui/layout/auth-step?type=${type}&locale=en-US`)
+				.expect(200);
+
+			expect(response.body).toEqual({
+				type,
+				schemaVersion: 1,
+				revision: layout.revision,
+				locale: 'en',
+				pageTitle,
+				brand,
+				messages,
+				...(type === 'phone' ? { phone, countrySelect } : { code })
+			});
+			expect(calls).toEqual([
+				{
+					screen: Screen.SCREEN_AUTH,
+					locale: 'en-US',
+					schemaVersion: 1
+				}
+			]);
+		}
+	);
+
 	it('keeps the bottom-sheet shape and preserves published order, labels and URLs', async () => {
 		const layout = fixture('home', 'en');
 		const items = layout.home!.bottomNavigation!.items;
@@ -183,6 +215,10 @@ describe('Layout HTTP to gRPC integration', () => {
 	it.each([
 		'/bdui/layout/unknown',
 		'/bdui/layout/auth?schemaVersion=2',
+		'/bdui/layout/auth-step',
+		'/bdui/layout/auth-step?type=code',
+		'/bdui/layout/auth-step?type=phone&type=otp',
+		'/bdui/layout/auth-step?type=otp&schemaVersion=2',
 		'/bdui/layout/home?schemaVersion=0',
 		'/bdui/layout/home?schemaVersion=invalid',
 		'/bdui/layout/home?locale=ru&locale=en',
@@ -237,6 +273,23 @@ describe('Layout HTTP to gRPC integration', () => {
 		await request(app.getHttpServer()).get('/bdui/layout/home').expect(502);
 	});
 
+	it.each([
+		{ type: 'phone', partial: { countrySelect: undefined } },
+		{ type: 'otp', partial: { code: undefined } },
+		{ type: 'otp', partial: { messages: undefined } }
+	])(
+		'rejects incomplete $type step presentation',
+		async ({ type, partial }) => {
+			const layout = fixture('auth');
+			layout.auth = { ...layout.auth!, ...partial };
+			handler = (_call, callback) => callback(null, layout);
+
+			await request(app.getHttpServer())
+				.get(`/bdui/layout/auth-step?type=${type}`)
+				.expect(502);
+		}
+	);
+
 	it('rejects an absent bottom navigation instead of returning an empty success', async () => {
 		handler = (_call, callback) =>
 			callback(null, {
@@ -248,7 +301,7 @@ describe('Layout HTTP to gRPC integration', () => {
 			.expect(502);
 	});
 
-	it('documents both HTTP routes and nested layout models in OpenAPI', () => {
+	it('documents the HTTP routes and nested layout models in OpenAPI', () => {
 		const document = SwaggerModule.createDocument(
 			app,
 			new DocumentBuilder().build()
@@ -272,6 +325,31 @@ describe('Layout HTTP to gRPC integration', () => {
 				}
 			})
 		);
+		const authStep = document.paths['/bdui/layout/auth-step'].get;
+		expect(authStep?.parameters).toContainEqual(
+			expect.objectContaining({
+				name: 'type',
+				in: 'query',
+				required: true
+			})
+		);
+		expect(authStep?.responses['200']).toMatchObject({
+			content: {
+				'application/json': {
+					schema: {
+						oneOf: [
+							{
+								$ref: '#/components/schemas/AuthPhoneLayoutResponse'
+							},
+							{
+								$ref: '#/components/schemas/AuthOtpLayoutResponse'
+							}
+						],
+						discriminator: { propertyName: 'type' }
+					}
+				}
+			}
+		});
 		expect(document.paths['/bdui/bottom-sheet'].get).toBeDefined();
 		expect(document.paths['/bdui/layout/{screen}'].get?.tags).toEqual([
 			'layout'

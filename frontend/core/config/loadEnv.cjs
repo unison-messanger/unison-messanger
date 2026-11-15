@@ -6,7 +6,7 @@ function loadEnv(rootDir, env = process.env) {
     const base = path.join(rootDir, '.env');
     const local = path.join(rootDir, '.env.local');
     const configuredEnv = {};
-    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'PUBLIC_MEDIA_URL', 'PUBLIC_API_URL', 'NEXT_PUBLIC_API_URL']) {
+    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'SETTINGS_REMOTE_URL', 'PUBLIC_MEDIA_URL', 'PUBLIC_API_URL', 'NEXT_PUBLIC_API_URL']) {
         if (env[key] !== undefined) configuredEnv[key] = env[key];
     }
 

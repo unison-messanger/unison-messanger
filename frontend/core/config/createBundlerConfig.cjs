@@ -2,7 +2,8 @@ const path = require('path');
 const { getPublicEnv } = require('./loadEnv.cjs');
 const { getSecurityHeaders } = require('./securityHeaders.cjs');
 const { createAuthRemotePromise, getAuthSharedDependencies } = require('./authFederation.cjs');
-const { getAuthRuntimeConfig, sendAuthRuntimeConfig } = require('./authRuntimeConfig.cjs');
+const { createSettingsRemotePromise } = require('./settingsFederation.cjs');
+const { getRuntimeConfig, sendRuntimeConfig } = require('./runtimeConfig.cjs');
 
 const TARGETS = new Set(['desktop', 'mobile']);
 
@@ -71,13 +72,13 @@ function createBundlerConfig({
     const isDev = mode !== 'production';
     const isRspack = bundler === 'rspack';
     const publicEnv = getPublicEnv();
-    const authRuntimeConfig = getAuthRuntimeConfig({ isDev });
+    const runtimeConfig = getRuntimeConfig({ isDev });
     const outputPath = path.resolve(rootDir, 'dist', target);
     const securityHeaders = getSecurityHeaders({
         isDev,
         publicApiUrl: publicEnv.PUBLIC_API_URL,
         publicMediaUrl: publicEnv.PUBLIC_MEDIA_URL,
-        ...authRuntimeConfig,
+        ...runtimeConfig,
     });
 
     const { HtmlPlugin, DefinePlugin, CopyPlugin, CssExtractPlugin, ReactRefreshPlugin, ModuleFederationPlugin } =
@@ -154,7 +155,7 @@ function createBundlerConfig({
         plugins: [
             new ModuleFederationPlugin({
                 name: `unison_core_${target}`,
-                remotes: { auth: createAuthRemotePromise() },
+                remotes: { auth: createAuthRemotePromise(), settings: createSettingsRemotePromise() },
                 shared: getAuthSharedDependencies(),
             }),
             new DefinePlugin({
@@ -227,7 +228,7 @@ function createBundlerConfig({
                 middlewares.unshift({
                     name: 'runtime-config',
                     path: '/runtime-config.js',
-                    middleware: (_request, response) => sendAuthRuntimeConfig(response, { isDev: true }),
+                    middleware: (_request, response) => sendRuntimeConfig(response, { isDev: true }),
                 });
                 middlewares.unshift({
                     name: 'geo-country',

@@ -34,6 +34,15 @@ test('the public API origin permits HTTPS and WSS in production', () => {
     assert.equal(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }).includes('localhost'), false);
 });
 
+test('public media permits fetching navigation icons into the page cache', () => {
+    const policy = directives(buildCsp({
+        isDev: false,
+        publicMediaUrl: 'https://media.example.com/files/',
+    }));
+    assert.deepEqual(policy['connect-src'], ["'self'", 'https://media.example.com']);
+    assert.deepEqual(policy['img-src'], ["'self'", 'blob:', 'data:', 'https://media.example.com']);
+});
+
 test('external auth only extends scripts, styles, fonts and connections with its origin', () => {
     const options = { isDev: false, authRemoteUrl: 'https://auth.example.com/releases/42/remoteEntry.js' };
     const actual = directives(buildCsp(options));

@@ -11,6 +11,8 @@ export interface MobilePhoneStepProps {
     dialCode: string;
     phone: string;
     phoneLabel: string;
+    phoneName?: string;
+    phonePlaceholder?: string;
     submitLabel: string;
     isComplete: boolean;
     isSubmitting?: boolean;
@@ -20,7 +22,7 @@ export interface MobilePhoneStepProps {
 }
 
 export const MobilePhoneStep: FC<MobilePhoneStepProps> = ({
-    countrySelect, countryCode, dialCode, phone, phoneLabel, submitLabel,
+    countrySelect, countryCode, dialCode, phone, phoneLabel, phoneName = 'phone', phonePlaceholder, submitLabel,
     isComplete, isSubmitting = false, error, onPhoneChange, onSubmit,
 }) => (
     <Form className={styles.fields} onSubmit={() => {
@@ -29,7 +31,8 @@ export const MobilePhoneStep: FC<MobilePhoneStepProps> = ({
         {countrySelect}
         <TelephoneInput
             label={phoneLabel}
-            name="phone"
+            name={phoneName}
+            placeholder={phonePlaceholder}
             id="phone"
             countryCode={countryCode}
             dialCode={dialCode}

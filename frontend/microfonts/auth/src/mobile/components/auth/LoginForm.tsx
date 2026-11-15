@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
+import type { AuthLayoutMessages } from '../../../../../../contracts/auth';
 import { getCountryDialCode } from '../../../entities/country';
 import { clearAuthSession } from '../../../features/auth/model/authSession';
 import { getAuthErrorMessageKey } from '../../../features/auth/model/getAuthErrorMessageKey';
 import { useAuthFlow } from '../../../features/auth/model/useAuthFlow';
+import { useAuthStepLayout } from '../../../features/auth/model/useAuthStepLayout';
 import { clearAccessToken, setAccessToken } from '../../../session/accessToken';
 import { useAuthRuntime } from '../../../runtime';
-import { AuthLoading, MobileLoginFormView } from '@unison-messanger/ui-kit';
+import {
+    AuthLoading,
+    BrandHeader,
+    MobileAuthPageContent,
+    MobileLoginFormView,
+    Text,
+    UnisonLogo,
+} from '@unison-messanger/ui-kit';
 import { toE164Phone } from '@unison-messanger/ui-kit/phone';
 import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';
 
-export const LoginForm: FC = () => {
+interface LoginFormProps {
+    withPageContent?: boolean;
+}
+
+export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
     const { client, t, resolveAuthenticatedLandingPath } = useAuthRuntime();
     const navigate = useNavigate();
     const {
@@ -20,17 +33,22 @@ export const LoginForm: FC = () => {
         countryCode,
         phone,
         code,
+        resendAvailableAt,
         setCode,
         setCountryCode,
         setPhone,
         goToCodeStep,
         goToPhoneStep,
+        markOtpSent,
     } = useAuthFlow();
+    const { layout, isLoading, phoneLayout, otpLayout } = useAuthStepLayout(step);
+    const pageLayout = isLoading ? phoneLayout ?? otpLayout : layout;
+    const pageTitle = withPageContent ? pageLayout?.pageTitle : undefined;
     const [shouldAnimate, setShouldAnimate] = useState(false);
     const [isSendingOtp, setIsSendingOtp] = useState(false);
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-    const [phoneError, setPhoneError] = useState<string | null>(null);
-    const [codeError, setCodeError] = useState<string | null>(null);
+    const [phoneError, setPhoneError] = useState<keyof AuthLayoutMessages | null>(null);
+    const [codeError, setCodeError] = useState<keyof AuthLayoutMessages | null>(null);
     const isVerifyingRef = useRef(false);
 
     useEffect(() => {
@@ -41,8 +59,14 @@ export const LoginForm: FC = () => {
         return () => cancelAnimationFrame(frameId);
     }, []);
 
-    if (!isReady) {
-        return <AuthLoading />;
+    useEffect(() => {
+        if (pageTitle) {
+            document.title = pageTitle;
+        }
+    }, [pageTitle]);
+
+    if (!isReady || !pageLayout) {
+        return <AuthLoading label={t('auth.loading')} />;
     }
 
     const getE164Phone = () => {
@@ -63,9 +87,9 @@ export const LoginForm: FC = () => {
                 region: countryCode,
                 phone: getE164Phone(),
             });
-            goToCodeStep();
+            goToCodeStep(countryCode, phone);
         } catch (error) {
-            setPhoneError(t(getAuthErrorMessageKey(error, 'auth.sendCodeError')));
+            setPhoneError(getAuthErrorMessageKey(error, 'sendCodeError'));
         } finally {
             setIsSendingOtp(false);
         }
@@ -92,7 +116,7 @@ export const LoginForm: FC = () => {
 
             if (landingPath === '/login') {
                 clearAccessToken();
-                setCodeError(t('auth.verifyError'));
+                setCodeError('verifyError');
                 setCode('');
                 return;
             }
@@ -100,7 +124,7 @@ export const LoginForm: FC = () => {
             clearAuthSession();
             navigate(landingPath, { replace: true });
         } catch (error) {
-            setCodeError(t(getAuthErrorMessageKey(error, 'auth.verifyError')));
+            setCodeError(getAuthErrorMessageKey(error, 'verifyError'));
             setCode('');
         } finally {
             isVerifyingRef.current = false;
@@ -121,9 +145,9 @@ export const LoginForm: FC = () => {
                 region: countryCode,
                 phone: getE164Phone(),
             });
+            markOtpSent();
         } catch (error) {
-            setCodeError(t(getAuthErrorMessageKey(error, 'auth.sendCodeError')));
-            throw error;
+            setCodeError(getAuthErrorMessageKey(error, 'sendCodeError'));
         } finally {
             setIsSendingOtp(false);
         }
@@ -134,38 +158,61 @@ export const LoginForm: FC = () => {
         goToPhoneStep();
     };
 
-    return (
+    const loadingStep = <Text as="p" role="status">{t('auth.loading')}</Text>;
+    const form = (
         <MobileLoginFormView
             step={step}
             shouldAnimate={shouldAnimate}
-            phoneHint={t('auth.phoneStepHint')}
-            codeHint={t('auth.codeStepHint')}
-            phoneStep={(
+            phoneHint={phoneLayout?.phone.hint ?? ''}
+            codeHint={otpLayout?.code.hint ?? ''}
+            phoneStep={phoneLayout ? (
                 <PhoneStep
+                    layout={phoneLayout}
                     countryCode={countryCode}
                     phone={phone}
                     isSubmitting={isSendingOtp}
-                    error={phoneError}
+                    error={phoneError ? phoneLayout.messages[phoneError] : null}
                     onCountryCodeChange={setCountryCode}
                     onPhoneChange={setPhone}
                     onSubmit={handlePhoneSubmit}
                 />
-            )}
-            codeStep={(
+            ) : step === 1 ? loadingStep : null}
+            codeStep={otpLayout ? (
                 <CodeStep
+                    layout={otpLayout.code}
                     countryCode={countryCode}
                     phone={phone}
                     code={code}
+                    resendAvailableAt={resendAvailableAt}
                     isActive={step === 2}
                     isSubmitting={isVerifyingOtp}
                     isResending={isSendingOtp}
-                    error={codeError}
+                    error={codeError ? otpLayout.messages[codeError] : null}
                     onCodeChange={setCode}
                     onBack={handleBackToPhone}
                     onResend={handleResendOtp}
                     onSubmit={handleCodeSubmit}
                 />
-            )}
+            ) : step === 2 ? loadingStep : null}
         />
+    );
+
+    if (!withPageContent) {
+        return form;
+    }
+
+    const { brand } = pageLayout;
+
+    return (
+        <MobileAuthPageContent
+            brand={(
+                <BrandHeader
+                    title={brand.title}
+                    logo={<UnisonLogo title={brand.alt} image={brand.image} size={72} />}
+                />
+            )}
+        >
+            {form}
+        </MobileAuthPageContent>
     );
 };

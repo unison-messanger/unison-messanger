@@ -1,31 +1,35 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import { useEffect, useRef, type FC } from 'react';
+import type { AuthOtpStepLayout } from '../../../../../../contracts/auth';
 import { getCountryDialCode } from '../../../entities/country';
 import { AUTH_CODE_LENGTH } from '../../../features/auth/model/types';
-import { useAuthRuntime } from '../../../runtime';
+import { useOtpResendCountdown } from '../../../features/auth/model/useOtpResendCountdown';
 import { formatPhoneNumber } from '@unison-messanger/ui-kit/phone';
 import { DesktopCodeStep, type OtpInputHandle } from '@unison-messanger/ui-kit';
 
 const SLIDE_DURATION_MS = 350;
-const RESEND_COOLDOWN_SEC = 60;
 
 interface CodeStepProps {
+    layout: AuthOtpStepLayout['code'];
     countryCode: string;
     phone: string;
     code: string;
+    resendAvailableAt?: number;
     isActive: boolean;
     isSubmitting?: boolean;
     isResending?: boolean;
     error?: string | null;
     onCodeChange: (value: string) => void;
     onBack: () => void;
-    onResend: () => Promise<void>;
+    onResend: () => void;
     onSubmit: (code: string) => void;
 }
 
 export const CodeStep: FC<CodeStepProps> = ({
+    layout,
     countryCode,
     phone,
     code,
+    resendAvailableAt,
     isActive,
     isSubmitting = false,
     isResending = false,
@@ -35,32 +39,11 @@ export const CodeStep: FC<CodeStepProps> = ({
     onResend,
     onSubmit,
 }) => {
-    const { t } = useAuthRuntime();
     const otpRef = useRef<OtpInputHandle>(null);
-    const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SEC);
+    const secondsLeft = useOtpResendCountdown(isActive ? resendAvailableAt : undefined);
     const dialCode = getCountryDialCode(countryCode);
     const formattedPhone = formatPhoneNumber(countryCode, dialCode, phone);
     const canResend = secondsLeft <= 0 && !isSubmitting && !isResending;
-
-    useEffect(() => {
-        if (!isActive) {
-            return;
-        }
-
-        setSecondsLeft(RESEND_COOLDOWN_SEC);
-    }, [isActive]);
-
-    useEffect(() => {
-        if (!isActive || secondsLeft <= 0) {
-            return;
-        }
-
-        const timerId = window.setTimeout(() => {
-            setSecondsLeft((current) => current - 1);
-        }, 1000);
-
-        return () => window.clearTimeout(timerId);
-    }, [isActive, secondsLeft]);
 
     useEffect(() => {
         if (!isActive || isSubmitting || isResending) {
@@ -82,39 +65,27 @@ export const CodeStep: FC<CodeStepProps> = ({
         onSubmit(code);
     };
 
-    const handleResend = async () => {
-        if (!canResend) {
-            return;
-        }
-
-        try {
-            await onResend();
-            setSecondsLeft(RESEND_COOLDOWN_SEC);
-        } catch {
-            // Ошибка показывается родителем
-        }
-    };
-
     const resendLabel =
         secondsLeft > 0
-            ? t('auth.resendCodeIn').replace('{seconds}', String(secondsLeft))
-            : t('auth.resendCode');
+            ? layout.resend.countdownLabel.replace('{seconds}', String(secondsLeft))
+            : layout.resend.label;
 
     return (
         <DesktopCodeStep
             formattedPhone={formattedPhone}
             code={code}
             codeLength={AUTH_CODE_LENGTH}
-            codeLabel={t('auth.verificationCode')}
+            codeLabel={layout.label}
+            codeName={layout.key}
             resendLabel={resendLabel}
-            backLabel={t('auth.editPhone')}
+            backLabel={layout.back.label}
             disabled={isSubmitting || isResending}
             canResend={canResend}
             error={error}
             otpRef={otpRef}
             onCodeChange={onCodeChange}
             onBack={onBack}
-            onResend={() => { void handleResend(); }}
+            onResend={onResend}
             onSubmit={handleSubmit}
             onComplete={onSubmit}
         />

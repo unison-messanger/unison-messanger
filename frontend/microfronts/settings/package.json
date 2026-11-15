@@ -1,0 +1,48 @@
+{
+  "name": "@unison-messanger/settings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./desktop": "./src/desktop/index.ts",
+    "./mobile": "./src/mobile/index.ts"
+  },
+  "scripts": {
+    "dev": "node scripts/run-bundler.cjs --serve",
+    "build": "node scripts/run-bundler.cjs",
+    "start": "node server/index.cjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test config/test-*.cjs"
+  },
+  "peerDependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router": "^7.8.0"
+  },
+  "dependencies": {
+    "@unison-messanger/ui-kit": "0.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@rspack/core": "2.2.3",
+    "@rspack/dev-server": "2.2.1",
+    "@swc/core": "^1.13.5",
+    "@types/node": "20",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "css-loader": "^7.1.2",
+    "dotenv": "^17.2.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "mini-css-extract-plugin": "^2.9.2",
+    "style-loader": "^4.0.0",
+    "swc-loader": "^0.2.6",
+    "typescript": "5",
+    "typescript-eslint": "^8.44.0",
+    "webpack": "^5.101.3",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.2"
+  }
+}

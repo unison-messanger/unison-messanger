@@ -16,6 +16,10 @@ for (const bundler of ['rspack', 'webpack']) {
         assert.match(federation.remotes.auth, /^promise /);
         assert.match(federation.remotes.auth, /__UNISON_CONFIG__/);
         assert.equal(federation.remotes.auth.includes('localhost:3002'), false);
+        assert.match(federation.remotes.settings, /^promise /);
+        assert.match(federation.remotes.settings, /settingsRemoteUrl/);
+        assert.match(federation.remotes.settings, /unison_settings/);
+        assert.equal(federation.remotes.settings.includes('localhost:3003'), false);
         assert.equal(federation.shared['@unison-messanger/ui-kit'], undefined);
     });
 }

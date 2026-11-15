@@ -4,12 +4,13 @@ import {
     getCountryDialCode,
 } from '../../../entities/country';
 import { useAutoDetectCountry } from '../../../features/auth/model/useAutoDetectCountry';
-import { useAuthRuntime } from '../../../runtime';
+import type { AuthPhoneStepLayout } from '../../../../../../contracts/auth';
 import { isPhoneNumberComplete } from '@unison-messanger/ui-kit/phone';
 import { DesktopPhoneStep } from '@unison-messanger/ui-kit';
 import { type FC } from 'react';
 
 interface PhoneStepProps {
+    layout: AuthPhoneStepLayout;
     countryCode: string;
     phone: string;
     isSubmitting?: boolean;
@@ -20,6 +21,7 @@ interface PhoneStepProps {
 }
 
 export const PhoneStep: FC<PhoneStepProps> = ({
+    layout,
     countryCode,
     phone,
     isSubmitting = false,
@@ -28,8 +30,6 @@ export const PhoneStep: FC<PhoneStepProps> = ({
     onPhoneChange,
     onSubmit,
 }) => {
-    const { t } = useAuthRuntime();
-
     useAutoDetectCountry(onCountryCodeChange);
 
     const dialCode = getCountryDialCode(countryCode);
@@ -91,12 +91,20 @@ export const PhoneStep: FC<PhoneStepProps> = ({
 
     return (
         <DesktopPhoneStep
-            countrySelect={<CountrySelect value={countryCode} onChange={handleCountryChange} />}
+            countrySelect={(
+                <CountrySelect
+                    layout={layout.countrySelect}
+                    value={countryCode}
+                    onChange={handleCountryChange}
+                />
+            )}
             countryCode={countryCode}
             dialCode={dialCode}
             phone={phone}
-            phoneLabel={t('auth.phone')}
-            submitLabel={t('auth.nextStep')}
+            phoneLabel={layout.phone.label}
+            phoneName={layout.phone.key}
+            phonePlaceholder={layout.phone.placeholder}
+            submitLabel={layout.phone.submit.label}
             isComplete={isFormComplete}
             isSubmitting={isSubmitting}
             error={error}

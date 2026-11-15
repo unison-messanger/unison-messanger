@@ -16,3 +16,4 @@ export * from './FriendsSearchView/src';
 export * from './LoginFormView/src';
 export * from './OnboardingFormView/src';
 export * from './PhoneStep/src';
+export * from './SettingsView/src';

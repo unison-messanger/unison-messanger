@@ -1,10 +1,15 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { Equals, IsString } from 'class-validator';
+import { Equals, IsEnum, IsString } from 'class-validator';
 
 export enum LayoutScreen {
 	AUTH = 'auth',
 	HOME = 'home'
+}
+
+export enum AuthLayoutStep {
+	PHONE = 'phone',
+	OTP = 'otp'
 }
 
 export class GetLayoutQuery {
@@ -20,4 +25,10 @@ export class GetLayoutQuery {
 	@Type(() => Number)
 	@Equals(1)
 	public schemaVersion: number = 1;
+}
+
+export class GetAuthStepQuery extends GetLayoutQuery {
+	@ApiProperty({ enum: AuthLayoutStep })
+	@IsEnum(AuthLayoutStep)
+	public type: AuthLayoutStep;
 }

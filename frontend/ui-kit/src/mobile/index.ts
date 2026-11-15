@@ -17,3 +17,4 @@ export * from './MobileProfilePane/src';
 export * from './MobileReactionMenu/src';
 export * from './OnboardingFormView/src';
 export * from './PhoneStep/src';
+export * from './SettingsView/src';

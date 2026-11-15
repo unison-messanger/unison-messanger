@@ -35,7 +35,71 @@ export interface LogoutResponse {
     ok: boolean;
 }
 
+export type AuthLayoutType = 'phone' | 'otp';
+
+export interface AuthLayoutBrand {
+    title: string;
+    alt: string;
+    image?: { light: string; dark: string };
+}
+
+export interface AuthLayoutMessages {
+    sendCodeError: string;
+    invalidCode: string;
+    invalidPhone: string;
+    networkError: string;
+    verifyError: string;
+    otpRateLimited: string;
+}
+
+interface AuthStepLayoutBase {
+    schemaVersion: 1;
+    revision: string;
+    locale: 'ru' | 'en';
+    pageTitle: string;
+    brand: AuthLayoutBrand;
+    messages: AuthLayoutMessages;
+}
+
+export interface AuthPhoneStepLayout extends AuthStepLayoutBase {
+    type: 'phone';
+    phone: {
+        key: 'phone';
+        label: string;
+        placeholder: string;
+        hint: string;
+        submit: { key: 'sendOtp'; label: string };
+    };
+    countrySelect: {
+        key: 'country';
+        searchPlaceholder: string;
+        emptyMessage: string;
+        openLabel: string;
+        closeLabel: string;
+    };
+}
+
+export interface AuthOtpStepLayout extends AuthStepLayoutBase {
+    type: 'otp';
+    code: {
+        key: 'code';
+        label: string;
+        hint: string;
+        back: { key: 'editPhone'; label: string };
+        resend: { key: 'resendCode'; label: string; countdownLabel: string };
+    };
+}
+
+export type AuthStepLayout = AuthPhoneStepLayout | AuthOtpStepLayout;
+
+export interface GetAuthStepLayoutParams {
+    type: AuthLayoutType;
+    locale: string;
+    signal?: AbortSignal;
+}
+
 export interface AuthClient {
+    getStepLayout?: (params: GetAuthStepLayoutParams) => Promise<AuthStepLayout>;
     sendOtp: (params: SendOtpParams) => Promise<SendOtpResponse>;
     verifyOtp: (params: VerifyOtpParams) => Promise<VerifyOtpResponse>;
     refreshSession: () => Promise<RefreshSessionResponse>;

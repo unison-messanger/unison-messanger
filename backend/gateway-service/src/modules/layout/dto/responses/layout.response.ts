@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type * as Layout from '@unison-messanger/contracts/gen/layout/v1/layout';
 
+import { AuthLayoutStep } from '../requests/get-layout.query';
+
 import { NavigationItemResponse, ThemedObject } from './navigation.response';
 
 class BrandResponse implements Layout.Brand {
@@ -131,7 +133,7 @@ class HomeLayoutResponse implements Layout.HomeLayout {
 	public bottomNavigation: BottomNavigationResponse;
 }
 
-export class LayoutResponse implements Layout.GetLayoutResponse {
+class LayoutMetadata {
 	@ApiProperty({ enum: [1] })
 	public schemaVersion: number;
 
@@ -146,10 +148,45 @@ export class LayoutResponse implements Layout.GetLayoutResponse {
 		description: 'Effective publication locale'
 	})
 	public locale: string;
+}
 
+export class LayoutResponse
+	extends LayoutMetadata
+	implements Layout.GetLayoutResponse
+{
 	@ApiPropertyOptional({ type: AuthLayoutResponse })
 	public auth?: AuthLayoutResponse;
 
 	@ApiPropertyOptional({ type: HomeLayoutResponse })
 	public home?: HomeLayoutResponse;
+}
+
+class AuthStepLayoutResponse extends LayoutMetadata {
+	@ApiProperty()
+	public pageTitle: string;
+
+	@ApiProperty({ type: BrandResponse })
+	public brand: BrandResponse;
+
+	@ApiProperty({ type: AuthMessagesResponse })
+	public messages: AuthMessagesResponse;
+}
+
+export class AuthPhoneLayoutResponse extends AuthStepLayoutResponse {
+	@ApiProperty({ enum: [AuthLayoutStep.PHONE] })
+	public type: AuthLayoutStep.PHONE;
+
+	@ApiProperty({ type: PhoneStepResponse })
+	public phone: PhoneStepResponse;
+
+	@ApiProperty({ type: CountrySelectResponse })
+	public countrySelect: CountrySelectResponse;
+}
+
+export class AuthOtpLayoutResponse extends AuthStepLayoutResponse {
+	@ApiProperty({ enum: [AuthLayoutStep.OTP] })
+	public type: AuthLayoutStep.OTP;
+
+	@ApiProperty({ type: CodeStepResponse })
+	public code: CodeStepResponse;
 }

@@ -95,9 +95,11 @@ The stable v1 boundary is defined in [`frontend/contracts/auth.ts`](../../contra
 
 Core creates one client with `createAuthClient(apiRequest)` so requests retain its API URL, cookie credentials, timeout and error handling. Its provider supplies that client, the locale, `resolveAuthenticatedLandingPath` and the asset URL resolver. Login pages use core's React Router. Profile lookup, onboarding and route composition stay in core.
 
-Auth owns its RU/EN translations and builds its own UI kit styles. Its runtime wraps children in its own `UiKitProvider` using the host's asset URL resolver. React, React DOM and React Router are shared singletons; the UI kit is not shared, so auth can release presentation and text updates independently.
+On entering a step, Auth loads its published presentation from `GET /bdui/layout/auth-step?type=phone|otp&locale=<locale>&schemaVersion=1`. Gateway reads the current auth publication from layout-constructor. Both login views render the response using their UI kit components. If the endpoint is unavailable or returns an incomplete layout, Auth uses bundled RU/EN copy for that step.
 
-Client functions and both platforms use one remote token store, retaining the existing `unison.auth.accessToken` and `unison.auth.flow` session storage keys. Core imports the same token functions from `auth/client` for requests outside React. Auth has no runtime imports from core.
+Auth builds its own UI kit styles and wraps its runtime in `UiKitProvider` using the host's asset URL resolver. React, React DOM and React Router are shared singletons. Auth keeps its UI kit private to the remote.
+
+Client functions and both platforms use one remote token store, retaining the existing `unison.auth.accessToken` and `unison.auth.flow` session storage keys. A reload in the same tab restores the step, phone, country and resend deadline before requesting the needed layout. Entered OTP digits are kept in memory. Core imports the same token functions from `auth/client` for requests outside React. Auth has no runtime imports from core.
 
 Core's asynchronous bootstrap displays an initial loading state. If remote loading or startup fails, it shows an error and a retry button that reloads the page. The core server has no bundled auth fallback. Source selection happens on each page load through the server-generated `/runtime-config.js`; auth's context and token store then come from the one selected container for that page.
 

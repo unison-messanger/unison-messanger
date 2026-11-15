@@ -40,6 +40,9 @@ export const ru = {
     },
     settings: {
         language: 'Язык',
+        loading: 'Загружаем настройки…',
+        loadError: 'Не удалось загрузить настройки. Попробуйте ещё раз.',
+        retry: 'Повторить',
     },
     messenger: {
         chats: 'Чаты',

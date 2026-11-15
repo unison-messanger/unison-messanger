@@ -35,7 +35,8 @@ function isSameSession(left: AuthSessionState, right: AuthSessionState): boolean
     return (
         left.step === right.step &&
         left.countryCode === right.countryCode &&
-        left.phone === right.phone
+        left.phone === right.phone &&
+        left.resendAvailableAt === right.resendAvailableAt
     );
 }
 
@@ -61,7 +62,12 @@ function readSessionFromStorage(): AuthSessionState {
             };
         }
 
-        return parsed;
+        const { step, countryCode, phone, resendAvailableAt } = parsed;
+        if (step === 2 && typeof resendAvailableAt === 'number' && Number.isFinite(resendAvailableAt)) {
+            return { step, countryCode, phone, resendAvailableAt };
+        }
+
+        return { step, countryCode, phone };
     } catch {
         return defaultAuthSession;
     }
@@ -109,13 +115,21 @@ export function updateAuthSession(
     }
 
     memoryCache = next;
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+        // The flow can continue in memory when storage is unavailable.
+    }
     emitAuthSessionChange();
 }
 
 export function clearAuthSession(): void {
     memoryCache = defaultAuthSession;
     hasHydratedFromStorage = true;
-    sessionStorage.removeItem(STORAGE_KEY);
+    try {
+        sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // The in-memory session has already been reset.
+    }
     emitAuthSessionChange();
 }

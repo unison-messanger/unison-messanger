@@ -11,6 +11,7 @@ import styles from '../../Field/src/Field.module.css';
 
 export interface TelephoneInputProps {
     label: string;
+    placeholder?: string;
     name: string;
     id: string;
     countryCode: string;
@@ -21,6 +22,7 @@ export interface TelephoneInputProps {
 
 export const TelephoneInput: FC<TelephoneInputProps> = ({
     label,
+    placeholder,
     name,
     id,
     countryCode,
@@ -41,16 +43,16 @@ export const TelephoneInput: FC<TelephoneInputProps> = ({
     }
 
     const activeDraft = countryCode ? '' : draftValue;
-    const hasSelectedCountryPrefix = Boolean(countryCode && dialCode && !value);
+    const showCountryPrefix = Boolean(countryCode && dialCode && !value && (isFocused || !placeholder));
 
     const displayValue = value
         ? formatPhoneNumber(countryCode, dialCode, value)
-        : hasSelectedCountryPrefix
+        : showCountryPrefix
           ? formatPhonePrefix(dialCode)
           : activeDraft;
 
     const isFloating =
-        isFocused || value.length > 0 || hasSelectedCountryPrefix || activeDraft.length > 0;
+        isFocused || Boolean(placeholder) || value.length > 0 || showCountryPrefix || activeDraft.length > 0;
 
     const handleChange = (nextValue: string) => {
         const { nationalDigits, clearCountry } = parsePhoneInput(
@@ -93,6 +95,7 @@ export const TelephoneInput: FC<TelephoneInputProps> = ({
                 name={name}
                 id={id}
                 value={displayValue}
+                placeholder={placeholder}
                 inputMode="tel"
                 autoComplete="tel"
                 aria-label={label}

@@ -3,6 +3,7 @@ const ru = {
     'common.openList': 'Открыть список',
     'common.closeList': 'Закрыть список',
     'auth.login': 'Вход',
+    'auth.loading': 'Загрузка формы входа…',
     'auth.nextStep': 'Далее',
     'auth.searchCountry': 'Поиск страны',
     'auth.phone': 'Ваш номер телефона',
@@ -29,6 +30,7 @@ const en: Record<AuthTranslationKey, string> = {
     'common.openList': 'Open list',
     'common.closeList': 'Close list',
     'auth.login': 'Login',
+    'auth.loading': 'Loading sign-in form…',
     'auth.nextStep': 'Next',
     'auth.searchCountry': 'Search country',
     'auth.phone': 'Your phone number',
@@ -48,9 +50,13 @@ const en: Record<AuthTranslationKey, string> = {
     'auth.logout': 'Log out',
 };
 
-export function createAuthTranslator(locale: string): (key: AuthTranslationKey) => string {
+export function resolveAuthLanguage(locale: string): 'en' | 'ru' {
     const language = locale.trim().toLowerCase().split(/[-_]/)[0];
-    const dictionary = language === 'en' ? en : ru;
+    return language === 'en' ? 'en' : 'ru';
+}
+
+export function createAuthTranslator(locale: string): (key: AuthTranslationKey) => string {
+    const dictionary = resolveAuthLanguage(locale) === 'en' ? en : ru;
 
     return (key) => dictionary[key];
 }

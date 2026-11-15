@@ -18,6 +18,8 @@ export interface DesktopChatSidebarHeaderProps {
     menuLabel: string;
     favoriteMessagesLabel: string;
     onOpenFavorites?: () => void;
+    settingsLabel?: string;
+    onOpenSettings?: () => void;
     searchPlaceholder: string;
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
@@ -29,6 +31,8 @@ export const DesktopChatSidebarHeader: FC<DesktopChatSidebarHeaderProps> = ({
     menuLabel,
     favoriteMessagesLabel,
     onOpenFavorites,
+    settingsLabel,
+    onOpenSettings,
     onOpenProfile,
     searchPlaceholder,
     searchQuery,
@@ -64,6 +68,11 @@ export const DesktopChatSidebarHeader: FC<DesktopChatSidebarHeaderProps> = ({
                     </span>
                     <Text rows={1} className={styles.menuDropdownLabel}>{favoriteMessagesLabel}</Text>
                 </DropdownItem>
+                {settingsLabel && onOpenSettings ? (
+                    <DropdownItem className={styles.menuDropdownItem} onClick={onOpenSettings}>
+                        <Text rows={1} className={styles.menuDropdownLabel}>{settingsLabel}</Text>
+                    </DropdownItem>
+                ) : null}
             </Dropdown>
             <div className={styles.searchInput}>
                 <span className={styles.searchIcon}>

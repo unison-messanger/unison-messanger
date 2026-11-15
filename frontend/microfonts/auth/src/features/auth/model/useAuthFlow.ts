@@ -5,6 +5,7 @@ import {
     subscribeAuthSession,
     updateAuthSession,
 } from './authSession';
+import { OTP_RESEND_COOLDOWN_MS } from './types';
 
 const subscribeIsClient = () => () => {};
 
@@ -31,19 +32,29 @@ export function useAuthFlow() {
         }));
     }, []);
 
-    const goToCodeStep = useCallback(() => {
+    const goToCodeStep = useCallback((countryCode: string, phone: string) => {
         setCode('');
-        updateAuthSession((current) => ({
-            ...current,
+        updateAuthSession(() => ({
             step: 2,
+            countryCode,
+            phone,
+            resendAvailableAt: Date.now() + OTP_RESEND_COOLDOWN_MS,
         }));
+    }, []);
+
+    const markOtpSent = useCallback(() => {
+        updateAuthSession((current) => current.step === 2 ? {
+            ...current,
+            resendAvailableAt: Date.now() + OTP_RESEND_COOLDOWN_MS,
+        } : current);
     }, []);
 
     const goToPhoneStep = useCallback(() => {
         setCode('');
-        updateAuthSession((current) => ({
-            ...current,
+        updateAuthSession(({ countryCode, phone }) => ({
             step: 1,
+            countryCode,
+            phone,
         }));
     }, []);
 
@@ -52,11 +63,13 @@ export function useAuthFlow() {
         step: session.step,
         countryCode: session.countryCode,
         phone: session.phone,
+        resendAvailableAt: session.resendAvailableAt,
         code,
         setCode,
         setCountryCode,
         setPhone,
         goToCodeStep,
         goToPhoneStep,
+        markOtpSent,
     };
 }

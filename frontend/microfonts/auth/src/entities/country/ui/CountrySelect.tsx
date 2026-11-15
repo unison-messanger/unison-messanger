@@ -1,5 +1,5 @@
 import { Select, type SelectOption } from '@unison-messanger/ui-kit';
-import { useAuthRuntime } from '../../../runtime';
+import type { AuthPhoneStepLayout } from '../../../../../../contracts/auth';
 import { getCountryFlag } from '../lib/getCountryFlag';
 import { countries } from '../model/countries';
 import { type FC } from 'react';
@@ -12,22 +12,22 @@ const countryOptions: SelectOption[] = countries.map((country) => ({
 }));
 
 interface CountrySelectProps {
+    layout: AuthPhoneStepLayout['countrySelect'];
     value: string;
     onChange: (value: string) => void;
 }
 
-export const CountrySelect: FC<CountrySelectProps> = ({ value, onChange }) => {
-    const { t } = useAuthRuntime();
-
+export const CountrySelect: FC<CountrySelectProps> = ({ layout, value, onChange }) => {
     return (
         <Select
             options={countryOptions}
             value={value}
             onChange={onChange}
-            label={t('auth.searchCountry')}
-            emptyMessage={t('common.nothingFound')}
-            openListLabel={t('common.openList')}
-            closeListLabel={t('common.closeList')}
+            name={layout.key}
+            label={layout.searchPlaceholder}
+            emptyMessage={layout.emptyMessage}
+            openListLabel={layout.openLabel}
+            closeListLabel={layout.closeLabel}
         />
     );
 };

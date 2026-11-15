@@ -3,14 +3,11 @@ import { useNavigate } from 'react-router';
 import { LoginForm } from '../components/auth/LoginForm';
 import { clearAccessToken } from '../../session/accessToken';
 import { useAuthRuntime } from '../../runtime';
-import { AuthLoading, DesktopAuthPageContent } from '@unison-messanger/ui-kit';
+import { AuthLoading } from '@unison-messanger/ui-kit';
 
 export const LoginPage: FC = () => {
     const { client, t, resolveAuthenticatedLandingPath } = useAuthRuntime();
 
-    useEffect(() => {
-        document.title = `${t('auth.login')} | Unison`;
-    }, [t]);
     const navigate = useNavigate();
     const [isReady, setIsReady] = useState(false);
 
@@ -58,12 +55,8 @@ export const LoginPage: FC = () => {
     }, [client, navigate, resolveAuthenticatedLandingPath]);
 
     if (!isReady) {
-        return <AuthLoading />;
+        return <AuthLoading label={t('auth.loading')} />;
     }
 
-    return (
-        <DesktopAuthPageContent>
-            <LoginForm />
-        </DesktopAuthPageContent>
-    );
+    return <LoginForm withPageContent />;
 };

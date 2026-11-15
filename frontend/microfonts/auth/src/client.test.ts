@@ -8,6 +8,7 @@ import {
     type AuthRequest,
 } from './client';
 import { getAccessToken as getUiAccessToken } from './session/accessToken';
+import { getFallbackAuthStepLayout } from './features/auth/model/getFallbackAuthStepLayout';
 
 describe('auth client', () => {
     const request = vi.fn<AuthRequest>();
@@ -21,6 +22,37 @@ describe('auth client', () => {
     afterEach(() => {
         clearAccessToken();
         vi.useRealTimers();
+    });
+
+    it.each(['phone', 'otp'] as const)('loads the %s layout for the requested locale', async (type) => {
+        const fallback = getFallbackAuthStepLayout(type, 'en');
+        const layout = {
+            ...fallback,
+            revision: 'published-en',
+            brand: {
+                ...fallback.brand,
+                image: {
+                    light: 'https://media.example.com/unison-light.svg',
+                    dark: 'https://media.example.com/unison-dark.svg',
+                },
+            },
+        };
+        request.mockResolvedValue(layout);
+        const signal = new AbortController().signal;
+
+        await expect(client.getStepLayout({ type, locale: 'en-US', signal })).resolves.toEqual(layout);
+        expect(request).toHaveBeenCalledWith(`/bdui/layout/auth-step?type=${type}&locale=en-US&schemaVersion=1`, {
+            method: 'GET',
+            signal,
+        });
+    });
+
+    it('rejects the wrong step and an incomplete response', async () => {
+        request.mockResolvedValueOnce({ type: 'phone', schemaVersion: 1 });
+        request.mockResolvedValueOnce({ type: 'otp', schemaVersion: 1, locale: 'en' });
+
+        await expect(client.getStepLayout({ type: 'otp', locale: 'en' })).rejects.toThrow('Unexpected auth step layout');
+        await expect(client.getStepLayout({ type: 'otp', locale: 'en' })).rejects.toThrow('Incomplete auth step layout');
     });
 
     it('refreshes a missing token and shares it with the login UI', async () => {

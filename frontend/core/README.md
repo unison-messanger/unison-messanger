@@ -89,6 +89,18 @@ To pin a deployed release, use `AUTH_REMOTE_MODE=published` and a URL such as `A
 
 Publishing updates the mutable `latest.json` pointer only after verifying a complete versioned release. The pointer is served with `Cache-Control: no-store`; release assets remain immutable, and previous versions stay available for open tabs. Auth uses `publicPath: 'auto'`, so chunks load relative to the actual versioned script URL. There is no `/auth/remoteEntry.js` alias in core. See [auth runtime and deployment details](../microfonts/auth/README.md#runtime-url-and-deployment).
 
+## Settings remote
+
+The independently built [settings microfrontend](../microfronts/settings/README.md)
+provides desktop/mobile `/settings` pages and interface language selection.
+Run `npm run dev:settings` from `frontend` alongside core (port 3003).
+Use `npm run build:settings` / `npm run start:settings` for its production artifact.
+Core loads `settings/desktop` or `settings/mobile` lazily through Module Federation.
+Set `SETTINGS_REMOTE_URL` on the core server to select another remote URL.
+The default is `http://localhost:3003/remoteEntry.js` in development and
+`/microfrontends/settings/remoteEntry.js` in production. Deployment must serve
+the remote's complete `dist` at that path or configure a different URL.
+
 ## UI kit
 
 Import reusable UI from the package, and load its CSS once in the app:

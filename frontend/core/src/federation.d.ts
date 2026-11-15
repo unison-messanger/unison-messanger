@@ -23,3 +23,13 @@ declare module 'auth/mobile' {
     export const MobileLoginPage: import('react').FC;
     export const MobileLoginForm: import('react').FC;
 }
+
+declare module 'settings/desktop' {
+    export const SETTINGS_CONTRACT_VERSION: import('../../contracts/settings').SettingsDesktopModule['SETTINGS_CONTRACT_VERSION'];
+    export const DesktopSettingsPage: import('../../contracts/settings').SettingsDesktopModule['DesktopSettingsPage'];
+}
+
+declare module 'settings/mobile' {
+    export const SETTINGS_CONTRACT_VERSION: import('../../contracts/settings').SettingsMobileModule['SETTINGS_CONTRACT_VERSION'];
+    export const MobileSettingsPage: import('../../contracts/settings').SettingsMobileModule['MobileSettingsPage'];
+}

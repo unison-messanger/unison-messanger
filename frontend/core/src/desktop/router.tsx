@@ -7,6 +7,7 @@ import { FriendsSearchPage } from './pages/FriendsSearchPage';
 import { HomePage } from './pages/HomePage';
 import { DesktopLoginPage } from 'auth/desktop';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export const router = createBrowserRouter([
     {
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
             { path: '/', element: <HomePage /> },
             { path: '/chats/:chatId', element: <ChatPage /> },
             { path: '/friends/search', element: <FriendsSearchPage /> },
+            { path: '/settings', element: <SettingsPage /> },
         ],
     },
     { path: '*', element: <Navigate to="/" replace /> },
