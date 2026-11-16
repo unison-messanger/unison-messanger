@@ -9,7 +9,7 @@ interface RoomResponse {
     name?: string;
     member_ids: string[];
     last_message?: { content?: string; kind?: string; created_at: string };
-    updated_at: string;
+    created_at: string;
     unread_count: number;
     last_read_at?: string | null;
     peer_last_read_at?: string | null;
@@ -31,6 +31,7 @@ export async function createDirectChat(peerUserId: string): Promise<Chat> {
 
     return {
         id: room.id,
+        type: 'direct',
         peerUserId: peers[0] ?? peerUserId,
         memberIds: room.member_ids,
         title: room.name || peer.title,
@@ -38,7 +39,7 @@ export async function createDirectChat(peerUserId: string): Promise<Chat> {
         peerUsername: peer.username,
         lastMessage: room.last_message?.content ?? '',
         lastMessageKind: room.last_message?.kind,
-        lastMessageAt: room.last_message?.created_at ?? room.updated_at,
+        lastMessageAt: room.last_message?.created_at ?? room.created_at,
         unreadCount: room.unread_count,
         lastReadAt: room.last_read_at ?? null,
         peerLastReadAt: room.peer_last_read_at ?? null,

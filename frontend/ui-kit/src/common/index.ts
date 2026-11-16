@@ -49,6 +49,7 @@ export * from './SidebarSearchResults/src';
 export * from './TelephoneInput/src';
 export * from './Text/src';
 export * from './TextArea/src';
+export * from './Trash/src';
 export * from './TypingIndicator/src';
 export * from './UnisonLogo/src';
 export * from './UnreadBadge/src';

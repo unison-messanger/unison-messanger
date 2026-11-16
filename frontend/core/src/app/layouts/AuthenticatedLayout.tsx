@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode, FC } from 'react';
+import { Suspense, type ComponentType, type ReactNode, type FC } from 'react';
 import { Outlet } from 'react-router';
 import type { UserProfile } from '@/entities/user';
 import { useRequireAuth } from '@/entities/user';
@@ -21,8 +21,10 @@ export const AuthenticatedLayout: FC<AuthenticatedLayoutProps> = ({ Layout }) =>
     }
 
     return (
-        <Layout profile={profile}>
-            <Outlet />
-        </Layout>
+        <Suspense fallback={<AuthLoading />}>
+            <Layout profile={profile}>
+                <Outlet />
+            </Layout>
+        </Suspense>
     );
 }

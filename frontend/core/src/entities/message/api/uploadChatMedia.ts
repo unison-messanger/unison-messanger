@@ -1,7 +1,7 @@
 import type { MessageKind } from '../model/types';
 import { ApiError } from '@/shared/api';
 import { getAccessToken } from 'auth/client';
-import { getApiBaseUrl } from '@/shared/config';
+import { getChatApiBaseUrl } from '@/shared/config';
 
 export type UploadedMedia = {
     mediaKey: string;
@@ -46,7 +46,7 @@ export async function uploadChatMedia(
     }
 
     const response = await fetch(
-        `${getApiBaseUrl()}/v1/rooms/${encodeURIComponent(chatId)}/media`,
+        `${getChatApiBaseUrl()}/v1/rooms/${encodeURIComponent(chatId)}/media`,
         {
             method: 'POST',
             headers: {

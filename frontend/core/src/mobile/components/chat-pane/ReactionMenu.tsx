@@ -10,17 +10,24 @@ interface ReactionMenuProps {
     onSelect: (reaction: ReactionEmojiId) => void;
     onReply: () => void;
     onCopy: () => void;
+    onDeleteForMe: () => void;
+    deleteForEveryone?: { label: string; onSelect: () => void };
     onClose: () => void;
     children: ReactNode;
 }
 
-export const ReactionMenu: FC<ReactionMenuProps> = props => {
+export const ReactionMenu: FC<ReactionMenuProps> = ({ onDeleteForMe, ...props }) => {
     const { t } = useTranslation();
-    return <MobileReactionMenu {...props} labels={{
-        reactionMenu: t('messenger.reactionMenu'),
-        messageMenu: t('messenger.messageMenu'),
-        reply: t('messenger.reply'),
-        copy: t('messenger.copy'),
-        reactions: { heart: t('messenger.reactionHeart'), clown: t('messenger.reactionClown'), monkey: t('messenger.reactionMonkey'), laugh: t('messenger.reactionLaugh'), cry: t('messenger.reactionCry') },
-    }} />;
+    return <MobileReactionMenu
+        {...props}
+        deleteForMe={{ label: t('messenger.deleteForMe'), onSelect: onDeleteForMe }}
+        labels={{
+            reactionMenu: t('messenger.reactionMenu'),
+            messageMenu: t('messenger.messageMenu'),
+            reply: t('messenger.reply'),
+            copy: t('messenger.copy'),
+            delete: t('messenger.delete'),
+            reactions: { heart: t('messenger.reactionHeart'), clown: t('messenger.reactionClown'), monkey: t('messenger.reactionMonkey'), laugh: t('messenger.reactionLaugh'), cry: t('messenger.reactionCry') },
+        }}
+    />;
 };

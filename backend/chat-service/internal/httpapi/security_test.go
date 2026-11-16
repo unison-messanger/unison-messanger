@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crucified999/chat-service/internal/chat"
 	"github.com/crucified999/chat-service/internal/models"
 )
 
@@ -53,5 +54,29 @@ func TestValidPlaintextMessageShapeIsAccepted(t *testing.T) {
 	}
 	if input.Content != "hello" || input.Kind != "text" {
 		t.Fatalf("unexpected input: %+v", input)
+	}
+}
+
+func TestDeleteMessageRejectsInvalidRequests(t *testing.T) {
+	api := &API{service: &chat.Service{}}
+	const roomID = "7c2d4207-2425-41bc-b96d-f86dd99d81be"
+	const messageID = "b5283d83-3b6c-4b33-90ca-1919ce54776d"
+	for _, tc := range []struct {
+		name, messageID, body string
+	}{
+		{"missing scope", messageID, `{}`},
+		{"invalid scope", messageID, `{"scope":"other"}`},
+		{"invalid message ID", "invalid", `{"scope":"self"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader(tc.body))
+			request.SetPathValue("roomID", roomID)
+			request.SetPathValue("messageID", tc.messageID)
+			response := httptest.NewRecorder()
+			api.deleteMessage(response, request)
+			if response.Code != http.StatusBadRequest {
+				t.Errorf("delete message status = %d, want %d", response.Code, http.StatusBadRequest)
+			}
+		})
 	}
 }

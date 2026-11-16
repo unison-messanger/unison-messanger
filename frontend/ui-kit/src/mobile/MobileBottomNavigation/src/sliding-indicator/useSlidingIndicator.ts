@@ -24,7 +24,7 @@ interface SlidingIndicatorParams {
   indicatorRef: RefObject<HTMLElement | null>;
   maskRef: RefObject<HTMLElement | null>;
   maskInnerRef: RefObject<HTMLElement | null>;
-  baseListRef: RefObject<HTMLElement | null>;
+  maskHoleRef: RefObject<SVGRectElement | null>;
   itemRefs: MutableRefObject<(HTMLElement | null)[]>;
   activeIndex: number;
   itemCount: number;
@@ -36,7 +36,7 @@ export function useSlidingIndicator({
   indicatorRef,
   maskRef,
   maskInnerRef,
-  baseListRef,
+  maskHoleRef,
   itemRefs,
   activeIndex,
   itemCount,
@@ -58,11 +58,11 @@ export function useSlidingIndicator({
       indicator: indicatorRef.current,
       mask: maskRef.current,
       maskInner: maskInnerRef.current,
-      baseList: baseListRef.current,
+      maskHole: maskHoleRef.current,
     });
 
     const hide = () => {
-      hideIndicator(indicatorRef.current, maskRef.current, baseListRef.current);
+      hideIndicator(indicatorRef.current, maskRef.current, maskHoleRef.current);
     };
 
     const paint = (stretch: number, visible: boolean) => {
@@ -182,11 +182,11 @@ export function useSlidingIndicator({
       detachDrag();
     };
   }, [
-    baseListRef,
     containerRef,
     indicatorRef,
     itemCount,
     itemRefs,
+    maskHoleRef,
     maskInnerRef,
     maskRef,
   ]);

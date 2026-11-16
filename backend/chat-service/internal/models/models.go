@@ -12,6 +12,9 @@ const (
 	MessageKindFile  = "file"
 	MessageKindVoice = "voice"
 
+	MessageDeleteScopeSelf     = "self"
+	MessageDeleteScopeEveryone = "everyone"
+
 	MaxAttachmentBytes = 32 << 20 // 32 MiB
 )
 

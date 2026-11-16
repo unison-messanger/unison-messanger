@@ -11,6 +11,7 @@ export interface ChatPreview {
 }
 
 export interface Chat extends ChatPreview {
+    type?: 'direct' | 'group';
     peerUserId: string;
     peerUsername: string | null;
     memberIds: string[];

@@ -16,6 +16,8 @@ export default defineConfig({
         },
         rollupOptions: {
             external: (id) => /^(react|react-dom|libphonenumber-js)(\/|$)/.test(id),
+            // Keep component modules available for route splitting in the app.
+            output: { preserveModules: true },
         },
         sourcemap: true,
     },

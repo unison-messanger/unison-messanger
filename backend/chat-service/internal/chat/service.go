@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -142,7 +143,7 @@ func (s *Service) ListMessages(
 		return models.MessagePage{}, fmt.Errorf("%w: invalid cursor", ErrInvalidInput)
 	}
 
-	items, err := s.messages.List(ctx, roomID, limit+1, beforeTime, beforeID)
+	items, err := s.messages.List(ctx, roomID, userID, limit+1, beforeTime, beforeID)
 	if err != nil {
 		return models.MessagePage{}, err
 	}
@@ -205,11 +206,56 @@ func (s *Service) SendMessage(
 	if err != nil {
 		return models.Message{}, mapRepositoryError(err)
 	}
+	recipients, err := s.messages.VisibleParticipants(ctx, roomID, message.ID)
+	if err != nil {
+		return models.Message{}, err
+	}
+	if !slices.Contains(recipients, userID) {
+		return models.Message{}, ErrNotFound
+	}
 	s.enrichMessage(&message)
-	if err := s.publishRoomEvent(ctx, roomID, "message.created", message, ""); err != nil {
+	if err := s.publishEvent(ctx, recipients, "message.created", message); err != nil {
 		return message, fmt.Errorf("publish message: %w", err)
 	}
 	return message, nil
+}
+
+func (s *Service) DeleteMessage(ctx context.Context, userID, roomID, messageID, scope string) error {
+	roomUUID, err := uuid.Parse(roomID)
+	if err != nil {
+		return fmt.Errorf("%w: invalid room id", ErrInvalidInput)
+	}
+	messageUUID, err := uuid.Parse(messageID)
+	if err != nil {
+		return fmt.Errorf("%w: invalid message id", ErrInvalidInput)
+	}
+	if scope != models.MessageDeleteScopeSelf && scope != models.MessageDeleteScopeEveryone {
+		return fmt.Errorf("%w: invalid deletion scope", ErrInvalidInput)
+	}
+	roomID = roomUUID.String()
+	if err := s.requireMember(ctx, roomID, userID); err != nil {
+		return err
+	}
+
+	messageID = messageUUID.String()
+	data := map[string]string{"room_id": roomID, "message_id": messageID}
+	if scope == models.MessageDeleteScopeSelf {
+		if err := s.messages.Hide(ctx, roomID, userID, messageID); err != nil {
+			return mapRepositoryError(err)
+		}
+		return s.publishEvent(ctx, []string{userID}, "message.deleted", data)
+	}
+	roomType, err := s.rooms.GetType(ctx, roomID)
+	if err != nil {
+		return mapRepositoryError(err)
+	}
+	if roomType != models.RoomTypeDirect {
+		return ErrForbidden
+	}
+	if err := s.messages.DeleteForEveryone(ctx, roomID, messageID); err != nil {
+		return mapRepositoryError(err)
+	}
+	return s.publishRoomEvent(ctx, roomID, "message.deleted", data, "")
 }
 
 func (s *Service) SetTyping(
@@ -236,9 +282,9 @@ func (s *Service) AddReaction(
 	}
 	reaction, err := s.messages.AddReaction(ctx, roomID, userID, messageID, reactionStr)
 	if err != nil {
-		return models.MessageReaction{}, err
+		return models.MessageReaction{}, mapRepositoryError(err)
 	}
-	if err := s.publishRoomEvent(ctx, roomID, "reaction.updated", map[string]any{
+	if err := s.publishMessageEvent(ctx, roomID, messageID, "reaction.updated", map[string]any{
 		"room_id":    roomID,
 		"message_id": reaction.MessageID,
 		"user_id":    reaction.UserID,
@@ -258,9 +304,9 @@ func (s *Service) RemoveReaction(
 		return err
 	}
 	if err := s.messages.RemoveReaction(ctx, roomID, userID, messageID, reactionStr); err != nil {
-		return err
+		return mapRepositoryError(err)
 	}
-	if err := s.publishRoomEvent(ctx, roomID, "reaction.updated", map[string]any{
+	if err := s.publishMessageEvent(ctx, roomID, messageID, "reaction.updated", map[string]any{
 		"room_id":    roomID,
 		"message_id": messageID,
 		"user_id":    userID,
@@ -281,9 +327,9 @@ func (s *Service) AddReply(
 	}
 	reply, err := s.messages.AddReply(ctx, roomID, userID, messageID, replyID)
 	if err != nil {
-		return models.MessageReply{}, err
+		return models.MessageReply{}, mapRepositoryError(err)
 	}
-	if err := s.publishRoomEvent(ctx, roomID, "reply.updated", map[string]any{
+	if err := s.publishMessageEvent(ctx, roomID, messageID, "reply.updated", map[string]any{
 		"room_id":    roomID,
 		"message_id": reply.MessageID,
 		"user_id":    userID,
@@ -369,7 +415,7 @@ func (s *Service) OpenAttachment(
 	if err := s.requireMember(ctx, roomID, userID); err != nil {
 		return models.MessageAttachment{}, media.Object{}, err
 	}
-	attachment, err := s.messages.GetAttachment(ctx, roomID, attachmentID)
+	attachment, err := s.messages.GetAttachment(ctx, roomID, userID, attachmentID)
 	if err != nil {
 		return models.MessageAttachment{}, media.Object{}, mapRepositoryError(err)
 	}
@@ -600,6 +646,18 @@ func (s *Service) publishRoomEvent(
 	if excludeUserID != "" {
 		recipients = withoutValue(recipients, excludeUserID)
 	}
+	return s.publishEvent(ctx, recipients, eventType, data)
+}
+
+func (s *Service) publishMessageEvent(ctx context.Context, roomID, messageID, eventType string, data any, excludeUserID string) error {
+	recipients, err := s.messages.VisibleParticipants(ctx, roomID, messageID)
+	if err != nil {
+		return err
+	}
+	return s.publishEvent(ctx, withoutValue(recipients, excludeUserID), eventType, data)
+}
+
+func (s *Service) publishEvent(ctx context.Context, recipients []string, eventType string, data any) error {
 	payload, err := json.Marshal(map[string]any{"type": eventType, "data": data})
 	if err != nil {
 		return err

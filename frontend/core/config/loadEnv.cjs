@@ -6,7 +6,7 @@ function loadEnv(rootDir, env = process.env) {
     const base = path.join(rootDir, '.env');
     const local = path.join(rootDir, '.env.local');
     const configuredEnv = {};
-    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'SETTINGS_REMOTE_URL', 'PUBLIC_MEDIA_URL', 'PUBLIC_API_URL', 'NEXT_PUBLIC_API_URL']) {
+    for (const key of ['AUTH_REMOTE_MODE', 'AUTH_REMOTE_URL', 'AUTH_LOCAL_REMOTE_URL', 'SETTINGS_REMOTE_URL', 'PUBLIC_MEDIA_URL', 'PUBLIC_API_URL', 'NEXT_PUBLIC_API_URL', 'PUBLIC_CHAT_API_URL']) {
         if (env[key] !== undefined) configuredEnv[key] = env[key];
     }
 
@@ -23,8 +23,10 @@ function loadEnv(rootDir, env = process.env) {
 }
 
 function getPublicEnv(env = process.env) {
+    const apiUrl = env.PUBLIC_API_URL || env.NEXT_PUBLIC_API_URL;
     return {
-        PUBLIC_API_URL: env.PUBLIC_API_URL || env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
+        PUBLIC_API_URL: apiUrl || 'http://localhost:4000',
+        PUBLIC_CHAT_API_URL: env.PUBLIC_CHAT_API_URL || apiUrl || 'http://localhost:8080',
         PUBLIC_MEDIA_URL:
             env.PUBLIC_MEDIA_URL ||
             env.NEXT_PUBLIC_MEDIA_URL ||

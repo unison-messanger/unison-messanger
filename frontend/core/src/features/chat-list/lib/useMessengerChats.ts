@@ -18,13 +18,15 @@ export function useMessengerChats() {
 
     useEffect(() => {
         let active = true;
+        let latestRequest = 0;
         const refresh = () => {
+            const request = ++latestRequest;
             void listChats()
                 .then((items) => {
-                    if (active) setChats(items);
+                    if (active && request === latestRequest) setChats(items);
                 })
                 .catch(() => {
-                    if (active) setChats([]);
+                    if (active && request === latestRequest) setChats([]);
                 });
         };
         refresh();
@@ -52,7 +54,12 @@ export function useMessengerChats() {
         const unsubscribe = subscribeChatSocket(token, (rawData) => {
             try {
                 const payload = JSON.parse(rawData) as ChatListWsPayload;
-                if (payload.type === 'message.created' || payload.type === 'message.read') {
+                if (
+                    payload.type === 'ready' ||
+                    payload.type === 'message.created' ||
+                    payload.type === 'message.read' ||
+                    payload.type === 'message.deleted'
+                ) {
                     scheduleRefresh();
                 }
             } catch {

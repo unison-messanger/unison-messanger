@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getAccessToken, setAccessToken } from 'auth/client';
 import { apiRequest } from '@/shared/api/http/client';
 import { chatRequest } from '@/shared/api/http/chatClient';
@@ -7,12 +7,14 @@ import { uploadChatMedia } from '@/entities/message/api/uploadChatMedia';
 import { fetchAttachmentBlob } from '@/entities/message/api/fetchAttachment';
 import { authClient, clearAccessToken } from './index';
 
-vi.mock('@/shared/config', () => ({
-    getApiBaseUrl: () => 'https://api.example.test',
-}));
+beforeEach(() => {
+    vi.stubEnv('PUBLIC_API_URL', 'https://api.example.test');
+    vi.stubEnv('PUBLIC_CHAT_API_URL', 'https://chat.example.test');
+});
 
 afterEach(() => {
     clearAccessToken();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
 });
 
@@ -47,7 +49,7 @@ it('uses the auth workspace token for core API requests and logout', async () =>
     expect(getAccessToken()).toBeNull();
 });
 
-it('uses the common public API origin and token for profiles, chats, uploads, downloads and WebSocket', async () => {
+it('uses the gateway for profiles and the chat origin for chats, attachments and WebSocket', async () => {
     setAccessToken('shared-token');
     const fetchMock = vi.fn()
         .mockResolvedValueOnce(Response.json({ id: 'user-1' }))
@@ -73,14 +75,14 @@ it('uses the common public API origin and token for profiles, chats, uploads, do
     try {
         expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
             'https://api.example.test/users/me',
-            'https://api.example.test/v1/rooms',
-            'https://api.example.test/v1/rooms/room-1/media',
-            'https://api.example.test/v1/rooms/room-1/attachments/attachment-1',
+            'https://chat.example.test/v1/rooms',
+            'https://chat.example.test/v1/rooms/room-1/media',
+            'https://chat.example.test/v1/rooms/room-1/attachments/attachment-1',
         ]);
         for (const [, options] of fetchMock.mock.calls) {
             expect(options.headers.Authorization).toBe('Bearer shared-token');
         }
-        expect(connect).toHaveBeenCalledWith('wss://api.example.test/ws', ['bearer', 'shared-token']);
+        expect(connect).toHaveBeenCalledWith('wss://chat.example.test/ws', ['bearer', 'shared-token']);
     } finally {
         unsubscribe();
     }

@@ -49,7 +49,7 @@ function FocusedPaneDemo() {
     });
     const focusedBubble = position ? createElement(MobileReactionMenu, {
         position, isMine: false,
-        labels: { reactionMenu: 'Add reaction', messageMenu: 'Message actions', reply: 'Reply', copy: 'Copy', reactions: { heart: 'Heart', clown: 'Clown', monkey: 'Monkey', laugh: 'Laugh', cry: 'Cry' } },
+        labels: { reactionMenu: 'Add reaction', messageMenu: 'Message actions', reply: 'Reply', copy: 'Copy', delete: 'Delete', reactions: { heart: 'Heart', clown: 'Clown', monkey: 'Monkey', laugh: 'Laugh', cry: 'Cry' } },
         onSelect: () => setPosition(null), onReply: () => setPosition(null), onCopy: () => setPosition(null), onClose: () => setPosition(null),
         children: bubble,
     }) : bubble;

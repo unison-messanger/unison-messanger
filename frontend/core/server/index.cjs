@@ -125,6 +125,7 @@ const runtimeConfig = getRuntimeConfig();
 const securityHeaders = getSecurityHeaders({
     isDev: false,
     publicApiUrl: publicEnv.PUBLIC_API_URL,
+    publicChatApiUrl: publicEnv.PUBLIC_CHAT_API_URL,
     publicMediaUrl: publicEnv.PUBLIC_MEDIA_URL,
     ...runtimeConfig,
 });

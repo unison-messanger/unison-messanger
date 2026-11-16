@@ -3,10 +3,9 @@
 REST + WebSocket chat service. PostgreSQL stores rooms, membership and
 plaintext messages. Redis Pub/Sub fans out events between replicas.
 
-The public API origin is `http://localhost:8000`, shared with auth/users/layout
-through the [Nginx reverse proxy](../README.md). Chat listens on
-`127.0.0.1:8080` by default. Nginx forwards `/v1/*` and `/ws` directly to chat.
-Set `PUBLIC_BASE_URL` to the public API origin so attachment links use the proxy.
+Chat serves `/v1/*` and `/ws` directly at `http://localhost:8080` by default
+and listens on `127.0.0.1:8080`. Set `PUBLIC_BASE_URL` to the browser-facing chat
+origin used in attachment links.
 
 ## Run
 
@@ -14,8 +13,8 @@ Set `PUBLIC_BASE_URL` to the public API origin so attachment links use the proxy
 2. Copy `.env.example` to `.env` and set `JWT_SECRET` to the same value as
    auth-service.
 3. Run `go run ./cmd/server`.
-4. From the repository root, run `yarn --cwd backend start:proxy` if the proxy
-   is not already running. `yarn --cwd backend start` starts both chat and proxy.
+
+From the repository root, `yarn --cwd backend start` starts chat with the other services.
 
 Migrations run under a PostgreSQL advisory lock.
 

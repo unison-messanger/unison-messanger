@@ -5,7 +5,7 @@ import {
     pickLatestMessage,
 } from '@/entities/chat-pane/lib/readReceipts';
 import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScroll';
-import type { Message, MessageReaction } from '@/entities/message';
+import type { DeleteMessageScope, Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useEffect, useMemo, useRef, type FC } from 'react';
 import { DesktopMessageList } from '@unison-messanger/ui-kit';
@@ -20,6 +20,8 @@ interface MessageListProps {
     onIncomingFullyVisible: (message: Message) => void;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
+    onDelete: (messageId: string, scope: DeleteMessageScope) => void;
+    deleteForEveryoneLabel?: string;
 }
 
 export const MessageList: FC<MessageListProps> = ({
@@ -31,6 +33,8 @@ export const MessageList: FC<MessageListProps> = ({
     onIncomingFullyVisible,
     onReactionChange,
     onReply,
+    onDelete,
+    deleteForEveryoneLabel,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef(new Map<string, HTMLDivElement>());
@@ -137,7 +141,16 @@ export const MessageList: FC<MessageListProps> = ({
             items={messages.map((message, index) => ({
                 id: message.id,
                 isMine: message.isMine,
-                content: <MessageBubble chatId={chatId} message={message} hasTail={messages[index + 1]?.senderId !== message.senderId} userPreviews={userPreviews} onReactionChange={onReactionChange} onReply={onReply} />,
+                content: <MessageBubble
+                    chatId={chatId}
+                    message={message}
+                    hasTail={messages[index + 1]?.senderId !== message.senderId}
+                    userPreviews={userPreviews}
+                    onReactionChange={onReactionChange}
+                    onReply={onReply}
+                    onDelete={onDelete}
+                    deleteForEveryoneLabel={deleteForEveryoneLabel}
+                />,
             }))}
         />
     );

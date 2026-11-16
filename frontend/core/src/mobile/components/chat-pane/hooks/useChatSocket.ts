@@ -7,26 +7,26 @@ import {
     toPeerPresence,
 } from '@/entities/chat-pane/model/toPeerPresence';
 import { getAccessToken } from 'auth/client';
-import { getApiBaseUrl } from '@/shared/config';
+import { getChatWebSocketUrl } from '@/shared/config';
 
 const PEER_TYPING_TIMEOUT_MS = 5000;
 
 interface UseChatSocketProps {
     chatId: string;
-    onMessageCreated: () => void;
+    onHistoryChanged: () => void;
+    onMessageDeleted: (messageId: string) => void;
     onMessageRead: (readerId: string, readAt: string, messageId?: string) => void;
     onReactionUpdated: (messageId: string, userId: string, reaction: string | null, createdAt: string) => void;
-    onReplyUpdated: () => void;
     onPresenceUpdated: (userId: string, presence: PeerPresence) => void;
     onTypingUpdated: (userId: string, isTyping: boolean) => void;
 }
 
 export function useChatSocket({
     chatId,
-    onMessageCreated,
+    onHistoryChanged,
+    onMessageDeleted,
     onMessageRead,
     onReactionUpdated,
-    onReplyUpdated,
     onPresenceUpdated,
     onTypingUpdated,
 }: UseChatSocketProps) {
@@ -34,10 +34,10 @@ export function useChatSocket({
     const peerTypingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Event callbacks stay current without reconnecting on every render.
-    const handleMessageCreated = useEffectEvent(onMessageCreated);
+    const handleHistoryChanged = useEffectEvent(onHistoryChanged);
+    const handleMessageDeleted = useEffectEvent(onMessageDeleted);
     const handleMessageRead = useEffectEvent(onMessageRead);
     const handleReactionUpdated = useEffectEvent(onReactionUpdated);
-    const handleReplyUpdated = useEffectEvent(onReplyUpdated);
     const handlePresenceUpdated = useEffectEvent(onPresenceUpdated);
     const handleTypingUpdated = useEffectEvent(onTypingUpdated);
 
@@ -60,9 +60,7 @@ export function useChatSocket({
         const token = getAccessToken();
         if (!token) return;
 
-        const url = new URL('/ws', getApiBaseUrl());
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(url, ['bearer', token]);
+        const socket = new WebSocket(getChatWebSocketUrl(), ['bearer', token]);
         socketRef.current = socket;
 
         socket.onmessage = (event) => {
@@ -89,12 +87,24 @@ export function useChatSocket({
                     if (senderId) {
                         handleTypingUpdated(senderId, false);
                     }
-                    handleMessageCreated();
+                    handleHistoryChanged();
                     return;
                 }
 
-                if (payload.type === 'reply.updated' && payload.data?.room_id === chatId) {
-                    handleReplyUpdated();
+                if (
+                    payload.type === 'ready' ||
+                    (payload.type === 'reply.updated' && payload.data?.room_id === chatId)
+                ) {
+                    handleHistoryChanged();
+                    return;
+                }
+
+                if (
+                    payload.type === 'message.deleted' &&
+                    payload.data?.room_id === chatId &&
+                    payload.data.message_id
+                ) {
+                    handleMessageDeleted(payload.data.message_id);
                     return;
                 }
 

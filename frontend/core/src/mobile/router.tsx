@@ -1,13 +1,17 @@
+import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AuthenticatedLayout } from '@/app/layouts/AuthenticatedLayout';
 import { AuthPageLayout } from './layouts/AuthPageLayout';
-import { MessengerLayout } from './widgets/messenger-layout';
-import { ChatPage } from './pages/ChatPage';
-import { FriendsSearchPage } from './pages/FriendsSearchPage';
 import { HomePage } from './pages/HomePage';
 import { MobileLoginPage } from 'auth/mobile';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+const MessengerLayout = lazy(() => import('./widgets/messenger-layout/MessengerLayout')
+    .then(({ MessengerLayout }) => ({ default: MessengerLayout })));
+const ChatPage = lazy(() => import('./pages/ChatPage').then(({ ChatPage }) => ({ default: ChatPage })));
+const FriendsSearchPage = lazy(() => import('./pages/FriendsSearchPage')
+    .then(({ FriendsSearchPage }) => ({ default: FriendsSearchPage })));
 
 export const router = createBrowserRouter([
     {

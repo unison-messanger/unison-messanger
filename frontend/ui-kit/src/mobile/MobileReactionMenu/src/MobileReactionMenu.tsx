@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type FC } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type FC } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy } from '../../../common/Copy/src';
 import { Reply } from '../../../common/Reply/src';
 import { REACTION_EMOJI_IDS, ReactionEmoji, type ReactionEmojiId } from '../../../common/ReactionEmoji/src';
 import { Text } from '../../../common/Text/src';
+import { Trash } from '../../../common/Trash/src';
 import styles from './MobileReactionMenu.module.css';
 
 const VIEWPORT_PADDING = 16;
@@ -16,6 +17,7 @@ export interface MobileReactionMenuLabels {
     messageMenu: string;
     reply: string;
     copy: string;
+    delete: string;
 }
 export interface MobileReactionMenuProps {
     position: MobileReactionMenuPosition;
@@ -24,6 +26,8 @@ export interface MobileReactionMenuProps {
     onSelect: (reaction: ReactionEmojiId) => void;
     onReply: () => void;
     onCopy: () => void;
+    deleteForMe?: { label: string; onSelect: () => void };
+    deleteForEveryone?: { label: string; onSelect: () => void };
     onClose: () => void;
     children: ReactNode;
 }
@@ -42,11 +46,40 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
     onSelect,
     onReply,
     onCopy,
+    deleteForMe,
+    deleteForEveryone,
     onClose,
     children,
 }) => {
     const placeholderRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
+    const messageRef = useRef<HTMLDivElement>(null);
+    const actionsRef = useRef<HTMLDivElement>(null);
+    const [deleteMenuLayout, setDeleteMenuLayout] = useState<{
+        stageWidth: number;
+        messageHeight: number;
+        maxMenuHeight: number;
+    } | null>(null);
+    const isDeleteMenuOpen = deleteMenuLayout !== null;
+
+    const openDeleteMenu = () => {
+        const stage = stageRef.current;
+        const message = messageRef.current;
+        const actions = actionsRef.current;
+        if (!stage || !message || !actions) return;
+
+        setDeleteMenuLayout({
+            stageWidth: stage.getBoundingClientRect().width,
+            messageHeight: message.getBoundingClientRect().height,
+            maxMenuHeight: actions.getBoundingClientRect().height,
+        });
+    };
+
+    useLayoutEffect(() => {
+        if (isDeleteMenuOpen) {
+            actionsRef.current?.querySelector('button')?.focus({ preventScroll: true });
+        }
+    }, [isDeleteMenuOpen]);
 
     useLayoutEffect(() => {
         const stage = stageRef.current;
@@ -74,7 +107,7 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
         );
         stage.style.top = `${top}px`;
 
-        const messageEl = stage.querySelector(`.${styles.messageFocusMessage}`);
+        const messageEl = messageRef.current?.firstElementChild;
         if (!(messageEl instanceof HTMLElement)) {
             stage.dataset.ready = 'true';
             return;
@@ -164,7 +197,8 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
                         ? styles.messageFocusStageMine
                         : styles.messageFocusStageTheirs,
                 ].join(' ')}
-                style={{ minWidth: Math.max(position.width, 180) }}
+                style={{ minWidth: Math.max(position.width, 180), width: deleteMenuLayout?.stageWidth }}
+                data-delete-menu={isDeleteMenuOpen}
             >
                 <div
                     className={styles.reactionMenu}
@@ -185,34 +219,76 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
                     ))}
                 </div>
                 <div
+                    ref={messageRef}
                     className={styles.messageFocusMessage}
-                    style={{ width: position.width }}
+                    style={{ width: position.width, height: deleteMenuLayout?.messageHeight }}
                 >
                     {children}
                 </div>
                 <div
+                    ref={actionsRef}
                     className={styles.messageActionsMenu}
                     role="menu"
-                    aria-label={labels.messageMenu}
+                    aria-label={isDeleteMenuOpen ? labels.delete : labels.messageMenu}
+                    style={{ maxHeight: deleteMenuLayout?.maxMenuHeight }}
                 >
-                    <button
-                        type="button"
-                        role="menuitem"
-                        className={styles.messageActionItem}
-                        onClick={onReply}
-                    >
-                        <Reply width={20} height={20} />
-                        <Text>{labels.reply}</Text>
-                    </button>
-                    <button
-                        type="button"
-                        role="menuitem"
-                        className={styles.messageActionItem}
-                        onClick={onCopy}
-                    >
-                        <Copy width={20} height={20} />
-                        <Text>{labels.copy}</Text>
-                    </button>
+                    {isDeleteMenuOpen ? (
+                        <div className={styles.deleteOptions}>
+                            {deleteForMe && (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={`${styles.messageActionItem} ${styles.deleteAction} ${styles.deleteOption}`}
+                                    onClick={deleteForMe.onSelect}
+                                >
+                                    <Text>{deleteForMe.label}</Text>
+                                </button>
+                            )}
+                            {deleteForEveryone && (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={`${styles.messageActionItem} ${styles.deleteAction} ${styles.deleteOption}`}
+                                    onClick={deleteForEveryone.onSelect}
+                                >
+                                    <Text>{deleteForEveryone.label}</Text>
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                className={styles.messageActionItem}
+                                onClick={onReply}
+                            >
+                                <Reply width={20} height={20} />
+                                <Text>{labels.reply}</Text>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                className={styles.messageActionItem}
+                                onClick={onCopy}
+                            >
+                                <Copy width={20} height={20} />
+                                <Text>{labels.copy}</Text>
+                            </button>
+                            {(deleteForMe || deleteForEveryone) && (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    aria-haspopup="menu"
+                                    className={`${styles.messageActionItem} ${styles.deleteAction}`}
+                                    onClick={openDeleteMenu}
+                                >
+                                    <Trash width={20} height={20} />
+                                    <Text>{labels.delete}</Text>
+                                </button>
+                            )}
+                        </>
+                    )}
                 </div>
             </div>
         </div>,

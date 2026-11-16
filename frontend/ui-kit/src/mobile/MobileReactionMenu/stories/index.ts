@@ -7,7 +7,18 @@ import { MobileReactionMenu } from '../src';
 const meta = {
     title: 'Chat/Mobile/ReactionMenu',
     component: MobileReactionMenu,
-    args: { position: { left: 80, top: 180, width: 260, height: 65 }, isMine: false, labels: { reactionMenu: 'Add reaction', messageMenu: 'Message actions', reply: 'Reply', copy: 'Copy', reactions: { heart: 'Heart', clown: 'Clown', monkey: 'Monkey', laugh: 'Laugh', cry: 'Cry' } }, onSelect: fn(), onReply: fn(), onCopy: fn(), onClose: fn(), children: createElement(Text<'div'>, { as: 'div', style: { padding: 16, borderRadius: 16, background: 'var(--bubble-theirs)' }, children: 'A message with reactions and actions' }) },
+    args: {
+        position: { left: 80, top: 180, width: 260, height: 65 },
+        isMine: false,
+        labels: { reactionMenu: 'Add reaction', messageMenu: 'Message actions', reply: 'Reply', copy: 'Copy', delete: 'Delete', reactions: { heart: 'Heart', clown: 'Clown', monkey: 'Monkey', laugh: 'Laugh', cry: 'Cry' } },
+        onSelect: fn(),
+        onReply: fn(),
+        onCopy: fn(),
+        deleteForMe: { label: 'Delete for me', onSelect: fn() },
+        deleteForEveryone: { label: 'Delete for me and Alex', onSelect: fn() },
+        onClose: fn(),
+        children: createElement(Text<'div'>, { as: 'div', style: { padding: 16, borderRadius: 16, background: 'var(--bubble-theirs)' }, children: 'A message with reactions and actions' }),
+    },
     decorators: [Story => createElement('div', { style: { minHeight: 420 }, children: createElement(Story) })],
 } satisfies Meta<typeof MobileReactionMenu>;
 

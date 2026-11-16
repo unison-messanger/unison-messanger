@@ -3,7 +3,7 @@ import { formatBytes } from '@/entities/chat-pane/lib/formatBytes';
 import { formatMessageTime } from '@/entities/chat-pane/lib/formatMessageTime';
 import { useAuthenticatedMediaUrl } from '@/entities/chat-pane/lib/useAuthenticatedMediaUrl';
 import { useMessageReactionMenu } from '@/entities/chat-pane/lib/useMessageReactionMenu';
-import { addReaction, removeReaction, type Message, type MessageAttachment as Attachment, type MessageReaction } from '@/entities/message';
+import { addReaction, removeReaction, type DeleteMessageScope, type Message, type MessageAttachment as Attachment, type MessageReaction } from '@/entities/message';
 import { downloadAttachmentFile } from '@/entities/message/api/fetchAttachment';
 import type { UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
@@ -28,7 +28,9 @@ export const MessageBubble: FC<{
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
-}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply }) => {
+    onDelete: (messageId: string, scope: DeleteMessageScope) => void;
+    deleteForEveryoneLabel?: string;
+}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply, onDelete, deleteForEveryoneLabel }) => {
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
     const ownUserId = useMemo(() => {
@@ -72,6 +74,11 @@ export const MessageBubble: FC<{
         closeMenu();
         void copyToClipboard(message.content);
     }, [closeMenu, message]);
+
+    const handleDelete = (scope: DeleteMessageScope) => {
+        closeMenu();
+        onDelete(message.id, scope);
+    };
 
     const handleSelectReaction = useCallback(
         async (reaction: ReactionEmojiId) => {
@@ -148,5 +155,21 @@ export const MessageBubble: FC<{
         focused={Boolean(menuPosition)}
         interactionProps={menuPosition ? undefined : bubbleProps}
     />;
-    return menuPosition ? <ReactionMenu position={menuPosition} isMine={message.isMine} onSelect={reaction => { void handleSelectReaction(reaction); }} onReply={handleReply} onCopy={handleCopy} onClose={closeMenu}>{bubble}</ReactionMenu> : bubble;
+    return menuPosition ? (
+        <ReactionMenu
+            position={menuPosition}
+            isMine={message.isMine}
+            onSelect={reaction => { void handleSelectReaction(reaction); }}
+            onReply={handleReply}
+            onCopy={handleCopy}
+            onDeleteForMe={() => handleDelete('self')}
+            deleteForEveryone={deleteForEveryoneLabel ? {
+                label: deleteForEveryoneLabel,
+                onSelect: () => handleDelete('everyone'),
+            } : undefined}
+            onClose={closeMenu}
+        >
+            {bubble}
+        </ReactionMenu>
+    ) : bubble;
 };

@@ -10,10 +10,11 @@ import {
 import { preparePhotoOrVideo } from '@/entities/chat-pane/lib/prepareChatMedia';
 import type { ComposerAttachment, MessageComposerHandle } from '../MessageComposer';
 import { notifyChatsChanged } from '@/entities/chat';
+import { isApiError } from '@/shared/api';
 
 export function useComposer() {
     const [replyTo, setReplyTo] = useState<Message | null>(null);
-    const [sendError, setSendError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
     const composerRef = useRef<MessageComposerHandle>(null);
 
     const handleReply = useCallback((message: Message) => {
@@ -21,17 +22,13 @@ export function useComposer() {
         composerRef.current?.focus();
     }, []);
 
-    const clearReply = useCallback(() => {
-        setReplyTo(null);
-    }, []);
-
-    const clearSendError = useCallback(() => {
-        setSendError(null);
+    const clearReply = useCallback((messageId?: string) => {
+        setReplyTo((current) => !messageId || current?.id === messageId ? null : current);
     }, []);
 
     const handleSend = useCallback(
         async (chatId: string, text: string, attachments: ComposerAttachment[], refreshMessages: () => Promise<void>) => {
-            setSendError(null);
+            setActionError(null);
             const parentMessageId = replyTo?.id ?? null;
             try {
                 let createdMessageId: string | null = null;
@@ -99,14 +96,17 @@ export function useComposer() {
                 }
 
                 if (parentMessageId && createdMessageId) {
-                    await addReply(chatId, parentMessageId, createdMessageId);
+                    await addReply(chatId, parentMessageId, createdMessageId).catch((replyError: unknown) => {
+                        // The message was sent even if a concurrent deletion removed its reply target.
+                        if (!isApiError(replyError) || replyError.statusCode !== 404) throw replyError;
+                    });
                 }
 
                 setReplyTo(null);
                 await refreshMessages();
                 notifyChatsChanged();
             } catch (sendErr) {
-                setSendError(sendErr instanceof Error ? sendErr.message : 'Send failed');
+                setActionError(sendErr instanceof Error ? sendErr.message : 'Send failed');
                 throw sendErr;
             }
         },
@@ -115,11 +115,11 @@ export function useComposer() {
 
     return {
         replyTo,
-        sendError,
+        actionError,
+        setActionError,
         composerRef,
         handleReply,
         clearReply,
-        clearSendError,
         handleSend,
     };
 }

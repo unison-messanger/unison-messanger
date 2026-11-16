@@ -1,4 +1,5 @@
 export type {
+    DeleteMessageScope,
     Message,
     MessageAttachment,
     MessageKind,
@@ -7,6 +8,7 @@ export type {
     MessageReplyTo,
 } from './model/types';
 export { listMessages } from './api/listMessages';
+export { deleteMessage } from './api/deleteMessage';
 export { markMessageRead } from './api/markMessageRead';
 export { addReaction } from './api/addReaction';
 export { removeReaction } from './api/removeReaction';

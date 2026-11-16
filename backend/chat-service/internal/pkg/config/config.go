@@ -62,7 +62,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		Server: ServerConfig{
 			Address:           env.String("SERVER_ADDRESS", "127.0.0.1:8080"),
-			PublicBaseURL:     env.String("PUBLIC_BASE_URL", "http://localhost:8000"),
+			PublicBaseURL:     env.String("PUBLIC_BASE_URL", "http://localhost:8080"),
 			AllowedOrigins:    env.SplitCSV(env.String("ALLOWED_ORIGINS", "http://localhost:3000")),
 			ReadHeaderTimeout: env.Duration("READ_HEADER_TIMEOUT", 5*time.Second),
 			ShutdownTimeout:   env.Duration("SHUTDOWN_TIMEOUT", 15*time.Second),

@@ -136,6 +136,10 @@ func (r *RoomRepository) list(
 				  AND unread.created_at > mine.last_read_at
 				  AND unread.sender_id <> $1
 				  AND unread.deleted_at IS NULL
+				  AND NOT EXISTS (
+					SELECT 1 FROM chat_message_hides h
+					WHERE h.message_id = unread.id AND h.user_id = $1
+				  )
 			) AS unread_count
 		FROM chat_rooms r
 		JOIN chat_room_members mine ON mine.room_id = r.id AND mine.user_id = $1
@@ -143,8 +147,12 @@ func (r *RoomRepository) list(
 		LEFT JOIN LATERAL (
 			SELECT id, sender_id, client_id, content, kind,
 				created_at, edited_at, deleted_at
-			FROM chat_messages
-			WHERE room_id = r.id
+			FROM chat_messages message
+			WHERE message.room_id = r.id AND message.deleted_at IS NULL
+			  AND NOT EXISTS (
+				SELECT 1 FROM chat_message_hides h
+				WHERE h.message_id = message.id AND h.user_id = $1
+			  )
 			ORDER BY created_at DESC, id DESC
 			LIMIT 1
 		) last_msg ON TRUE
@@ -152,7 +160,7 @@ func (r *RoomRepository) list(
 		GROUP BY r.id, mine.last_read_at, last_msg.id, last_msg.sender_id,
 			last_msg.client_id, last_msg.content, last_msg.kind,
 			last_msg.created_at, last_msg.edited_at, last_msg.deleted_at
-		ORDER BY COALESCE(last_msg.created_at, r.updated_at) DESC
+		ORDER BY COALESCE(last_msg.created_at, r.created_at) DESC
 		LIMIT $2
 	`, userID, limit, nullableUUID(roomID))
 	if err != nil {
@@ -193,6 +201,12 @@ func (r *RoomRepository) list(
 		return nil, fmt.Errorf("iterate rooms: %w", err)
 	}
 	return result, nil
+}
+
+func (r *RoomRepository) GetType(ctx context.Context, roomID string) (string, error) {
+	var roomType string
+	err := r.db.Pool.QueryRow(ctx, "SELECT type FROM chat_rooms WHERE id = $1", roomID).Scan(&roomType)
+	return roomType, err
 }
 
 func (r *RoomRepository) IsMember(ctx context.Context, roomID, userID string) (bool, error) {

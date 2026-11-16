@@ -25,12 +25,15 @@ export interface MobileBottomNavigationProps {
 }
 
 export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items, activeIndex, onActiveIndexChange, renderLink, label }) => {
-    const filterId = `bottom-navigation-${useId().replace(/:/g, '')}`;
+    const id = `bottom-navigation-${useId().replace(/:/g, '')}`;
+    const filterId = `${id}-filter`;
+    const maskId = `${id}-inactive-mask`;
+    const inactiveMask = `url(#${maskId})`;
     const containerRef = useRef<HTMLElement>(null);
     const indicatorRef = useRef<HTMLDivElement>(null);
     const maskRef = useRef<HTMLDivElement>(null);
     const maskInnerRef = useRef<HTMLUListElement>(null);
-    const baseListRef = useRef<HTMLUListElement>(null);
+    const maskHoleRef = useRef<SVGRectElement>(null);
     const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
     itemRefs.current.length = items.length;
 
@@ -38,7 +41,7 @@ export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items,
         if (items[index] && index !== activeIndex) onActiveIndexChange(index);
     }, [items, activeIndex, onActiveIndexChange]);
 
-    useSlidingIndicator({ containerRef, indicatorRef, maskRef, maskInnerRef, baseListRef, itemRefs, activeIndex, itemCount: items.length, onCommitIndex });
+    useSlidingIndicator({ containerRef, indicatorRef, maskRef, maskInnerRef, maskHoleRef, itemRefs, activeIndex, itemCount: items.length, onCommitIndex });
 
     const renderOption = (item: MobileBottomNavigationItem, index: number, interactive: boolean) => {
         const content = <>
@@ -67,10 +70,14 @@ export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items,
                 <feFlood floodColor="currentColor" result="flood" />
                 <feComposite in="flood" in2="SourceAlpha" operator="in" />
             </filter>
+            <mask id={maskId} maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
+                <rect width="1" height="1" fill="white" />
+                <rect ref={maskHoleRef} fill="black" />
+            </mask>
         </svg>
         <nav ref={containerRef} className={`${styles.bottomOptions} liquidglass`} aria-label={label} style={{ '--active-icon-filter': `url(#${filterId})` } as CSSProperties}>
             <div ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
-            <ul ref={baseListRef} className={styles.list}>{items.map((item, index) => renderOption(item, index, true))}</ul>
+            <ul className={styles.list} style={{ maskImage: inactiveMask, WebkitMaskImage: inactiveMask }}>{items.map((item, index) => renderOption(item, index, true))}</ul>
             <div ref={maskRef} className={styles.activeMask} aria-hidden="true">
                 <ul ref={maskInnerRef} className={`${styles.list} ${styles.listActive}`}>{items.map((item, index) => renderOption(item, index, false))}</ul>
             </div>

@@ -1,5 +1,5 @@
 import { getAccessToken } from 'auth/client';
-import { getApiBaseUrl } from '@/shared/config';
+import { getChatApiBaseUrl } from '@/shared/config';
 import { ApiError } from './errors';
 
 export async function chatRequest<T>(
@@ -8,7 +8,7 @@ export async function chatRequest<T>(
 ): Promise<T> {
     const { body, headers, ...rest } = options;
     const token = getAccessToken();
-    const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    const response = await fetch(`${getChatApiBaseUrl()}${path}`, {
         ...rest,
         headers: {
             Accept: 'application/json',

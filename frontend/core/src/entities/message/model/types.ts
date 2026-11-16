@@ -1,4 +1,5 @@
 export type MessageKind = 'text' | 'image' | 'video' | 'file' | 'voice';
+export type DeleteMessageScope = 'self' | 'everyone';
 
 export interface MessageAttachment {
     id: string;

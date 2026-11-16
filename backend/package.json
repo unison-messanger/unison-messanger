@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "concurrently -k -n auth,gateway,notification,users,chat,media,layout,proxy -c cyan,green,yellow,blue,magenta,red,white,gray \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\" \"yarn start:layout\" \"yarn start:proxy\"",
+    "start": "concurrently -k -n auth,gateway,notification,users,chat,media,layout -c cyan,green,yellow,blue,magenta,red,white \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\" \"yarn start:layout\"",
     "start:go-auth": "yarn start",
     "start:auth": "yarn --cwd auth-service start:dev",
     "start:auth:go": "make -C auth-service-golang start",

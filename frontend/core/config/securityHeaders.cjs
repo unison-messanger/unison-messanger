@@ -20,21 +20,15 @@ function toWsOrigin(url) {
     return origin.replace(/^http/, 'ws');
 }
 
-function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl, settingsRemoteUrl }) {
-    const connectSrc = ["'self'"];
-    const apiOrigin = toOrigin(publicApiUrl);
-    const apiWsOrigin = toWsOrigin(publicApiUrl);
-
-    if (apiOrigin) {
-        connectSrc.push(apiOrigin);
-    }
-
-    if (apiWsOrigin) {
-        connectSrc.push(apiWsOrigin);
-    }
+function buildCsp({ isDev, publicApiUrl, publicChatApiUrl = publicApiUrl, publicMediaUrl, authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl, settingsRemoteUrl }) {
+    const connectSrc = new Set([
+        "'self'", toOrigin(publicApiUrl), toOrigin(publicChatApiUrl), toWsOrigin(publicChatApiUrl),
+    ].filter(Boolean));
 
     if (isDev) {
-        connectSrc.push('http://localhost:*', 'ws://localhost:*', 'http://127.0.0.1:*', 'ws://127.0.0.1:*');
+        for (const origin of ['http://localhost:*', 'ws://localhost:*', 'http://127.0.0.1:*', 'ws://127.0.0.1:*']) {
+            connectSrc.add(origin);
+        }
     }
 
     const scriptSrc = isDev ? ["'self'", "'unsafe-eval'", "'unsafe-inline'"] : ["'self'"];
@@ -45,16 +39,14 @@ function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLoca
         scriptSrc.push(origin);
         styleSrc.push(origin);
         fontSrc.push(origin);
-        connectSrc.push(origin);
+        connectSrc.add(origin);
     }
     const imgSrc = ["'self'", 'blob:', 'data:'];
     const mediaOrigin = toOrigin(publicMediaUrl);
 
     if (mediaOrigin) {
         imgSrc.push(mediaOrigin);
-        if (!connectSrc.includes(mediaOrigin)) {
-            connectSrc.push(mediaOrigin);
-        }
+        connectSrc.add(mediaOrigin);
     }
 
     if (isDev) {
@@ -67,7 +59,7 @@ function buildCsp({ isDev, publicApiUrl, publicMediaUrl, authRemoteUrl, authLoca
         `style-src ${styleSrc.join(' ')}`,
         `img-src ${imgSrc.join(' ')}`,
         `font-src ${fontSrc.join(' ')}`,
-        `connect-src ${connectSrc.join(' ')}`,
+        `connect-src ${[...connectSrc].join(' ')}`,
         "media-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",

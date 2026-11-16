@@ -7,10 +7,11 @@ import { getAccessToken } from 'auth/client';
 
 interface RoomResponse {
     id: string;
+    type: Chat['type'];
     name?: string;
     member_ids: string[];
     last_message?: { content?: string; kind?: string; created_at: string };
-    updated_at: string;
+    created_at: string;
     unread_count: number;
     last_read_at?: string | null;
     peer_last_read_at?: string | null;
@@ -51,6 +52,7 @@ export async function listChats(): Promise<Chat[]> {
 
         return {
             id: room.id,
+            type: room.type,
             peerUserId: peers[0] ?? '',
             memberIds: room.member_ids,
             title:
@@ -61,7 +63,7 @@ export async function listChats(): Promise<Chat[]> {
             peerUsername: firstPeer?.username || null,
             lastMessage: room.last_message?.content ?? '',
             lastMessageKind: room.last_message?.kind,
-            lastMessageAt: room.last_message?.created_at ?? room.updated_at,
+            lastMessageAt: room.last_message?.created_at ?? room.created_at,
             unreadCount: room.unread_count,
             lastReadAt: room.last_read_at ?? null,
             peerLastReadAt: room.peer_last_read_at ?? null,

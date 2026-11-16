@@ -66,6 +66,7 @@ func (a *API) Routes(
 	protected.HandleFunc("GET /v1/rooms", a.listRooms)
 	protected.HandleFunc("GET /v1/rooms/{roomID}/messages", a.listMessages)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/messages", a.sendMessage)
+	protected.HandleFunc("DELETE /v1/rooms/{roomID}/messages/{messageID}", a.deleteMessage)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/media", a.uploadMedia)
 	protected.HandleFunc("GET /v1/rooms/{roomID}/attachments/{attachmentID}", a.downloadAttachment)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/read", a.markRead)
@@ -134,6 +135,26 @@ func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, message)
+}
+
+func (a *API) deleteMessage(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Scope string `json:"scope"`
+	}
+	if !decodeJSON(w, r, &input) {
+		return
+	}
+	if err := a.service.DeleteMessage(
+		r.Context(),
+		auth.UserID(r.Context()),
+		r.PathValue("roomID"),
+		r.PathValue("messageID"),
+		input.Scope,
+	); err != nil {
+		a.writeServiceError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request) {
@@ -271,7 +292,7 @@ func (a *API) downloadAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disposition, filename))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=3600")
+	w.Header().Set("Cache-Control", "private, no-cache")
 	if object.Size > 0 {
 		w.Header().Set("Content-Length", strconv.FormatInt(object.Size, 10))
 	} else if attachment.SizeBytes > 0 {

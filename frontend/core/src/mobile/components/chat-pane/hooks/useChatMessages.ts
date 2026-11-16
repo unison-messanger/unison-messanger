@@ -1,25 +1,40 @@
 import { useState, useRef, useCallback } from 'react';
 import type { Message, MessageReaction } from '@/entities/message';
-import { listMessages, markMessageRead } from '@/entities/message';
+import { markMessageRead } from '@/entities/message';
 import { applyPeerReadAt, maxReadAt } from '@/entities/chat-pane/lib/readReceipts';
 import { notifyChatsChanged } from '@/entities/chat';
+import { useMessageHistory } from '@/entities/chat-pane/lib/useMessageHistory';
 
 interface UseChatMessagesProps {
     chatId: string;
     sendMessageRead: (messageId: string) => boolean;
+    clearReply: (messageId: string) => void;
+    setActionError: (error: string | null) => void;
 }
 
-export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProps) => {
-    const [messages, setMessages] = useState<Message[]>([]);
+export const useChatMessages = ({ chatId, sendMessageRead, clearReply, setActionError }: UseChatMessagesProps) => {
     const [lastReadAt, setLastReadAt] = useState<string | null>(null);
     const lastReadAtRef = useRef<string | null>(null);
     const peerLastReadAtRef = useRef<string | null>(null);
     const pendingMarkIdRef = useRef<string | null>(null);
 
-    const refreshMessages = useCallback(async () => {
-        const next = await listMessages(chatId);
-        setMessages(applyPeerReadAt(next, peerLastReadAtRef.current));
-    }, [chatId]);
+    const clearPendingMark = useCallback((messageId?: string) => {
+        if (messageId && pendingMarkIdRef.current === messageId) {
+            pendingMarkIdRef.current = null;
+        }
+    }, []);
+
+    const clearDeletedMessageTargets = useCallback((messageId: string) => {
+        clearPendingMark(messageId);
+        clearReply(messageId);
+    }, [clearPendingMark, clearReply]);
+
+    const { messages, setMessages, refreshMessages, handleMessageDeleted, deleteMessage } = useMessageHistory({
+        chatId,
+        peerLastReadAtRef,
+        onMessageDeleted: clearDeletedMessageTargets,
+        setActionError,
+    });
 
     const updateLastReadAt = useCallback((readAt: string) => {
         const next = maxReadAt(lastReadAtRef.current, readAt);
@@ -31,7 +46,7 @@ export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProp
         const next = maxReadAt(peerLastReadAtRef.current, readAt);
         peerLastReadAtRef.current = next;
         setMessages((prev) => applyPeerReadAt(prev, next));
-    }, []);
+    }, [setMessages]);
 
     const handleIncomingFullyVisible = useCallback(
         (message: Message, chatLastReadAt: string | null | undefined) => {
@@ -87,16 +102,9 @@ export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProp
                 };
             }),
         );
-    }, []);
-
-    const clearPendingMark = useCallback((messageId?: string) => {
-        if (messageId && pendingMarkIdRef.current === messageId) {
-            pendingMarkIdRef.current = null;
-        }
-    }, []);
+    }, [setMessages]);
 
     const resetMessages = useCallback(() => {
-        setMessages([]);
         setLastReadAt(null);
         lastReadAtRef.current = null;
         peerLastReadAtRef.current = null;
@@ -107,6 +115,8 @@ export const useChatMessages = ({ chatId, sendMessageRead }: UseChatMessagesProp
         messages,
         lastReadAt,
         refreshMessages,
+        handleMessageDeleted,
+        deleteMessage,
         updateLastReadAt,
         updatePeerLastReadAt,
         handleIncomingFullyVisible,

@@ -5,8 +5,8 @@ import {
     useMessengerChats,
 } from '@/features/chat-list/lib/useMessengerChats';
 import { useTranslation } from '@/shared/i18n';
-import { Button, MobileMessengerFrame, Text } from '@unison-messanger/ui-kit';
-import { useState, type ReactNode, type FC } from 'react';
+import { AuthLoading, Button, MobileMessengerFrame, Text } from '@unison-messanger/ui-kit';
+import { Suspense, useState, type ReactNode, type FC } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router';
 import { ChatList } from '../../components/chat-list';
 import { BottomOptions } from '../bottom-sheet/BottomSheet';
@@ -77,7 +77,9 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
             }
             bottomNavigation={<BottomOptions options={options} />}
         >
-            {outlet}
+            <Suspense fallback={<AuthLoading />}>
+                {outlet}
+            </Suspense>
         </MobileMessengerFrame>
     );
 };

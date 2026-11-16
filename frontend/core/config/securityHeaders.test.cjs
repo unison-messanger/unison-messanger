@@ -13,14 +13,16 @@ function directives(csp) {
 test('development keeps local HTTP scripts and connections usable in Safari', () => {
     const headers = getSecurityHeaders({
         isDev: true,
-        publicApiUrl: 'http://localhost:8000',
+        publicApiUrl: 'http://localhost:4000',
+        publicChatApiUrl: 'http://localhost:8080',
         authRemoteUrl: 'http://localhost:8081/files/auth/remoteEntry.js',
     });
     const policy = directives(headers['Content-Security-Policy']);
     assert.equal(Object.hasOwn(policy, 'upgrade-insecure-requests'), false);
     assert.equal(policy['script-src'].includes('http://localhost:8081'), true);
-    assert.equal(policy['connect-src'].includes('http://localhost:8000'), true);
-    assert.equal(policy['connect-src'].includes('ws://localhost:8000'), true);
+    assert.equal(policy['connect-src'].includes('http://localhost:4000'), true);
+    assert.equal(policy['connect-src'].includes('http://localhost:8080'), true);
+    assert.equal(policy['connect-src'].includes('ws://localhost:8080'), true);
 });
 
 test('production continues to upgrade insecure requests', () => {
@@ -32,6 +34,17 @@ test('the public API origin permits HTTPS and WSS in production', () => {
     const policy = directives(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }));
     assert.deepEqual(policy['connect-src'], ["'self'", 'https://api.example.com', 'wss://api.example.com']);
     assert.equal(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }).includes('localhost'), false);
+});
+
+test('a separate chat origin permits HTTPS and WSS in production', () => {
+    const policy = directives(buildCsp({
+        isDev: false,
+        publicApiUrl: 'https://api.example.com',
+        publicChatApiUrl: 'https://chat.example.com',
+    }));
+    assert.deepEqual(policy['connect-src'], [
+        "'self'", 'https://api.example.com', 'https://chat.example.com', 'wss://chat.example.com',
+    ]);
 });
 
 test('public media permits fetching navigation icons into the page cache', () => {

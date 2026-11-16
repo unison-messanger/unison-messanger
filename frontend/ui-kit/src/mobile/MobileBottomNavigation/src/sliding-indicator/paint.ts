@@ -5,62 +5,13 @@ export interface IndicatorPaintRefs {
   indicator: HTMLElement | null;
   mask: HTMLElement | null;
   maskInner: HTMLElement | null;
-  baseList: HTMLElement | null;
-}
-
-function clearMask(element: HTMLElement) {
-  element.style.maskImage = '';
-  element.style.webkitMaskImage = '';
-  element.style.maskSize = '';
-  element.style.webkitMaskSize = '';
-  element.style.maskRepeat = '';
-  element.style.webkitMaskRepeat = '';
-  element.style.maskMode = '';
-}
-
-function roundedRectPath(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-): string {
-  const r = Math.min(radius, width / 2, height / 2);
-
-  return `M${x + r} ${y} H${x + width - r} A${r} ${r} 0 0 1 ${x + width} ${y + r} V${y + height - r} A${r} ${r} 0 0 1 ${x + width - r} ${y + height} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + height - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
-}
-
-function punchInactiveHole(
-  baseList: HTMLElement,
-  navWidth: number,
-  navHeight: number,
-  visualX: number,
-  visualWidth: number,
-  height: number,
-) {
-  const maskTop = (navHeight - height) / 2;
-  const hole = roundedRectPath(
-    visualX,
-    maskTop,
-    visualWidth,
-    height,
-    height / 2,
-  );
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${navWidth}" height="${navHeight}"><path fill="white" fill-rule="evenodd" d="M0 0 H${navWidth} V${navHeight} H0 Z ${hole}"/></svg>`;
-  const image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-
-  baseList.style.maskImage = image;
-  baseList.style.webkitMaskImage = image;
-  baseList.style.maskSize = '100% 100%';
-  baseList.style.webkitMaskSize = '100% 100%';
-  baseList.style.maskRepeat = 'no-repeat';
-  baseList.style.webkitMaskRepeat = 'no-repeat';
+  maskHole: SVGRectElement | null;
 }
 
 export function hideIndicator(
   indicator: HTMLElement | null,
   mask: HTMLElement | null,
-  baseList: HTMLElement | null,
+  maskHole: SVGRectElement | null,
 ) {
   if (indicator) {
     indicator.style.opacity = '0';
@@ -70,9 +21,7 @@ export function hideIndicator(
     mask.style.opacity = '0';
   }
 
-  if (baseList) {
-    clearMask(baseList);
-  }
+  maskHole?.setAttribute('width', '0');
 }
 
 export function paintIndicator(
@@ -81,7 +30,7 @@ export function paintIndicator(
   visible: boolean,
   refs: IndicatorPaintRefs,
 ) {
-  const { container, indicator, mask, maskInner, baseList } = refs;
+  const { container, indicator, mask, maskInner, maskHole } = refs;
 
   if (!indicator) {
     return;
@@ -112,21 +61,20 @@ export function paintIndicator(
   maskInner.style.height = `${navHeight}px`;
   maskInner.style.transform = `translate3d(${-visualX}px, ${-maskTop}px, 0)`;
 
-  if (!baseList) {
+  if (!maskHole) {
     return;
   }
 
-  if (!visible) {
-    clearMask(baseList);
+  if (!visible || navWidth === 0 || navHeight === 0) {
+    maskHole.setAttribute('width', '0');
     return;
   }
 
-  punchInactiveHole(
-    baseList,
-    navWidth,
-    navHeight,
-    visualX,
-    visualWidth,
-    physics.height,
-  );
+  const radius = Math.min(visualWidth, physics.height) / 2;
+  maskHole.setAttribute('x', String(visualX / navWidth));
+  maskHole.setAttribute('y', String(maskTop / navHeight));
+  maskHole.setAttribute('width', String(visualWidth / navWidth));
+  maskHole.setAttribute('height', String(physics.height / navHeight));
+  maskHole.setAttribute('rx', String(radius / navWidth));
+  maskHole.setAttribute('ry', String(radius / navHeight));
 }

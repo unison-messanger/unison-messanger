@@ -119,18 +119,13 @@ See the [UI kit README](../ui-kit/README.md) for package build and Storybook com
 Copy `.env.example` values into `.env.local`:
 
 - `USE_RSPACK` — `true` for Rspack, `false` for Webpack
-- `PUBLIC_API_URL` — the common HTTP API and WebSocket origin, defaults to `http://localhost:8000` (legacy alias: `NEXT_PUBLIC_API_URL`)
+- `PUBLIC_API_URL` — gateway origin for auth, users, and layouts. Defaults to `http://localhost:4000` (legacy alias `NEXT_PUBLIC_API_URL`).
+- `PUBLIC_CHAT_API_URL` — chat origin for HTTP, attachments, and WebSockets. Defaults to `http://localhost:8080` with the default gateway configuration. A deployment that sets only `PUBLIC_API_URL` uses it for both services.
 
-Start the backend with `yarn --cwd backend start` from the repository root;
-this includes the Nginx reverse proxy. If services are already running separately,
-run `yarn --cwd backend start:proxy`. Nginx sends auth/users/layout requests to
-the NestJS gateway and `/v1/*` plus `/ws` directly to chat-service.
-See [backend setup](../../backend/README.md) for Nginx requirements and configuration.
-All core requests, including auth microfrontend requests, chat uploads, attachment
-downloads and desktop/mobile WebSockets, use `PUBLIC_API_URL`. Remove old
-`PUBLIC_CHAT_API_URL` / `NEXT_PUBLIC_CHAT_API_URL` settings; they are no longer used.
-The browser content security policy allows HTTP(S) and WS(S) at the public API origin.
-`PUBLIC_MEDIA_URL` remains a separate origin for public assets and auth releases.
+Start the backend with `yarn --cwd backend start` from the repository root.
+The browser connects directly to gateway and chat-service. See
+[backend setup](../../backend/README.md) for service ports and attachment URL configuration.
+`PUBLIC_MEDIA_URL` is the origin for public assets and auth releases.
 
 Auth selection settings are read by the core server:
 

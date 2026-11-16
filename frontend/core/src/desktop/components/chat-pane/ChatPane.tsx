@@ -1,5 +1,6 @@
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
+import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
 import { preparePhotoOrVideo } from '@/entities/chat-pane/lib/prepareChatMedia';
 import {
     applyPeerReadAt,
@@ -7,6 +8,7 @@ import {
 } from '@/entities/chat-pane/lib/readReceipts';
 import { sendMessageRead } from '@/entities/chat-pane/lib/sendMessageRead';
 import { sendTypingSet } from '@/entities/chat-pane/lib/sendTypingSet';
+import { useMessageHistory } from '@/entities/chat-pane/lib/useMessageHistory';
 import {
     mergePresenceKeepTyping,
     presenceMapFromUsers,
@@ -25,7 +27,6 @@ import {
 } from '@/entities/chat/store/chatStore';
 import {
     addReply,
-    listMessages,
     markMessageRead,
     sendMediaMessage,
     sendMessage,
@@ -37,7 +38,8 @@ import {
 import { selectUserProfile, type UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from 'auth/client';
-import { getApiBaseUrl } from '@/shared/config';
+import { isApiError } from '@/shared/api';
+import { getChatWebSocketUrl } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import {
     useCallback,
@@ -68,10 +70,9 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const loading = useAppSelector(selectChatLoading);
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
-    const [messages, setMessages] = useState<Message[]>([]);
     const [replyTo, setReplyTo] = useState<Message | null>(null);
     const [lastReadAt, setLastReadAt] = useState<string | null>(null);
-    const [sendError, setSendError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
     const [presenceByUserId, setPresenceByUserId] = useState<
         Record<string, PeerPresence>
     >({});
@@ -85,17 +86,26 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const lastReadAtRef = useRef<string | null>(null);
     const composerRef = useRef<MessageComposerHandle>(null);
 
+    const clearDeletedMessageTargets = useCallback((messageId: string) => {
+        setReplyTo((current) => current?.id === messageId ? null : current);
+        if (pendingMarkIdRef.current === messageId) {
+            pendingMarkIdRef.current = null;
+        }
+    }, []);
+
+    const { messages, setMessages, refreshMessages, handleMessageDeleted, deleteMessage } = useMessageHistory({
+        chatId,
+        peerLastReadAtRef,
+        onMessageDeleted: clearDeletedMessageTargets,
+        setActionError,
+    });
+
     const clearPeerTypingTimeout = () => {
         if (peerTypingTimeoutRef.current) {
             clearTimeout(peerTypingTimeoutRef.current);
             peerTypingTimeoutRef.current = null;
         }
     };
-
-    const refreshMessages = useCallback(async () => {
-        const next = await listMessages(chatId);
-        setMessages(applyPeerReadAt(next, peerLastReadAtRef.current));
-    }, [chatId]);
 
     useEffect(() => {
         lastReadAtRef.current = lastReadAt;
@@ -112,12 +122,11 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         const next = maxReadAt(peerLastReadAtRef.current, chat.peerLastReadAt);
         peerLastReadAtRef.current = next;
         setMessages((prev) => applyPeerReadAt(prev, next));
-    }, [chat?.id, chat?.peerLastReadAt]);
+    }, [chat?.id, chat?.peerLastReadAt, setMessages]);
 
     useEffect(() => {
         void dispatch(fetchChat(chatId));
-        setSendError(null);
-        setMessages([]);
+        setActionError(null);
         setReplyTo(null);
         setLastReadAt(null);
         lastReadAtRef.current = null;
@@ -126,17 +135,13 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         setPresenceByUserId({});
         clearPeerTypingTimeout();
 
-        void refreshMessages().catch(() => {
-            setMessages([]);
-        });
+        void refreshMessages().catch(() => {});
 
         const token = getAccessToken();
         if (!token) return;
 
         const ownUserId = getUserIdFromAccessToken(token);
-        const url = new URL('/ws', getApiBaseUrl());
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(url, ['bearer', token]);
+        const socket = new WebSocket(getChatWebSocketUrl(), ['bearer', token]);
         socketRef.current = socket;
 
         socket.onmessage = (event) => {
@@ -212,8 +217,17 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 }
 
                 if (
-                    payload.type === 'reply.updated' &&
-                    payload.data?.room_id === chatId
+                    payload.type === 'message.deleted' &&
+                    payload.data?.room_id === chatId &&
+                    payload.data.message_id
+                ) {
+                    handleMessageDeleted(payload.data.message_id);
+                    return;
+                }
+
+                if (
+                    payload.type === 'ready' ||
+                    (payload.type === 'reply.updated' && payload.data?.room_id === chatId)
                 ) {
                     void refreshMessages().catch(() => {
                         // Keep previous messages on refresh failure.
@@ -319,7 +333,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             socketRef.current = null;
             socket.close();
         };
-    }, [chatId, dispatch, refreshMessages]);
+    }, [chatId, dispatch, handleMessageDeleted, refreshMessages, setMessages]);
 
     const handleIncomingFullyVisible = useCallback(
         (message: Message) => {
@@ -385,7 +399,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 }),
             );
         },
-        [],
+        [setMessages],
     );
 
     const handleReply = useCallback((_message: Message) => {
@@ -431,7 +445,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         text: string,
         attachments: ComposerAttachment[],
     ) => {
-        setSendError(null);
+        setActionError(null);
         const parentMessageId = replyTo?.id ?? null;
         try {
             let createdMessageId: string | null = null;
@@ -508,14 +522,17 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             }
 
             if (parentMessageId && createdMessageId) {
-                await addReply(chatId, parentMessageId, createdMessageId);
+                await addReply(chatId, parentMessageId, createdMessageId).catch((replyError: unknown) => {
+                    // The message was sent even if a concurrent deletion removed its reply target.
+                    if (!isApiError(replyError) || replyError.statusCode !== 404) throw replyError;
+                });
             }
 
             setReplyTo(null);
             await refreshMessages();
             notifyChatsChanged();
         } catch (sendErr) {
-            setSendError(
+            setActionError(
                 sendErr instanceof Error ? sendErr.message : 'Send failed',
             );
             throw sendErr;
@@ -529,7 +546,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 avatarUrl={chat.avatarUrl}
                 presence={peerPresence}
             />}
-            alert={sendError}
+            alert={actionError}
             composer={<MessageComposer
                 ref={composerRef}
                 onSend={handleSend}
@@ -547,6 +564,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onIncomingFullyVisible={handleIncomingFullyVisible}
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
+                onDelete={deleteMessage}
+                deleteForEveryoneLabel={getDeleteForEveryoneLabel(chat, t)}
             />
         </DesktopChatPane>
     );

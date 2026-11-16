@@ -1,5 +1,6 @@
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
+import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
 import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/entities/chat/store/chatStore';
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
@@ -37,10 +38,16 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         updatePeerUserId,
     } = usePresence();
 
+    const { replyTo, actionError, setActionError, composerRef, handleReply, clearReply, handleSend } =
+        useComposer();
+
     const { sendTypingSet, sendMessageRead } = useChatSocket({
         chatId,
-        onMessageCreated: () => {
-            refreshMessages().catch(() => {});
+        onHistoryChanged: () => {
+            void refreshMessages().catch(() => {});
+        },
+        onMessageDeleted: (messageId) => {
+            handleMessageDeleted(messageId);
         },
         onMessageRead: (readerId, readAt, messageId) => {
             const token = getAccessToken();
@@ -57,9 +64,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             }
         },
         onReactionUpdated: () => {},
-        onReplyUpdated: () => {
-            refreshMessages().catch(() => {});
-        },
         onPresenceUpdated: updatePresence,
         onTypingUpdated: (userId, isTyping) => {
             if (isTyping) {
@@ -74,17 +78,15 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         messages,
         lastReadAt,
         refreshMessages,
+        handleMessageDeleted,
+        deleteMessage,
         updateLastReadAt,
         updatePeerLastReadAt,
         handleIncomingFullyVisible,
         handleReactionChange,
         clearPendingMark,
         resetMessages,
-    } = useChatMessages({ chatId, sendMessageRead });
-
-    const { replyTo, sendError, composerRef, handleReply, clearReply, clearSendError, handleSend } =
-        useComposer();
-
+    } = useChatMessages({ chatId, sendMessageRead, clearReply, setActionError });
 
     useEffect(() => {
         updatePeerUserId(chat?.peerUserId || null);
@@ -99,13 +101,13 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     useEffect(() => {
         void dispatch(fetchChat(chatId));
-        clearSendError();
+        setActionError(null);
         resetMessages();
         clearReply();
         resetPresence();
 
         void refreshMessages().catch(() => {});
-    }, [chatId, dispatch, refreshMessages, clearSendError, resetMessages, clearReply, resetPresence]);
+    }, [chatId, dispatch, refreshMessages, setActionError, resetMessages, clearReply, resetPresence]);
 
     const userPreviewSeed = useMemo((): UserPreview[] => {
         const seed: UserPreview[] = [];
@@ -135,7 +137,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     return (
         <MobileChatPane onContextMenu={event => event.preventDefault()}
             header={<ChatHeader title={chat.title} avatarUrl={chat.avatarUrl} presence={peerPresence} />}
-            alert={sendError}
+            alert={actionError}
             composer={<MessageComposer
                 ref={composerRef}
                 onSend={(text, attachments) => handleSend(chatId, text, attachments, refreshMessages)}
@@ -153,6 +155,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onIncomingFullyVisible={(message) => handleIncomingFullyVisible(message, chat?.lastReadAt)}
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
+                onDelete={deleteMessage}
+                deleteForEveryoneLabel={getDeleteForEveryoneLabel(chat, t)}
             />
         </MobileChatPane>
     );
