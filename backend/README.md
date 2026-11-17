@@ -4,11 +4,11 @@
 
 | Адрес | Сервис | Маршруты |
 | --- | --- | --- |
-| `http://localhost:4000` | `gateway-service` | `/auth/*`, `/users/*`, `/bdui/*`, `/docs`, `/openapi.yaml`, `/health` |
+| `http://localhost:4000` | `gateway-service` | `/auth/*`, `/users/*`, `/bdui/*`, `/tanker/*`, `/docs`, `/openapi.yaml`, `/health` |
 | `http://localhost:8080` | `chat-service` | API чата и вложений по `/v1/*`, WebSocket по `/ws` |
 | `http://localhost:8081` | `media-service` | Публичная статика и микрофронтенды по `/files/*` |
 
-Gateway вызывает auth, users и layout-constructor по внутренним API.
+Gateway вызывает auth, users, layout-constructor и [tanker-service](tanker-service/README.md) по внутренним API.
 Чат проверяет JWT и права на комнаты самостоятельно. Gateway и чат по умолчанию
 слушают loopback. В примерах `.env` разрешены запросы с `http://localhost:3000`.
 
@@ -24,6 +24,10 @@ Gateway вызывает auth, users и layout-constructor по внутренн
 yarn --cwd backend docker:up
 yarn --cwd backend start
 ```
+
+Общая команда запуска включает `tanker-service`. Перед первым запуском создайте
+для него базу PostgreSQL, выполните миграции и загрузите исходные переводы.
+Команды приведены в [tanker-service/README.md](tanker-service/README.md).
 
 ## Адреса и окружение
 

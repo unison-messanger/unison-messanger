@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+import type { Translations } from './tanker';
 
 export interface AuthRequestOptions extends Omit<RequestInit, 'body'> {
     body?: unknown;
@@ -55,7 +56,7 @@ export interface AuthLayoutMessages {
 interface AuthStepLayoutBase {
     schemaVersion: 1;
     revision: string;
-    locale: 'ru' | 'en';
+    locale: string;
     pageTitle: string;
     brand: AuthLayoutBrand;
     messages: AuthLayoutMessages;
@@ -98,8 +99,14 @@ export interface GetAuthStepLayoutParams {
     signal?: AbortSignal;
 }
 
+export interface AuthTranslations {
+    locale: string;
+    messages: Translations;
+}
+
 export interface AuthClient {
     getStepLayout?: (params: GetAuthStepLayoutParams) => Promise<AuthStepLayout>;
+    getTranslations?: (locale: string, signal?: AbortSignal) => Promise<AuthTranslations>;
     sendOtp: (params: SendOtpParams) => Promise<SendOtpResponse>;
     verifyOtp: (params: VerifyOtpParams) => Promise<VerifyOtpResponse>;
     refreshSession: () => Promise<RefreshSessionResponse>;

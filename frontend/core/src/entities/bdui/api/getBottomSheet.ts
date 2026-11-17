@@ -15,10 +15,9 @@ function isBottomSheetItem(value: unknown): value is BottomSheetItem {
     );
 }
 
-export async function getBottomSheet(): Promise<BottomSheetResponse> {
-    const response = await apiRequest<{ items?: unknown[] }>('/bdui/bottom-sheet', {
-        method: 'GET',
-    });
+export async function getBottomSheet(locale: string, signal: AbortSignal): Promise<BottomSheetResponse> {
+    const query = new URLSearchParams({ locale });
+    const response = await apiRequest<{ items?: unknown[] }>(`/bdui/bottom-sheet?${query}`, { signal });
 
     return {
         items: (response.items ?? []).filter(isBottomSheetItem),

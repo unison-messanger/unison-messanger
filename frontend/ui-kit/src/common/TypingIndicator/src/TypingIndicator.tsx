@@ -7,14 +7,14 @@ export interface TypingIndicatorProps {
     fontSize?: number;
 }
 
-export const TypingIndicator: FC<TypingIndicatorProps> = ({ label = 'Typing', fontSize }) => {
+export const TypingIndicator: FC<TypingIndicatorProps> = ({ label, fontSize }) => {
     return (
         <span
             className={[styles.presence, styles.presenceTyping].join(' ')}
             style={{ fontSize }}
             aria-live="polite"
         >
-            <Text rows={1} className={styles.label}>{label}</Text>
+            {label && <Text rows={1} className={styles.label}>{label}</Text>}
             <span className={styles.typingDots} aria-hidden>
                 <span className={styles.typingDot} />
                 <span className={styles.typingDot} />

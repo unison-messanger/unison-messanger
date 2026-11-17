@@ -1,31 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
 import { getBottomSheet } from '../api';
 import { getBottomSheetIconUrl, loadBottomSheetIcon } from '../lib/bottomSheetIconCache';
 import type { BottomSheetItem } from './types';
 
 export function useBottomSheet(): BottomSheetItem[] {
+    const { locale } = useTranslation();
     const [items, setItems] = useState<BottomSheetItem[]>([]);
     const [iconUrls, setIconUrls] = useState<Record<string, string>>({});
 
     useEffect(() => {
-        let active = true;
+        const request = new AbortController();
 
-        void getBottomSheet()
+        void getBottomSheet(locale, request.signal)
             .then((response) => {
-                if (active) {
+                if (!request.signal.aborted) {
                     setItems(response.items);
                 }
             })
             .catch(() => {
-                if (active) {
-                    setItems([]);
-                }
+                // Keep the last published navigation if loading another locale fails.
             });
 
-        return () => {
-            active = false;
-        };
-    }, []);
+        return () => request.abort();
+    }, [locale]);
 
     useEffect(() => {
         let active = true;

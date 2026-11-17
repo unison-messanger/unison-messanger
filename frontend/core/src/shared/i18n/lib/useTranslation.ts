@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
-import type { Locale } from '@/shared/config/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
+import type { LocaleOption, Translations } from '../../../../../contracts/tanker';
+import type { TranslationKey } from '../types';
 
 export interface I18nContextValue {
-    locale: Locale;
-    setLocale: (locale: Locale) => void;
+    locale: string;
+    localeOptions: readonly LocaleOption[];
+    settingsMessages: Translations;
+    setLocale: (locale: string) => Promise<void>;
     t: (key: TranslationKey) => string;
 }
 

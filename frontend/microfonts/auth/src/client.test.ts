@@ -8,7 +8,13 @@ import {
     type AuthRequest,
 } from './client';
 import { getAccessToken as getUiAccessToken } from './session/accessToken';
-import { getFallbackAuthStepLayout } from './features/auth/model/getFallbackAuthStepLayout';
+import { getTranslatedAuthStepLayout } from './features/auth/model/getTranslatedAuthStepLayout';
+import { authTranslationKeys } from './i18n';
+
+const translations = {
+    ...Object.fromEntries(authTranslationKeys.map((key) => [key, key])),
+    'auth.resendCodeIn': 'Countdown: {seconds}',
+};
 
 describe('auth client', () => {
     const request = vi.fn<AuthRequest>();
@@ -25,7 +31,7 @@ describe('auth client', () => {
     });
 
     it.each(['phone', 'otp'] as const)('loads the %s layout for the requested locale', async (type) => {
-        const fallback = getFallbackAuthStepLayout(type, 'en');
+        const fallback = getTranslatedAuthStepLayout(type, { locale: 'en', messages: translations });
         const layout = {
             ...fallback,
             revision: 'published-en',
@@ -45,6 +51,66 @@ describe('auth client', () => {
             method: 'GET',
             signal,
         });
+    });
+
+    it('renders Tanker copy over a publication in the same locale and retains published branding', () => {
+        const published = {
+            ...getTranslatedAuthStepLayout('phone', { locale: 'en', messages: translations }),
+            revision: 'published-en',
+            brand: {
+                title: 'Unison Workplace',
+                alt: 'Unison Workplace',
+                image: { light: 'light.svg', dark: 'dark.svg' },
+            },
+        };
+        const messages = { ...translations, 'auth.login': 'Sign in', 'auth.nextStep': 'Request code' };
+
+        expect(getTranslatedAuthStepLayout('phone', { locale: 'en', messages }, published)).toMatchObject({
+            revision: published.revision,
+            brand: published.brand,
+            pageTitle: 'Sign in | Unison Workplace',
+            phone: { key: 'phone', submit: { key: 'sendOtp', label: 'Request code' } },
+        });
+    });
+
+    it('loads the exact Tanker locale before trying its base language', async () => {
+        request.mockRejectedValueOnce({ statusCode: 404 }).mockResolvedValueOnce(translations);
+        const signal = new AbortController().signal;
+
+        await expect(client.getTranslations('en-us', signal)).resolves.toEqual({
+            locale: 'en', messages: translations,
+        });
+        expect(request).toHaveBeenNthCalledWith(1, '/tanker/translations/auth/en-us', { method: 'GET', signal });
+        expect(request).toHaveBeenNthCalledWith(2, '/tanker/translations/auth/en', { method: 'GET', signal });
+    });
+
+    it('reads Tanker’s default when the requested locale is unknown', async () => {
+        request.mockRejectedValueOnce({ statusCode: 404 })
+            .mockResolvedValueOnce({ defaultLocale: 'fr' })
+            .mockResolvedValueOnce(translations);
+
+        await expect(client.getTranslations('unknown')).resolves.toEqual({
+            locale: 'fr', messages: translations,
+        });
+        expect(request.mock.calls.map(([path]) => path)).toEqual([
+            '/tanker/translations/auth/unknown', '/tanker/locales', '/tanker/translations/auth/fr',
+        ]);
+    });
+
+    it('preserves the casing of a registered locale', async () => {
+        request.mockResolvedValue(translations);
+
+        await expect(client.getTranslations('pt-BR')).resolves.toEqual({
+            locale: 'pt-BR', messages: translations,
+        });
+        expect(request).toHaveBeenCalledOnce();
+        expect(request).toHaveBeenCalledWith('/tanker/translations/auth/pt-BR', { method: 'GET', signal: undefined });
+    });
+
+    it('rejects Tanker catalogs with incomplete form text', async () => {
+        request.mockResolvedValue({ 'auth.loading': 'Loading' });
+
+        await expect(client.getTranslations('en')).rejects.toThrow('Incomplete auth translation catalog');
     });
 
     it('rejects the wrong step and an incomplete response', async () => {

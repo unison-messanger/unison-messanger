@@ -69,9 +69,9 @@ export const Select: FC<SelectProps> = ({
     onChange,
     name,
     label,
-    emptyMessage = 'Nothing found',
-    openListLabel = 'Open list',
-    closeListLabel = 'Close list',
+    emptyMessage,
+    openListLabel,
+    closeListLabel,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
@@ -237,7 +237,9 @@ export const Select: FC<SelectProps> = ({
                     type="button"
                     className={styles.selectButton}
                     onClick={handleToggle}
-                    aria-label={isOpen ? closeListLabel : openListLabel}
+                    aria-label={(isOpen ? closeListLabel : openListLabel) ?? label}
+                    aria-expanded={isOpen}
+                    aria-controls={listboxId}
                 >
                     <ChevronDown
                         className={`${styles.selectIcon} ${isOpen ? styles.selectIconOpen : ''}`}
@@ -282,7 +284,7 @@ export const Select: FC<SelectProps> = ({
                                     )}
                                 </button>
                             ))
-                        ) : (
+                        ) : emptyMessage && (
                             <Text as="p" className={styles.selectEmpty}>{emptyMessage}</Text>
                         )}
                     </div>,

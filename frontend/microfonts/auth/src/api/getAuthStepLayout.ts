@@ -19,7 +19,7 @@ export async function getAuthStepLayout(
     });
 
     if (layout?.type !== type || layout.schemaVersion !== 1 ||
-        (layout.locale !== 'ru' && layout.locale !== 'en')) {
+        !hasText(layout.locale)) {
         throw new Error('Unexpected auth step layout');
     }
 

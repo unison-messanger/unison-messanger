@@ -95,7 +95,7 @@ The stable v1 boundary is defined in [`frontend/contracts/auth.ts`](../../contra
 
 Core creates one client with `createAuthClient(apiRequest)` so requests retain its API URL, cookie credentials, timeout and error handling. Its provider supplies that client, the locale, `resolveAuthenticatedLandingPath` and the asset URL resolver. Login pages use core's React Router. Profile lookup, onboarding and route composition stay in core.
 
-On entering a step, Auth loads its published presentation from `GET /bdui/layout/auth-step?type=phone|otp&locale=<locale>&schemaVersion=1`. Gateway reads the current auth publication from layout-constructor. Both login views render the response using their UI kit components. If the endpoint is unavailable or returns an incomplete layout, Auth uses bundled RU/EN copy for that step.
+On entering a step, Auth loads its published presentation from `GET /bdui/layout/auth-step?type=phone|otp&locale=<locale>&schemaVersion=1`. Gateway reads the current auth publication from layout-constructor. Auth gets titles, fields, loading labels and errors from `GET /tanker/translations/auth/<locale>`. The published layout provides control keys, branding and media. Auth can render the published text during a Tanker outage or build the step from Tanker if the publication fails. The browser formats localized country names with `Intl.DisplayNames`.
 
 Auth builds its own UI kit styles and wraps its runtime in `UiKitProvider` using the host's asset URL resolver. React, React DOM and React Router are shared singletons. Auth keeps its UI kit private to the remote.
 

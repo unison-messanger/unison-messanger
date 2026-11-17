@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="und">
     <head>
         <meta charset="UTF-8" />
         <meta
@@ -8,7 +8,6 @@
         />
         <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)" />
-        <meta name="description" content="Unison messenger" />
         <title>Unison</title>
         <script src="/runtime-config.js"></script>
         <link rel="icon" href="/favicon-light.svg" type="image/svg+xml" />
@@ -27,8 +26,9 @@
     </head>
     <body>
         <div id="root">
-            <p id="bootstrap-status" role="status">Загрузка…</p>
-            <button id="bootstrap-retry" type="button" hidden>Повторить</button>
+            <p id="bootstrap-status" role="status">Unison</p>
+            <progress id="bootstrap-progress" aria-labelledby="bootstrap-status"></progress>
+            <button id="bootstrap-retry" type="button" hidden>↻</button>
         </div>
     </body>
 </html>

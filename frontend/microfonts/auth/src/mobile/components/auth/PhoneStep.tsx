@@ -94,6 +94,7 @@ export const PhoneStep: FC<PhoneStepProps> = ({
             countrySelect={(
                 <CountrySelect
                     layout={layout.countrySelect}
+                    locale={layout.locale}
                     value={countryCode}
                     onChange={handleCountryChange}
                 />

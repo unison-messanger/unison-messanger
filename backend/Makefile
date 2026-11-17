@@ -1,4 +1,4 @@
-GO_MODULES := common-go chat-service media-service auth-service-golang layout-constructor
+GO_MODULES := common-go chat-service media-service auth-service-golang layout-constructor tanker-service
 GO ?= go
 
 .PHONY: test-go vet-go build-go

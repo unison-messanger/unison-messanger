@@ -6,10 +6,10 @@ export interface AuthLoadingProps {
     label?: string;
 }
 
-export const AuthLoading: FC<AuthLoadingProps> = ({ label = 'Loading…' }) => {
+export const AuthLoading: FC<AuthLoadingProps> = ({ label }) => {
     return (
         <div className={styles.root} role="status" aria-live="polite">
-            <Text as="p" className={styles.label}>{label}</Text>
+            {label ? <Text as="p" className={styles.label}>{label}</Text> : <progress />}
         </div>
     );
 }

@@ -6,7 +6,7 @@
     "core",
     "ui-kit",
     "microfonts/auth",
-    "microfronts/settings"
+    "microfonts/settings"
   ],
   "scripts": {
     "dev": "npm run dev --workspace frontend",

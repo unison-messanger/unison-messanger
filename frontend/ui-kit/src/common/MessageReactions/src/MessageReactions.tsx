@@ -13,6 +13,7 @@ export interface MessageReactionAvatar {
 
 export interface MessageReactionItem {
     id: ReactionEmojiId;
+    label?: string;
     count: number;
     mine?: boolean;
     fresh?: boolean;
@@ -33,6 +34,7 @@ export const MessageReactions: FC<MessageReactionsProps> = ({ items, onToggle })
                 <button
                     key={`${item.id}-${item.animationKey ?? ''}`}
                     type="button"
+                    aria-label={item.label ? `${item.label}, ${item.count}` : undefined}
                     aria-pressed={Boolean(item.mine)}
                     className={[styles.reactionChip, item.mine ? styles.reactionChipMine : '', item.fresh ? styles.reactionChipFresh : ''].filter(Boolean).join(' ')}
                     onClick={() => onToggle(item.id)}

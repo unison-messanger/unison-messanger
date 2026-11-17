@@ -10,13 +10,16 @@ export interface DesktopSettingsViewProps {
     languageLabel: string;
     languageHint: string;
     languageOptions: { value: string; label: string }[];
+    languageChangePending?: boolean;
+    languageChangeError?: string;
     locale: string;
     onLocaleChange: (locale: string) => void;
     onBack: () => void;
 }
 
 export const DesktopSettingsView: FC<DesktopSettingsViewProps> = ({
-    title, backLabel, languageLabel, languageHint, languageOptions, locale, onLocaleChange, onBack,
+    title, backLabel, languageLabel, languageHint, languageOptions,
+    languageChangePending, languageChangeError, locale, onLocaleChange, onBack,
 }) => {
     const id = useId();
 
@@ -30,7 +33,12 @@ export const DesktopSettingsView: FC<DesktopSettingsViewProps> = ({
                     </Button>
                     <Text as="h1" className={styles.title}>{title}</Text>
                 </header>
-                <fieldset className={styles.section} aria-describedby={`${id}-hint`}>
+                <fieldset
+                    className={styles.section}
+                    aria-describedby={`${id}-hint`}
+                    aria-busy={languageChangePending}
+                    disabled={languageChangePending}
+                >
                     <Text as="legend" className={styles.sectionTitle}>{languageLabel}</Text>
                     <Text as="p" id={`${id}-hint`} className={styles.hint}>{languageHint}</Text>
                     <div className={styles.options}>
@@ -47,6 +55,9 @@ export const DesktopSettingsView: FC<DesktopSettingsViewProps> = ({
                             </Text>
                         ))}
                     </div>
+                    {languageChangeError && (
+                        <Text as="p" role="alert" className={styles.hint}>{languageChangeError}</Text>
+                    )}
                 </fieldset>
             </div>
         </div>

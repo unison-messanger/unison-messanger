@@ -10,6 +10,7 @@ on:
       - backend/media-service/**
       - backend/auth-service-golang/**
       - backend/layout-constructor/**
+      - backend/tanker-service/**
       - .github/workflows/go-services.yaml
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - backend/media-service/**
       - backend/auth-service-golang/**
       - backend/layout-constructor/**
+      - backend/tanker-service/**
       - .github/workflows/go-services.yaml
 
 jobs:
@@ -27,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [common-go, chat-service, media-service, auth-service-golang, layout-constructor]
+        module: [common-go, chat-service, media-service, auth-service-golang, layout-constructor, tanker-service]
     defaults:
       run:
         working-directory: backend/${{ matrix.module }}
@@ -137,4 +139,38 @@ jobs:
             backend/layout-constructor/go.sum
       - run: go mod download
       - name: Test layout constructor with PostgreSQL
+        run: go test -race -count=1 -timeout 60s ./...
+
+  tanker-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend/tanker-service
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: tanker_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tanker_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TANKER_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tanker_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/tanker-service/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/tanker-service/go.sum
+      - run: go mod download
+      - name: Test Tanker with PostgreSQL
         run: go test -race -count=1 -timeout 60s ./...

@@ -1,4 +1,3 @@
-export { en, ru } from './dictionaries';
-export { createTranslator, getDictionary, I18nContext, useTranslation } from './lib';
-export type { Dictionary, TranslationKey } from './types';
-export type { I18nContextValue } from './lib';
+export { createTranslator, I18nContext, useTranslation } from './lib';
+export { loadInitialI18n, loadLocale, LOCALE_STORAGE_KEY, type InitialI18n } from './catalogs';
+export type { TranslationKey } from './types';

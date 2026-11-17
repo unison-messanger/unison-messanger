@@ -4,10 +4,12 @@ import { resolveAuthenticatedLandingPath } from '@/entities/user';
 import { OnboardingForm } from '../components/onboarding/OnboardingForm';
 import { clearAccessToken, ensureAccessToken } from '@/shared/auth';
 import { useDocumentTitle } from '@/shared/lib';
+import { useTranslation } from '@/shared/i18n';
 import { AuthLoading, DesktopAuthPageContent } from '@unison-messanger/ui-kit';
 
 export const OnboardingPage: FC = () => {
-    useDocumentTitle('Профиль | Unison');
+    const { t } = useTranslation();
+    useDocumentTitle(t('onboarding.pageTitle'));
     const navigate = useNavigate();
     const [isReady, setIsReady] = useState(false);
 
@@ -60,7 +62,7 @@ export const OnboardingPage: FC = () => {
     }, [navigate]);
 
     if (!isReady) {
-        return <AuthLoading />;
+        return <AuthLoading label={t('common.loading')} />;
     }
 
     return (

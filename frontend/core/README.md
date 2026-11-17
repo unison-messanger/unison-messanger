@@ -91,7 +91,7 @@ Publishing updates the mutable `latest.json` pointer only after verifying a comp
 
 ## Settings remote
 
-The independently built [settings microfrontend](../microfronts/settings/README.md)
+The independently built [settings microfrontend](../microfonts/settings/README.md)
 provides desktop/mobile `/settings` pages and interface language selection.
 Run `npm run dev:settings` from `frontend` alongside core (port 3003).
 Use `npm run build:settings` / `npm run start:settings` for its production artifact.
@@ -99,7 +99,16 @@ Core loads `settings/desktop` or `settings/mobile` lazily through Module Federat
 Set `SETTINGS_REMOTE_URL` on the core server to select another remote URL.
 The default is `http://localhost:3003/remoteEntry.js` in development and
 `/microfrontends/settings/remoteEntry.js` in production. Deployment must serve
-the remote's complete `dist` at that path or configure a different URL.
+the remote's complete `dist` at that path or configure a different URL. Deploy
+this core version with settings contract v2 and an auth release that uses Tanker.
+
+## Translations
+
+The app loads the available locales and the selected locale's catalogs from
+`/tanker/*` on the gateway. The selected language code is saved in `localStorage`.
+For a new page in core, call `t('pageName.key')` and add the corresponding
+translations to the `core` namespace in [Tanker’s PostgreSQL database](../../backend/tanker-service/README.md).
+The translation API reads new rows and locales without a backend deployment.
 
 ## UI kit
 
@@ -119,7 +128,7 @@ See the [UI kit README](../ui-kit/README.md) for package build and Storybook com
 Copy `.env.example` values into `.env.local`:
 
 - `USE_RSPACK` — `true` for Rspack, `false` for Webpack
-- `PUBLIC_API_URL` — gateway origin for auth, users, and layouts. Defaults to `http://localhost:4000` (legacy alias `NEXT_PUBLIC_API_URL`).
+- `PUBLIC_API_URL` — gateway origin for auth, users, layouts, and Tanker. Defaults to `http://localhost:4000` (legacy alias `NEXT_PUBLIC_API_URL`).
 - `PUBLIC_CHAT_API_URL` — chat origin for HTTP, attachments, and WebSockets. Defaults to `http://localhost:8080` with the default gateway configuration. A deployment that sets only `PUBLIC_API_URL` uses it for both services.
 
 Start the backend with `yarn --cwd backend start` from the repository root.

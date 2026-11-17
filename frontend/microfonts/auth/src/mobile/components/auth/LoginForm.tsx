@@ -11,6 +11,7 @@ import { useAuthRuntime } from '../../../runtime';
 import {
     AuthLoading,
     BrandHeader,
+    Button,
     MobileAuthPageContent,
     MobileLoginFormView,
     Text,
@@ -25,7 +26,7 @@ interface LoginFormProps {
 }
 
 export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
-    const { client, t, resolveAuthenticatedLandingPath } = useAuthRuntime();
+    const { client, translations, resolveAuthenticatedLandingPath } = useAuthRuntime();
     const navigate = useNavigate();
     const {
         isReady,
@@ -41,7 +42,8 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
         goToPhoneStep,
         markOtpSent,
     } = useAuthFlow();
-    const { layout, isLoading, phoneLayout, otpLayout } = useAuthStepLayout(step);
+    const { layout, isLoading, isUnavailable, phoneLayout, otpLayout } = useAuthStepLayout(step);
+    const loadingLabel = translations?.messages['auth.loading'];
     const pageLayout = isLoading ? phoneLayout ?? otpLayout : layout;
     const pageTitle = withPageContent ? pageLayout?.pageTitle : undefined;
     const [shouldAnimate, setShouldAnimate] = useState(false);
@@ -65,8 +67,16 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
         }
     }, [pageTitle]);
 
+    if (isReady && isUnavailable) {
+        return (
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+                <Text>↻</Text>
+            </Button>
+        );
+    }
+
     if (!isReady || !pageLayout) {
-        return <AuthLoading label={t('auth.loading')} />;
+        return <AuthLoading label={loadingLabel} />;
     }
 
     const getE164Phone = () => {
@@ -158,7 +168,7 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
         goToPhoneStep();
     };
 
-    const loadingStep = <Text as="p" role="status">{t('auth.loading')}</Text>;
+    const loadingStep = <Text as="p" role="status">{loadingLabel}</Text>;
     const form = (
         <MobileLoginFormView
             step={step}

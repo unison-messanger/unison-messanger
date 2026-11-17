@@ -1,79 +1,51 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore, type FC } from 'react';
-import {
-    DEFAULT_LOCALE,
-    isLocale,
-    LOCALE_STORAGE_KEY,
-    type Locale,
-} from '@/shared/config/i18n';
-import {
-    createTranslator,
-    getDictionary,
-    I18nContext,
-    type I18nContextValue,
-} from '@/shared/i18n';
-
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-    listeners.add(listener);
-
-    return () => {
-        listeners.delete(listener);
-    };
-}
-
-function getLocaleSnapshot(): Locale {
-    const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
-
-    if (storedLocale && isLocale(storedLocale)) {
-        return storedLocale;
-    }
-
-    return DEFAULT_LOCALE;
-}
-
-function getServerLocaleSnapshot(): Locale {
-    return DEFAULT_LOCALE;
-}
-
-function emitLocaleChange() {
-    listeners.forEach((listener) => listener());
-}
-
-function persistLocale(locale: Locale) {
-    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-    document.documentElement.lang = locale;
-    emitLocaleChange();
-}
+import { useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode } from 'react';
+import { createTranslator, I18nContext, loadLocale, LOCALE_STORAGE_KEY, type InitialI18n } from '@/shared/i18n';
 
 interface I18nProviderProps {
-    children: React.ReactNode;
+    initialI18n: InitialI18n;
+    children: ReactNode;
 }
 
-export const I18nProvider: FC<I18nProviderProps> = ({ children }) => {
-    const locale = useSyncExternalStore(
-        subscribe,
-        getLocaleSnapshot,
-        getServerLocaleSnapshot,
-    );
-
-    const setLocale = useCallback((nextLocale: Locale) => {
-        persistLocale(nextLocale);
-    }, []);
+export const I18nProvider: FC<I18nProviderProps> = ({ initialI18n, children }) => {
+    const { localeOptions } = initialI18n;
+    const [catalogs, setCatalogs] = useState(initialI18n.catalogs);
+    const changeRequest = useRef<AbortController | null>(null);
 
     useEffect(() => {
-        document.documentElement.lang = locale;
-    }, [locale]);
+        document.documentElement.lang = catalogs.locale;
+    }, [catalogs.locale]);
 
-    const value = useMemo<I18nContextValue>(() => {
-        const dictionary = getDictionary(locale);
+    useEffect(() => () => changeRequest.current?.abort(), []);
 
-        return {
-            locale,
-            setLocale,
-            t: createTranslator(dictionary),
-        };
-    }, [locale, setLocale]);
+    const setLocale = useCallback(async (locale: string) => {
+        if (!localeOptions.some((option) => option.locale === locale)) {
+            throw new Error(`Unknown locale: ${locale}`);
+        }
+        changeRequest.current?.abort();
+        if (locale === catalogs.locale) return;
+
+        const request = new AbortController();
+        changeRequest.current = request;
+
+        try {
+            const nextCatalogs = await loadLocale(locale, request.signal);
+            if (request.signal.aborted) return;
+
+            localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+            setCatalogs(nextCatalogs);
+        } finally {
+            request.abort();
+            if (changeRequest.current === request) changeRequest.current = null;
+        }
+    }, [catalogs.locale, localeOptions]);
+
+    const value = useMemo(() => ({
+        locale: catalogs.locale,
+        localeOptions,
+        settingsMessages: catalogs.settingsMessages,
+        setLocale,
+        t: createTranslator(catalogs.messages),
+    }), [catalogs, localeOptions, setLocale]);
 
     return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 };

@@ -61,7 +61,7 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
                 onClose={() => setProfileOpened(false)}
             />}
         >
-            <Suspense fallback={<AuthLoading />}>
+            <Suspense fallback={<AuthLoading label={t('common.loading')} />}>
                 {children}
             </Suspense>
         </DesktopMessengerFrame>

@@ -1,14 +1,14 @@
 # Settings microfrontend
 
-Independent Module Federation V1 remote in `frontend/microfronts/settings`.
+Independent Module Federation V1 remote in `frontend/microfonts/settings`.
 Uses **Rspack** by default; set `USE_RSPACK=false` to use **Webpack**. Both
 bundlers produce the same `unison_settings` container and public modules.
 
-The initial page contains an RU/EN interface language setting. It applies
-immediately through core's existing locale provider, which persists the choice
-under `unison-locale`. The remote owns its translations and page title. Core
-owns authentication, navigation and persistence. Presentation lives in separate
-desktop/mobile components in `@unison-messanger/ui-kit`.
+The interface language setting uses the language options and translations
+that core receives from `tanker-service` through the gateway. Core persists
+the active language under `unison-locale` and owns authentication and
+navigation. The remote sets the page title and renders the desktop and mobile
+components from `@unison-messanger/ui-kit`.
 
 ## Development
 
@@ -19,7 +19,8 @@ npm install
 npm run dev:settings
 ```
 
-Start core with `npm run dev` or `npm run dev:mobile` in another terminal.
+Start the backend services and then start core with `npm run dev` or
+`npm run dev:mobile` in another terminal.
 Open `/settings` after signing in. Desktop also has a Settings entry in its
 sidebar menu; mobile uses the existing bottom navigation. Core loads settings
 only when the route opens. An unavailable remote shows a retry action and a
@@ -61,12 +62,15 @@ Core never imports implementation sources from this workspace.
 
 | Module | Exports |
 | --- | --- |
-| `settings/desktop` | `DesktopSettingsPage`, `SETTINGS_CONTRACT_VERSION = 1` |
-| `settings/mobile` | `MobileSettingsPage`, `SETTINGS_CONTRACT_VERSION = 1` |
+| `settings/desktop` | `DesktopSettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
+| `settings/mobile` | `MobileSettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
 
-Both pages accept `locale`, `onLocaleChange` and `onBack`. They use the host's
-React singleton. UI kit code and styles are bundled with the remote so it can
-be built and released independently.
+Both pages accept `locale`, `messages`, `localeOptions`, `onLocaleChange` and
+`onBack`. The host resolves `onLocaleChange` once it loads the new translations
+and applies the locale. If it rejects, the page keeps its current selection and
+shows an error. Deploy this remote with a core build that supports contract
+version 2. The pages use the host's React singleton and bundle the UI kit code
+and styles with the remote.
 
 From `frontend`, run `npm run typecheck --workspace @unison-messanger/settings`,
 `npm run lint --workspace @unison-messanger/settings`, and

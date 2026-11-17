@@ -6,6 +6,7 @@ export const ClownReaction: FC<ReactionEmojiProps> = ({
     size = 32,
     className,
     animated = true,
+    label,
 }) => {
     const uid = useId().replace(/:/g, '');
     const faceId = `clown-face-${uid}`;
@@ -16,8 +17,9 @@ export const ClownReaction: FC<ReactionEmojiProps> = ({
         <span
             className={[styles.root, className].filter(Boolean).join(' ')}
             style={{ width: size, height: size }}
-            role="img"
-            aria-label="Clown face"
+            role={label ? 'img' : undefined}
+            aria-label={label || undefined}
+            aria-hidden={label ? undefined : true}
         >
             <svg
                 viewBox="0 0 64 64"

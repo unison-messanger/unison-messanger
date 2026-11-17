@@ -10,13 +10,16 @@ export interface MobileSettingsViewProps {
     languageLabel: string;
     languageHint: string;
     languageOptions: { value: string; label: string }[];
+    languageChangePending?: boolean;
+    languageChangeError?: string;
     locale: string;
     onLocaleChange: (locale: string) => void;
     onBack: () => void;
 }
 
 export const MobileSettingsView: FC<MobileSettingsViewProps> = ({
-    title, backLabel, languageLabel, languageHint, languageOptions, locale, onLocaleChange, onBack,
+    title, backLabel, languageLabel, languageHint, languageOptions,
+    languageChangePending, languageChangeError, locale, onLocaleChange, onBack,
 }) => {
     const id = useId();
 
@@ -29,7 +32,12 @@ export const MobileSettingsView: FC<MobileSettingsViewProps> = ({
                 <Text as="h1" className={styles.title}>{title}</Text>
             </header>
             <div className={styles.content}>
-                <fieldset className={styles.section} aria-describedby={`${id}-hint`}>
+                <fieldset
+                    className={styles.section}
+                    aria-describedby={`${id}-hint`}
+                    aria-busy={languageChangePending}
+                    disabled={languageChangePending}
+                >
                     <Text as="legend" className={styles.sectionTitle}>{languageLabel}</Text>
                     <div className={styles.options}>
                         {languageOptions.map((option) => (
@@ -46,6 +54,9 @@ export const MobileSettingsView: FC<MobileSettingsViewProps> = ({
                         ))}
                     </div>
                     <Text as="p" id={`${id}-hint`} className={styles.hint}>{languageHint}</Text>
+                    {languageChangeError && (
+                        <Text as="p" role="alert" className={styles.hint}>{languageChangeError}</Text>
+                    )}
                 </fieldset>
             </div>
         </div>

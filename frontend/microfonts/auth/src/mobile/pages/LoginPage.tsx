@@ -6,7 +6,7 @@ import { useAuthRuntime } from '../../runtime';
 import { AuthLoading } from '@unison-messanger/ui-kit';
 
 export const LoginPage: FC = () => {
-    const { client, t, resolveAuthenticatedLandingPath } = useAuthRuntime();
+    const { client, translations, resolveAuthenticatedLandingPath } = useAuthRuntime();
 
     const navigate = useNavigate();
     const [isReady, setIsReady] = useState(false);
@@ -55,7 +55,7 @@ export const LoginPage: FC = () => {
     }, [client, navigate, resolveAuthenticatedLandingPath]);
 
     if (!isReady) {
-        return <AuthLoading label={t('auth.loading')} />;
+        return <AuthLoading label={translations?.messages['auth.loading']} />;
     }
 
     return <LoginForm withPageContent />;

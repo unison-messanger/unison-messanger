@@ -6,6 +6,7 @@ export const HeartReaction: FC<ReactionEmojiProps> = ({
     size = 32,
     className,
     animated = true,
+    label,
 }) => {
     const uid = useId().replace(/:/g, '');
     const fillId = `heartFill-${uid}`;
@@ -17,8 +18,9 @@ export const HeartReaction: FC<ReactionEmojiProps> = ({
                 .filter(Boolean)
                 .join(' ')}
             style={{ width: size, height: size }}
-            role="img"
-            aria-label="Heart"
+            role={label ? 'img' : undefined}
+            aria-label={label || undefined}
+            aria-hidden={label ? undefined : true}
         >
             <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>

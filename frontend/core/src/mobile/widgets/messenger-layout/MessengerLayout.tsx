@@ -77,7 +77,7 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
             }
             bottomNavigation={<BottomOptions options={options} />}
         >
-            <Suspense fallback={<AuthLoading />}>
+            <Suspense fallback={<AuthLoading label={t('common.loading')} />}>
                 {outlet}
             </Suspense>
         </MobileMessengerFrame>

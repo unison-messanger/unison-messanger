@@ -1,0 +1,7 @@
+{
+    "title": "Settings",
+    "back": "Back to chats",
+    "language": "Interface language",
+    "languageHint": "Changes apply immediately and are saved on this device.",
+    "localeChangeError": "Could not load the translations. Try again."
+}

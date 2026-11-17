@@ -6,6 +6,7 @@ export const MonkeyReaction: FC<ReactionEmojiProps> = ({
     size = 32,
     className,
     animated = true,
+    label,
 }) => {
     const uid = useId().replace(/:/g, '');
     const furId = `monkey-fur-${uid}`;
@@ -16,8 +17,9 @@ export const MonkeyReaction: FC<ReactionEmojiProps> = ({
         <span
             className={[styles.root, className].filter(Boolean).join(' ')}
             style={{ width: size, height: size }}
-            role="img"
-            aria-label="See-no-evil monkey"
+            role={label ? 'img' : undefined}
+            aria-label={label || undefined}
+            aria-hidden={label ? undefined : true}
         >
             <svg
                 viewBox="0 0 64 64"

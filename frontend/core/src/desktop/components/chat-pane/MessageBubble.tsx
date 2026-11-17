@@ -1,6 +1,7 @@
 import { copyToClipboard } from '@/entities/chat-pane/lib/copyToClipboard';
 import { formatBytes } from '@/entities/chat-pane/lib/formatBytes';
 import { formatMessageTime } from '@/entities/chat-pane/lib/formatMessageTime';
+import { reactionLabelKeys } from '@/entities/chat-pane/lib/reactionLabelKeys';
 import { useAuthenticatedMediaUrl } from '@/entities/chat-pane/lib/useAuthenticatedMediaUrl';
 import { useMessageReactionMenu } from '@/entities/chat-pane/lib/useMessageReactionMenu';
 import { addReaction, removeReaction, type DeleteMessageScope, type Message, type MessageAttachment as Attachment, type MessageReaction } from '@/entities/message';
@@ -56,6 +57,7 @@ export const MessageBubble: FC<{
             const latestAt = users[users.length - 1]?.createdAt ?? '';
             return {
                 id,
+                label: t(reactionLabelKeys[id]),
                 count: users.length,
                 mine: users.some(user => user.userId === ownUserId),
                 fresh: users.some(user => isFresh(user.createdAt)),
@@ -63,7 +65,7 @@ export const MessageBubble: FC<{
                 avatars: users.length <= 3 ? users.map(user => ({ id: `${user.userId}-${user.createdAt}`, name: userPreviews[user.userId]?.name || user.userId, src: userPreviews[user.userId]?.avatarUrl, fresh: isFresh(user.createdAt) })) : undefined,
             };
         });
-    }, [message.reactions, ownUserId, userPreviews]);
+    }, [message.reactions, ownUserId, t, userPreviews]);
 
     const handleReply = useCallback(() => {
         closeMenu();

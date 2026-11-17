@@ -11,6 +11,9 @@ const meta = {
     component: Select,
     args: {
         label: 'Country',
+        emptyMessage: 'Nothing found',
+        openListLabel: 'Open list',
+        closeListLabel: 'Close list',
         value: '',
         options: [{
             value: 'DE',

@@ -86,6 +86,13 @@ curl 'http://localhost:4000/bdui/bottom-sheet?locale=en'
 Несовпадение метаданных или ветки ответа, отсутствие необходимой навигации
 или данных этапа приводят к 502.
 
+## Переводы
+
+Маршруты `GET /tanker/locales` и `GET /tanker/translations/:namespace/:locale`
+доступны до входа в аккаунт. Параметр `key` позволяет получить один перевод.
+Gateway обращается к `TANKER_HTTP_URL` (по умолчанию `http://127.0.0.1:8084`).
+Форматы ответов и каталогов описаны в [tanker-service/README.md](../tanker-service/README.md).
+
 ## Проверки
 
 ```sh

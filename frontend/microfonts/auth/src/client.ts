@@ -1,4 +1,5 @@
 import { getAuthStepLayout } from './api/getAuthStepLayout';
+import { getAuthTranslations } from './api/getAuthTranslations';
 import { logout } from './api/logout';
 import { refreshSession } from './api/refreshSession';
 import { sendOtp, type SendOtpParams } from './api/sendOtp';
@@ -16,6 +17,7 @@ export function createAuthClient(request: AuthRequest) {
 
     return {
         getStepLayout: (params: GetAuthStepLayoutParams) => getAuthStepLayout(request, params),
+        getTranslations: (locale: string, signal?: AbortSignal) => getAuthTranslations(request, locale, signal),
         sendOtp: (params: SendOtpParams) => sendOtp(request, params),
         verifyOtp: (params: VerifyOtpParams) => verifyOtp(request, params),
         refreshSession: refresh,
