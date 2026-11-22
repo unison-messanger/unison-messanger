@@ -7,7 +7,8 @@ import (
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
-	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/config"
+	// "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/config"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/grpc"
 	rmq "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/messaging"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/postgres"
@@ -28,7 +29,12 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 	startupCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	database, err := postgres.Connect(startupCtx, cfg.DB.DSN())
+	dbDsn, err := cfg.DBDSN()
+	if err != nil {
+		return fmt.Errorf("Error: %s", err)
+	}
+
+	database, err := postgres.Connect(startupCtx, dbDsn)
 	if err != nil {
 		return err
 	}
@@ -39,8 +45,13 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 		database.Close()
 	}()
 
+	redisAddress, err := cfg.RedisAddress()
+	if err != nil {
+		return fmt.Errorf("Error: %s", err)
+	}
+
 	cache, err := redis.NewRedisClient(startupCtx, &goredis.Options{
-		Addr: cfg.Redis.Address(), Username: cfg.Redis.User, Password: cfg.Redis.Password,
+		Addr: redisAddress, Username: cfg.Redis.User, Password: cfg.Redis.Password,
 	})
 	if err != nil {
 		return err
@@ -60,7 +71,13 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 		Sessions: auth.NewTokenBlacklist(cache.Client),
 		Notifier: queue,
 	})
-	grpcServer, err := grpcserver.NewGRPCServer(cfg.GRPC.Address(), authService)
+
+	grpcAddress, err := cfg.GRPCAddress()
+	if err != nil {
+		return fmt.Errorf("Error: %s", err)
+	}
+
+	grpcServer, err := grpcserver.NewGRPCServer(grpcAddress, authService)
 	if err != nil {
 		return err
 	}
