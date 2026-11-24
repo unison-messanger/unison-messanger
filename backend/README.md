@@ -29,6 +29,15 @@ yarn --cwd backend start
 для него базу PostgreSQL, выполните миграции и загрузите исходные переводы.
 Команды приведены в [tanker-service/README.md](tanker-service/README.md).
 
+Общая команда запуска включает `users-service-golang`. Создайте базу
+`unison_messanger_users`, подготовьте `.env` и выполните `make -C backend/users-service-golang migrate`
+из корня репозитория. Миграции поддерживают пустую базу и базу с существующими
+профилями, настройками и аватарами. Для отдельного запуска используйте
+`yarn --cwd backend start:users`. Настройки описаны в
+[users-service-golang/README.md](users-service-golang/README.md).
+Go-сервис сохраняет задания на удаление файлов аватаров в PostgreSQL. Очистка
+повторяется автоматически после восстановления `media-service`.
+
 ## Адреса и окружение
 
 Если в локальном окружении был настроен общий адрес `http://localhost:8000`,

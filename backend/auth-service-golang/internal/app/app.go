@@ -7,8 +7,6 @@ import (
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
-	// "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/config"
-	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/grpc"
 	rmq "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/messaging"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/postgres"
@@ -16,6 +14,7 @@ import (
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/auth"
 	authjwt "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/jwt"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/otp"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 )
 
@@ -29,12 +28,7 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 	startupCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	dbDsn, err := cfg.DBDSN()
-	if err != nil {
-		return fmt.Errorf("Error: %s", err)
-	}
-
-	database, err := postgres.Connect(startupCtx, dbDsn)
+	database, err := postgres.Connect(startupCtx, cfg.Database.DSN(""))
 	if err != nil {
 		return err
 	}

@@ -37,6 +37,13 @@ for (const bundler of ['rspack', 'webpack']) {
             });
         });
         assert.equal(stats.hasErrors(), false, stats.toString({ all: false, errors: true }));
+
+        const uiKitSrc = path.resolve(config.context, '../../ui-kit/src');
+        const dependencies = new Set(stats.compilation.fileDependencies);
+        for (const file of ['index.ts', 'common/styles/index.css']) {
+            assert.ok(dependencies.has(path.join(uiKitSrc, file)), `UI kit source ${file} must be watched`);
+        }
+
         const details = stats.toJson({ all: false, entrypoints: true });
         assert.deepEqual(details.entrypoints.unison_settings.assets.map((asset) => asset.name), ['remoteEntry.js']);
     });

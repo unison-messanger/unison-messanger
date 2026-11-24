@@ -16,12 +16,11 @@ func run(ctx context.Context) error {
 	cfg, err := config.NewConfig(
 		config.WithDatabase(),
 		config.WithRedis(),
-		config.WithGRPC(),
+		config.WithGRPC(50051),
 		config.WithJWT(),
 		config.WithRMQ(),
-
 	)
-	
+
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}

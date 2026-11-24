@@ -1,3 +1,0 @@
-export { SettingsPage as MobileSettingsPage } from './pages/SettingsPage';
-export type { SettingsPageProps } from '../../../../contracts/settings';
-export const SETTINGS_CONTRACT_VERSION = 2 as const;

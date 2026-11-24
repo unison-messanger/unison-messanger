@@ -5,8 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./desktop": "./src/desktop/index.ts",
-    "./mobile": "./src/mobile/index.ts"
+    "./desktop": "./src/legacy.ts",
+    "./mobile": "./src/legacy.ts"
   },
   "scripts": {
     "dev": "node scripts/run-bundler.cjs --serve",

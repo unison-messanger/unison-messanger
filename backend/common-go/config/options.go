@@ -80,11 +80,11 @@ func WithJWT() Option {
 	}
 }
 
-func WithGRPC() Option {
+func WithGRPC(defaultPort int) Option {
 	return func(cfg *Config) error {
 		cfg.GRPC = &GRPCConfig{
 			Host: env.String("GRPC_HOST", "localhost"),
-			Port: env.Int("GRPC_PORT", 50051),
+			Port: env.Int("GRPC_PORT", defaultPort),
 		}
 		return nil
 	}
@@ -129,7 +129,8 @@ func WithServer() Option {
 func WithMedia() Option {
 	return func(cfg *Config) error {
 		cfg.Media = &MediaConfig{
-			BaseURL: env.String("MEDIA_SERVICE_URL", "http://localhost:8081"),
+			GRPCTarget: env.String("MEDIA_GRPC_TARGET", "127.0.0.1:50056"),
+			PublicURL:  env.String("MEDIA_PUBLIC_URL", ""),
 		}
 		return nil
 	}

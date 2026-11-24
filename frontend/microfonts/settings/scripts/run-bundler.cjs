@@ -11,8 +11,9 @@ function readArg(name, fallback) {
 async function run() {
     const rootDir = path.resolve(__dirname, '..');
     loadEnv(rootDir);
+    const isServe = process.argv.includes('--serve');
 
-    if (process.env.UNISON_UI_KIT_BUILT !== '1') {
+    if (!isServe && process.env.UNISON_UI_KIT_BUILT !== '1') {
         const command = process.env.npm_execpath ? process.execPath : 'npm';
         const args = [...(process.env.npm_execpath ? [process.env.npm_execpath] : []), 'run', 'build'];
         execFileSync(command, args, {
@@ -22,7 +23,6 @@ async function run() {
     }
 
     const bundler = resolveBundler();
-    const isServe = process.argv.includes('--serve');
     const config = createBundlerConfig({
         rootDir,
         bundler,

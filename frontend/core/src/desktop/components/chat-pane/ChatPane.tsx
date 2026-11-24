@@ -35,7 +35,7 @@ import {
     type MessageReaction,
     type SendAttachmentInput,
 } from '@/entities/message';
-import { selectUserProfile, type UserPreview } from '@/entities/user';
+import { getCurrentAvatarUrl, selectUserProfile, type UserPreview } from '@/entities/user';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { getAccessToken } from 'auth/client';
 import { isApiError } from '@/shared/api';
@@ -420,7 +420,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             seed.push({
                 id: ownProfile.id,
                 name: ownProfile.displayName || ownProfile.username,
-                avatarUrl: ownProfile.avatar || null,
+                avatarUrl: getCurrentAvatarUrl(ownProfile) ?? null,
             });
         }
         if (chat?.peerUserId) {

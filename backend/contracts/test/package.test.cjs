@@ -38,6 +38,7 @@ test('packed contracts support existing runtime and NodeNext TypeScript imports'
       ['gen/auth', 'gen/ts/auth'],
       ['gen/users', 'gen/ts/users'],
       ['gen/layout/v1/layout', 'gen/ts/layout/v1/layout'],
+      ['gen/media/v1/media', 'gen/ts/media/v1/media'],
       ['gen/events/auth/v1/events', 'gen/ts/events/auth/v1/events'],
     ]) {
       const resolved = consumerRequire.resolve(`${packageName}/${subpath}`);
@@ -58,27 +59,57 @@ test('packed contracts support existing runtime and NodeNext TypeScript imports'
     assert.equal(layout.LAYOUT_SERVICE_NAME, 'LayoutService');
     assert.equal(typeof layout.LayoutServiceControllerMethods, 'function');
 
-    for (const name of ['AUTH', 'USERS', 'LAYOUT']) {
+    for (const name of ['AUTH', 'USERS', 'LAYOUT', 'MEDIA']) {
       assert.ok(existsSync(contracts.PROTO_PATHS[name]), `${name} proto is packed`);
       assert.ok(contracts.PROTO_PATHS[name].startsWith(`${installed}${path.sep}`));
     }
     const definitions = protoLoader.loadSync([
-      contracts.PROTO_PATHS.AUTH, contracts.PROTO_PATHS.USERS, contracts.PROTO_PATHS.LAYOUT,
-    ]);
+      contracts.PROTO_PATHS.AUTH, contracts.PROTO_PATHS.USERS, contracts.PROTO_PATHS.LAYOUT, contracts.PROTO_PATHS.MEDIA,
+    ], { arrays: true });
     assert.equal(definitions['auth.v1.AuthService'].SendOtp.path, '/auth.v1.AuthService/SendOtp');
     assert.equal(definitions['auth.v1.AuthService'].VerifyOtp.path, '/auth.v1.AuthService/VerifyOtp');
     assert.equal(definitions['users.v1.UsersService'].GetUser.path, '/users.v1.UsersService/GetUser');
+    assert.equal(definitions['users.v1.UsersService'].GetSettings.path, '/users.v1.UsersService/GetSettings');
     assert.equal(definitions['layout.v1.LayoutService'].GetLayout.path, '/layout.v1.LayoutService/GetLayout');
+    assert.equal(definitions['media.v1.MediaService'].Upload.path, '/media.v1.MediaService/Upload');
+    assert.equal(definitions['media.v1.MediaService'].Delete.path, '/media.v1.MediaService/Delete');
+
+    const uploadAvatar = definitions['users.v1.UsersService'].UploadAvatar;
+    assert.equal(uploadAvatar.path, '/users.v1.UsersService/UploadAvatar');
+    const avatarUpload = {
+      userId: 'user',
+      content: Buffer.from([0xff, 0xd8, 0x00, 0xff, 0xd9]),
+      filename: 'avatar.jpg',
+      mimeType: 'image/jpeg',
+    };
+    assert.deepEqual(uploadAvatar.requestDeserialize(uploadAvatar.requestSerialize(avatarUpload)), avatarUpload);
+
+    const updateSettings = definitions['users.v1.UsersService'].UpdateSettings;
+    assert.equal(updateSettings.path, '/users.v1.UsersService/UpdateSettings');
+    const partialSettings = { userId: 'user', phone: 'NOBODY', personalColorsName: '' };
+    assert.deepEqual(updateSettings.requestDeserialize(updateSettings.requestSerialize(partialSettings)), partialSettings);
+
+    const { responseSerialize, responseDeserialize } = definitions['users.v1.UsersService'].GetUser;
+    const avatars = [
+      { id: 'previous', url: '/previous.jpg' },
+      { id: 'current', url: '/current.jpg' },
+    ];
+    const decodedProfile = responseDeserialize(responseSerialize({ avatars }));
+    assert.deepEqual(decodedProfile.avatars, avatars);
+    assert.deepEqual(responseDeserialize(responseSerialize({})).avatars, []);
+    assert.ok(!definitions['users.v1.UserProfile'].type.field.some(({ name }) => name === 'avatar'));
 
     writeFileSync(path.join(consumer, 'consumer.ts'), `
 import { PROTO_PATHS, type OtpRequestedEvent } from '${packageName}';
 import { AuthServiceControllerMethods, type AuthServiceClient, type SendOtpRequest, type VerifyOtpResponse } from '${packageName}/gen/auth';
-import { UsersServiceControllerMethods, type UsersServiceClient, type UpdateProfileRequest, type UserProfile } from '${packageName}/gen/users';
+import { UsersServiceControllerMethods, type UsersServiceClient, type UpdateProfileRequest, type UpdateSettingsRequest, type UploadAvatarRequest, type UserProfile } from '${packageName}/gen/users';
 import { LayoutServiceControllerMethods, Screen, type LayoutServiceClient, type GetLayoutRequest } from '${packageName}/gen/layout/v1/layout';
 import * as events from '${packageName}/gen/events/auth/v1/events';
 const otp: OtpRequestedEvent = { phone: '+79990000000', code: '123456' };
 const send: SendOtpRequest = { region: 'RU', phone: otp.phone };
 const update: UpdateProfileRequest = { userId: 'user', bio: '' };
+const upload: UploadAvatarRequest = { userId: 'user', content: new Uint8Array([255, 216]), filename: 'avatar.jpg', mimeType: 'image/jpeg' };
+const settings: UpdateSettingsRequest = { userId: 'user', phone: 'NOBODY' };
 declare const auth: AuthServiceClient;
 declare const users: UsersServiceClient;
 declare const layout: LayoutServiceClient;
@@ -87,8 +118,11 @@ declare const tokens: VerifyOtpResponse;
 declare const profile: UserProfile;
 auth.sendOtp(send);
 users.updateProfile(update);
+users.uploadAvatar(upload);
+users.getSettings({ userId: 'user' });
+users.updateSettings(settings);
 layout.getLayout(layoutRequest);
-void [PROTO_PATHS.AUTH, tokens.accessToken, profile.displayName, events];
+void [PROTO_PATHS.AUTH, tokens.accessToken, profile.displayName, profile.avatars.at(-1)?.url, events];
 void [AuthServiceControllerMethods, UsersServiceControllerMethods, LayoutServiceControllerMethods];
 `);
     execFileSync(process.execPath, [

@@ -1,5 +1,6 @@
 export type { UserAvatar, UserProfile } from './model/types';
 export type { UserPreview } from './model/userPreview';
+export { getCurrentAvatarUrl } from './model/getCurrentAvatarUrl';
 export { getUserIdFromAccessToken } from './model/getUserIdFromAccessToken';
 export {
     resolveAuthenticatedLandingPath,

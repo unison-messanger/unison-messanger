@@ -13,3 +13,9 @@ lint:
 breaking:
   use:
     - FILE
+    - FIELD_NO_DELETE_UNLESS_NAME_RESERVED
+    - FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED
+  ignore_only:
+    FIELD_NO_DELETE:
+      # UserProfile.avatar was replaced by the ordered avatars field.
+      - proto/users.proto

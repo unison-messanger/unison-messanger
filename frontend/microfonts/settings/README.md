@@ -7,8 +7,9 @@ bundlers produce the same `unison_settings` container and public modules.
 The interface language setting uses the language options and translations
 that core receives from `tanker-service` through the gateway. Core persists
 the active language under `unison-locale` and owns authentication and
-navigation. The remote sets the page title and renders the desktop and mobile
-components from `@unison-messanger/ui-kit`.
+navigation. Both desktop and mobile hosts render the same settings page. The
+remote owns its logic, markup, and styles and uses shared components from
+`@unison-messanger/ui-kit`.
 
 ## Development
 
@@ -28,6 +29,7 @@ link back to chats.
 
 The remote runs on port **3003** (`HOST`/`PORT` or `--host`/`--port` overrides).
 It serves `remoteEntry.js` and assets, without its own HTML/router.
+The development server watches the UI kit source and compiles it directly.
 For Webpack, run `USE_RSPACK=false npm run dev:settings`.
 
 ## Build and serve
@@ -62,15 +64,17 @@ Core never imports implementation sources from this workspace.
 
 | Module | Exports |
 | --- | --- |
-| `settings/desktop` | `DesktopSettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
-| `settings/mobile` | `MobileSettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
+| `settings/page` | `SettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
 
-Both pages accept `locale`, `messages`, `localeOptions`, `onLocaleChange` and
+The page accepts `locale`, `messages`, `localeOptions`, `onLocaleChange` and
 `onBack`. The host resolves `onLocaleChange` once it loads the new translations
 and applies the locale. If it rejects, the page keeps its current selection and
-shows an error. Deploy this remote with a core build that supports contract
-version 2. The pages use the host's React singleton and bundle the UI kit code
-and styles with the remote.
+shows an error. The page uses the host's React singleton and bundles the UI kit
+code and styles with the remote.
+
+Deploy the updated remote before updating core. The previous `settings/desktop`
+and `settings/mobile` exports point to the shared page so older core builds can
+keep loading settings during the rollout.
 
 From `frontend`, run `npm run typecheck --workspace @unison-messanger/settings`,
 `npm run lint --workspace @unison-messanger/settings`, and

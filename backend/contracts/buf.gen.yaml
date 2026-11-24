@@ -13,6 +13,9 @@ managed:
       path: users.proto
       value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/users/v1;usersv1
     - file_option: go_package
+      path: media/v1/media.proto
+      value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/media/v1;mediav1
+    - file_option: go_package
       path: events/auth/v1/events.proto
       value: github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/events/auth/v1;autheventsv1
 plugins:

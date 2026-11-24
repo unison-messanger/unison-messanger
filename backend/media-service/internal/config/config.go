@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	HTTPPort          string
+	GRPCAddress       string
 	PublicBaseURL     string
 	S3Endpoint        string
 	S3AccessKeyID     string
@@ -26,6 +27,7 @@ func Load() (*Config, error) {
 	httpPort := env.String("HTTP_PORT", "8081")
 	cfg := &Config{
 		HTTPPort:          httpPort,
+		GRPCAddress:       env.String("MEDIA_GRPC_ADDRESS", "127.0.0.1:50056"),
 		PublicBaseURL:     env.String("PUBLIC_BASE_URL", "http://localhost:"+httpPort),
 		S3Endpoint:        env.String("S3_ENDPOINT", ""),
 		S3AccessKeyID:     env.String("S3_ACCESS_KEY_ID", ""),

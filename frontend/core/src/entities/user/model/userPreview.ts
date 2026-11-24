@@ -1,3 +1,5 @@
+import { getCurrentAvatarUrl } from './getCurrentAvatarUrl';
+
 export interface UserPreview {
     id: string;
     name: string;
@@ -34,7 +36,7 @@ export async function resolveUserPreview(userId: string): Promise<UserPreview> {
             const preview: UserPreview = {
                 id: profile.id,
                 name: profile.displayName || profile.username || userId,
-                avatarUrl: profile.avatar || null,
+                avatarUrl: getCurrentAvatarUrl(profile) ?? null,
             };
             previewCache.set(userId, preview);
             return preview;

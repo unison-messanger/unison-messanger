@@ -23,22 +23,32 @@ import {
 	ApiQuery
 } from '@nestjs/swagger';
 import { lastValueFrom } from 'rxjs';
-import { CurrentUser, JwtAuthGuard, type JwtPayload } from 'src/shared/auth';
-import { assertAvatarImage, avatarFileFilter } from 'src/shared/utils';
 
-import { UpdateProfileRequest } from './dto';
-import { CreateProfileRequest } from './dto/requests/create-profile.request';
+import { CurrentUser, JwtAuthGuard, type JwtPayload } from '../../shared/auth';
+import {
+	assertAvatarImage,
+	avatarFileFilter,
+	MAX_AVATAR_SIZE
+} from '../../shared/utils';
+
+import {
+	CreateProfileRequest,
+	UpdateProfileRequest,
+	UpdateSettingsRequest
+} from './dto';
 import { UsersClientGrpc } from './users.grpc';
-import { UsersHttpClient } from './users.http';
+
+const avatarUpload = FileInterceptor('file', {
+	fileFilter: avatarFileFilter,
+	// Busboy treats a file exactly at its limit as truncated.
+	limits: { fileSize: MAX_AVATAR_SIZE + 1 }
+});
 
 @Controller('users')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-	public constructor(
-		private readonly client: UsersClientGrpc,
-		private readonly httpClient: UsersHttpClient
-	) {}
+	public constructor(private readonly client: UsersClientGrpc) {}
 
 	@ApiOperation({
 		summary: 'Search users',
@@ -80,6 +90,23 @@ export class UsersController {
 		return lastValueFrom(this.client.getUser({ userId: user.userId }));
 	}
 
+	@ApiOperation({ summary: 'Get current user settings' })
+	@Get('me/settings')
+	public async getSettings(@CurrentUser() user: JwtPayload) {
+		return lastValueFrom(this.client.getSettings({ userId: user.userId }));
+	}
+
+	@ApiOperation({ summary: 'Update current user settings' })
+	@Patch('me/settings')
+	public async updateSettings(
+		@CurrentUser() user: JwtPayload,
+		@Body() dto: UpdateSettingsRequest
+	) {
+		return lastValueFrom(
+			this.client.updateSettings({ ...dto, userId: user.userId })
+		);
+	}
+
 	@ApiOperation({
 		summary: 'Get user profile by id',
 		description:
@@ -100,16 +127,15 @@ export class UsersController {
 	@ApiBody({ type: CreateProfileRequest })
 	@Post('me')
 	@HttpCode(HttpStatus.CREATED)
-	@UseInterceptors(
-		FileInterceptor('file', {
-			fileFilter: avatarFileFilter
-		})
-	)
+	@UseInterceptors(avatarUpload)
 	public async createProfile(
 		@CurrentUser() user: JwtPayload,
 		@Body() dto: CreateProfileRequest,
 		@UploadedFile() file?: Express.Multer.File
 	) {
+		if (file) {
+			assertAvatarImage(file);
+		}
 		const profile = await lastValueFrom(
 			this.client.createProfile({
 				userId: user.userId,
@@ -123,9 +149,7 @@ export class UsersController {
 			return profile;
 		}
 
-		assertAvatarImage(file);
-
-		return this.httpClient.uploadAvatar(user.userId, file);
+		return this.sendAvatar(user.userId, file);
 	}
 
 	@ApiOperation({
@@ -151,7 +175,7 @@ export class UsersController {
 	@ApiOperation({
 		summary: 'Upload avatar',
 		description:
-			'Uploads a JPEG/PNG/WebP/GIF avatar. The latest upload becomes the primary avatar'
+			'Uploads a JPEG/PNG/WebP/GIF avatar. The last entry in avatars is the current avatar'
 	})
 	@ApiConsumes('multipart/form-data')
 	@ApiBody({
@@ -168,11 +192,7 @@ export class UsersController {
 	})
 	@Post('me/avatars')
 	@HttpCode(HttpStatus.CREATED)
-	@UseInterceptors(
-		FileInterceptor('file', {
-			fileFilter: avatarFileFilter
-		})
-	)
+	@UseInterceptors(avatarUpload)
 	public async uploadAvatar(
 		@CurrentUser() user: JwtPayload,
 		@UploadedFile() file?: Express.Multer.File
@@ -182,14 +202,13 @@ export class UsersController {
 		}
 
 		assertAvatarImage(file);
-
-		return this.httpClient.uploadAvatar(user.userId, file);
+		return this.sendAvatar(user.userId, file);
 	}
 
 	@ApiOperation({
 		summary: 'Delete avatar',
 		description:
-			'Deletes an avatar. If it was primary, the latest remaining becomes primary'
+			'Deletes an avatar and returns the updated profile with avatars ordered from oldest to newest'
 	})
 	@Delete('me/avatars/:avatarId')
 	@HttpCode(HttpStatus.OK)
@@ -214,6 +233,17 @@ export class UsersController {
 	public async deleteProfile(@CurrentUser() user: JwtPayload) {
 		return lastValueFrom(
 			this.client.deleteProfile({ userId: user.userId })
+		);
+	}
+
+	private sendAvatar(userId: string, file: Express.Multer.File) {
+		return lastValueFrom(
+			this.client.uploadAvatar({
+				userId,
+				content: file.buffer,
+				filename: file.originalname,
+				mimeType: file.mimetype
+			})
 		);
 	}
 }

@@ -29,6 +29,13 @@ export interface DeleteProfileResponse {
   ok: boolean;
 }
 
+export interface UploadAvatarRequest {
+  userId: string;
+  content: Uint8Array;
+  filename: string;
+  mimeType: string;
+}
+
 export interface DeleteAvatarRequest {
   userId: string;
   avatarId: string;
@@ -51,6 +58,36 @@ export interface SearchUsersResponse {
   items: UserProfile[];
 }
 
+export interface GetSettingsRequest {
+  userId: string;
+}
+
+/** Omitted fields keep their current values. */
+export interface UpdateSettingsRequest {
+  userId: string;
+  localeLanguage?: string | undefined;
+  theme?: string | undefined;
+  chatTheme?: string | undefined;
+  phone?: string | undefined;
+  lastSeen?: string | undefined;
+  profilePhotos?: string | undefined;
+  fontSize?: string | undefined;
+  personalColorsProfile?: string | undefined;
+  personalColorsName?: string | undefined;
+}
+
+export interface UserSettings {
+  localeLanguage: string;
+  theme: string;
+  chatTheme: string;
+  phone: string;
+  lastSeen: string;
+  profilePhotos: string;
+  fontSize: string;
+  personalColorsProfile: string;
+  personalColorsName: string;
+}
+
 export interface Avatar {
   id: string;
   url: string;
@@ -61,10 +98,10 @@ export interface UserProfile {
   id: string;
   username: string;
   displayName: string;
-  avatar: string;
   bio: string;
   createdAt: string;
   updatedAt: string;
+  /** Oldest first. The last entry is the current avatar. */
   avatars: Avatar[];
 }
 
@@ -79,9 +116,15 @@ export interface UsersServiceClient {
 
   deleteProfile(request: DeleteProfileRequest): Observable<DeleteProfileResponse>;
 
+  uploadAvatar(request: UploadAvatarRequest): Observable<UserProfile>;
+
   deleteAvatar(request: DeleteAvatarRequest): Observable<UserProfile>;
 
   searchUsers(request: SearchUsersRequest): Observable<SearchUsersResponse>;
+
+  getSettings(request: GetSettingsRequest): Observable<UserSettings>;
+
+  updateSettings(request: UpdateSettingsRequest): Observable<UserSettings>;
 }
 
 export interface UsersServiceController {
@@ -95,11 +138,17 @@ export interface UsersServiceController {
     request: DeleteProfileRequest,
   ): Promise<DeleteProfileResponse> | Observable<DeleteProfileResponse> | DeleteProfileResponse;
 
+  uploadAvatar(request: UploadAvatarRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
+
   deleteAvatar(request: DeleteAvatarRequest): Promise<UserProfile> | Observable<UserProfile> | UserProfile;
 
   searchUsers(
     request: SearchUsersRequest,
   ): Promise<SearchUsersResponse> | Observable<SearchUsersResponse> | SearchUsersResponse;
+
+  getSettings(request: GetSettingsRequest): Promise<UserSettings> | Observable<UserSettings> | UserSettings;
+
+  updateSettings(request: UpdateSettingsRequest): Promise<UserSettings> | Observable<UserSettings> | UserSettings;
 }
 
 export function UsersServiceControllerMethods() {
@@ -109,8 +158,11 @@ export function UsersServiceControllerMethods() {
       "createProfile",
       "updateProfile",
       "deleteProfile",
+      "uploadAvatar",
       "deleteAvatar",
       "searchUsers",
+      "getSettings",
+      "updateSettings",
     ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);

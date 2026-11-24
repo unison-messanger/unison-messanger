@@ -1,6 +1,6 @@
 # Unison UI kit
 
-`@unison-messanger/ui-kit` contains the reusable React components, icons, reaction illustrations, and component styles used by the desktop and mobile apps. Platform-specific screens, layouts, widgets, routing, and domain logic remain in `frontend/core`.
+`@unison-messanger/ui-kit` contains the reusable React components, icons, reaction illustrations, and component styles used by the desktop and mobile apps. Each app or microfrontend owns its pages and application logic.
 
 ## Getting started
 
@@ -97,7 +97,7 @@ and its formatted text as `children`; the app decides how to format the date.
 
 ## Development
 
-Add reusable UI and its stories here. Keep app-specific API calls, state, navigation, and desktop/mobile screen composition in `frontend/core`; pass the required data and callbacks through component props.
+Add reusable UI and its stories here. Keep whole-page markup, styles, and application logic in the app or microfrontend that owns the page. Pass data and callbacks to UI kit components through props.
 
 When developing with the app, run `npm run dev:desktop` or `npm run dev:mobile` from `frontend`. Both Rspack and Webpack resolve the UI kit's public component, phone, and stylesheet imports directly to local sources in development, so component and style changes update automatically without a separate library watcher. Rebuilding the package does not interrupt the app's dev server.
 

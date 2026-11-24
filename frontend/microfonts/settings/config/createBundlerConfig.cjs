@@ -33,6 +33,7 @@ function createBundlerConfig({
 }) {
     const isDev = mode !== 'production';
     const isRspack = bundler === 'rspack';
+    const uiKitSrc = path.resolve(rootDir, '../../ui-kit/src');
     const { FederationPlugin, CssExtractPlugin } = loadPlugins(bundler);
 
     return {
@@ -54,6 +55,12 @@ function createBundlerConfig({
         },
         resolve: {
             extensions: ['.tsx', '.ts', '.js', '.json'],
+            ...(isDev ? {
+                alias: {
+                    '@unison-messanger/ui-kit$': path.join(uiKitSrc, 'index.ts'),
+                    '@unison-messanger/ui-kit/styles.css$': path.join(uiKitSrc, 'common/styles/index.css'),
+                },
+            } : {}),
         },
         module: {
             rules: [
@@ -108,8 +115,9 @@ function createBundlerConfig({
                 name: 'unison_settings',
                 filename: 'remoteEntry.js',
                 exposes: {
-                    './desktop': './src/desktop/index.ts',
-                    './mobile': './src/mobile/index.ts',
+                    './page': './src/index.ts',
+                    './desktop': './src/legacy.ts',
+                    './mobile': './src/legacy.ts',
                 },
                 shared,
             }),

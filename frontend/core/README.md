@@ -92,15 +92,16 @@ Publishing updates the mutable `latest.json` pointer only after verifying a comp
 ## Settings remote
 
 The independently built [settings microfrontend](../microfonts/settings/README.md)
-provides desktop/mobile `/settings` pages and interface language selection.
+provides a shared `/settings` page with interface language selection.
 Run `npm run dev:settings` from `frontend` alongside core (port 3003).
 Use `npm run build:settings` / `npm run start:settings` for its production artifact.
-Core loads `settings/desktop` or `settings/mobile` lazily through Module Federation.
+Both core routers load `settings/page` lazily through Module Federation.
 Set `SETTINGS_REMOTE_URL` on the core server to select another remote URL.
 The default is `http://localhost:3003/remoteEntry.js` in development and
 `/microfrontends/settings/remoteEntry.js` in production. Deployment must serve
 the remote's complete `dist` at that path or configure a different URL. Deploy
-this core version with settings contract v2 and an auth release that uses Tanker.
+the settings remote that exposes `settings/page` with contract v2 before updating
+core. Use an auth release that uses Tanker.
 
 ## Translations
 

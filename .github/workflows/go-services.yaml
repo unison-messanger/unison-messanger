@@ -9,6 +9,7 @@ on:
       - backend/chat-service/**
       - backend/media-service/**
       - backend/auth-service-golang/**
+      - backend/users-service-golang/**
       - backend/layout-constructor/**
       - backend/tanker-service/**
       - .github/workflows/go-services.yaml
@@ -19,6 +20,7 @@ on:
       - backend/chat-service/**
       - backend/media-service/**
       - backend/auth-service-golang/**
+      - backend/users-service-golang/**
       - backend/layout-constructor/**
       - backend/tanker-service/**
       - .github/workflows/go-services.yaml
@@ -29,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [common-go, chat-service, media-service, auth-service-golang, layout-constructor, tanker-service]
+        module: [common-go, chat-service, media-service, auth-service-golang, users-service-golang, layout-constructor, tanker-service]
     defaults:
       run:
         working-directory: backend/${{ matrix.module }}
@@ -139,6 +141,41 @@ jobs:
             backend/layout-constructor/go.sum
       - run: go mod download
       - name: Test layout constructor with PostgreSQL
+        run: go test -race -count=1 -timeout 60s ./...
+
+  users-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend/users-service-golang
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: users_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d users_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      USERS_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/users_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/users-service-golang/go.mod
+          cache-dependency-path: |
+            backend/common-go/go.sum
+            backend/contracts/go.sum
+            backend/users-service-golang/go.sum
+      - run: go mod download
+      - name: Test users service with PostgreSQL
         run: go test -race -count=1 -timeout 60s ./...
 
   tanker-integration:

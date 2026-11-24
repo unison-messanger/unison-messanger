@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/postgres"
 )
 
 type Database struct {
@@ -23,7 +24,7 @@ func NewDatabase(cfg *config.Config, logger logger.Logger) (*Database, error) {
 		cfg.DB.User, cfg.DB.Password, cfg.DB.Host, cfg.DB.Port, cfg.DB.DBName, cfg.DB.SSLMode,
 	)
 
-	poolConfig, err := pgxpool.ParseConfig(connStr)
+	poolConfig, err := postgres.ParseConfig(connStr)
 	if err != nil {
 		return nil, fmt.Errorf("[DATABASE] parse config: %w", err)
 	}
@@ -37,13 +38,9 @@ func NewDatabase(cfg *config.Config, logger logger.Logger) (*Database, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
+	pool, err := postgres.Connect(ctx, poolConfig)
 	if err != nil {
-		return nil, fmt.Errorf("[DATABASE] create connection pool: %w", err)
-	}
-
-	if err := pool.Ping(ctx); err != nil {
-		return nil, fmt.Errorf("[DATABASE] ping database: %w", err)
+		return nil, fmt.Errorf("[DATABASE] %w", err)
 	}
 
 	logger.Info("PostgreSQL connection pool established",

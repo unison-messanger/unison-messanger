@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import type { UserProfile } from '@/entities/user';
+import { getCurrentAvatarUrl, type UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { DesktopChatSidebarHeader, MessengerEmptyState } from '@unison-messanger/ui-kit';
 import { useNavigate } from 'react-router';
@@ -16,7 +16,7 @@ export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = (props) => {
     const navigate = useNavigate();
     return <DesktopChatSidebarHeader
         displayName={props.profile.displayName}
-        avatarSrc={props.profile.avatar}
+        avatarSrc={getCurrentAvatarUrl(props.profile)}
         onOpenProfile={props.onOpenProfile}
         menuLabel={t('messenger.profile')}
         favoriteMessagesLabel={t('messenger.favoriteMessages')}

@@ -1,10 +1,10 @@
 import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AuthenticatedLayout } from '@/app/layouts/AuthenticatedLayout';
+import { SettingsPage } from '@/app/pages/SettingsPage';
 import { AuthPageLayout } from './layouts/AuthPageLayout';
 import { DesktopLoginPage } from 'auth/desktop';
 import { OnboardingPage } from './pages/OnboardingPage';
-import { SettingsPage } from './pages/SettingsPage';
 
 const MessengerLayout = lazy(() => import('./widgets/messenger-layout/MessengerLayout')
     .then(({ MessengerLayout }) => ({ default: MessengerLayout })));

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
+	sharedpostgres "github.com/unison-messanger/unison-messanger/backend/common-go/postgres"
 )
 
 type Database struct {
@@ -101,10 +102,8 @@ func LoadDatabase(lookup func(string) (string, bool)) (*Database, error) {
 	if err != nil {
 		return nil, err
 	}
-	dsn := (&url.URL{
-		Scheme: "postgresql", User: url.UserPassword(user, value(lookup, "DATABASE_PASSWORD", "")),
-		Host: dbAddress, Path: "/" + name, RawPath: "/" + url.PathEscape(name),
-	}).String()
+	credentials := url.UserPassword(user, value(lookup, "DATABASE_PASSWORD", ""))
+	dsn := sharedpostgres.DSN(dbAddress, name, credentials, "")
 	return &Database{DSN: dsn, ConnectTimeout: connectTimeout}, nil
 }
 

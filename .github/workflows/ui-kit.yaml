@@ -9,7 +9,12 @@ on:
     branches: [main]
     paths:
       - frontend/ui-kit/**
+      - frontend/core/src/desktop/components/friends-search/FriendsSearchView.*
+      - frontend/core/src/mobile/components/friends-search/FriendsSearchView.*
+      - frontend/core/stories/**
       - frontend/eslint-rules/**
+      - frontend/microfonts/settings/src/**
+      - frontend/microfonts/settings/stories/**
       - frontend/package.json
       - frontend/package-lock.json
       - .github/workflows/ui-kit.yaml

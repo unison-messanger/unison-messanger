@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	sharedpostgres "github.com/unison-messanger/unison-messanger/backend/common-go/postgres"
 )
 
 // Connect opens a concurrency-safe pool and verifies connectivity. The caller
@@ -22,19 +23,12 @@ func Connect(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	cfg, err := pgxpool.ParseConfig(dsn)
+	cfg, err := sharedpostgres.ParseConfig(dsn)
 	if err != nil {
 		return nil, errors.New("configure PostgreSQL pool: invalid database configuration")
 	}
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	pool, err := sharedpostgres.Connect(ctx, cfg)
 	if err != nil {
-		return nil, databaseConnectError(err, cfg)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("connect to PostgreSQL: %w", ctx.Err())
-		}
 		return nil, databaseConnectError(err, cfg)
 	}
 	return pool, nil

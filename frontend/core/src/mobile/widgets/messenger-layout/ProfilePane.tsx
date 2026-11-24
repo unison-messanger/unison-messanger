@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { UserProfile } from '@/entities/user';
+import { getCurrentAvatarUrl, type UserProfile } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { MobileProfilePane } from '@unison-messanger/ui-kit';
 
@@ -13,7 +13,7 @@ export const ProfilePane: FC<ProfilePaneProps> = ({ profile, open, onClose }) =>
     const { t } = useTranslation();
     return <MobileProfilePane
         displayName={profile.displayName}
-        avatarSrc={profile.avatar}
+        avatarSrc={getCurrentAvatarUrl(profile)}
         usernameLabel={profile.username ? `@${profile.username}` : undefined}
         bio={profile.bio}
         title={t('messenger.profile')}

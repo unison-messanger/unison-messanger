@@ -2,7 +2,7 @@ import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
 import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
 import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/entities/chat/store/chatStore';
-import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
+import { getCurrentAvatarUrl, getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { useEffect, useMemo, type FC } from 'react';
 import { MobileChatPane } from '@unison-messanger/ui-kit';
@@ -115,7 +115,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
             seed.push({
                 id: ownProfile.id,
                 name: ownProfile.displayName || ownProfile.username,
-                avatarUrl: ownProfile.avatar || null,
+                avatarUrl: getCurrentAvatarUrl(ownProfile) ?? null,
             });
         }
         if (chat?.peerUserId) {

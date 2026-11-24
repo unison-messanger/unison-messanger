@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"path"
 	"strings"
 
@@ -126,7 +127,8 @@ func (s *Storage) Delete(ctx context.Context, key string) error {
 }
 
 func (s *Storage) ObjectURL(key string) string {
-	return fmt.Sprintf("%s/files/%s", s.publicBaseURL, strings.TrimLeft(key, "/"))
+	objectPath := url.URL{Path: strings.TrimLeft(key, "/")}
+	return s.publicBaseURL + "/files/" + objectPath.EscapedPath()
 }
 
 func SanitizeKey(filename string) string {

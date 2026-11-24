@@ -2,7 +2,11 @@ import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/react-vite';
 
 const config: StorybookConfig = {
-    stories: ['../src/**/stories/index.ts'],
+    stories: [
+        '../src/**/stories/index.ts',
+        '../../core/stories/*.stories.ts',
+        '../../microfonts/settings/stories/*.stories.ts',
+    ],
     experimental_indexers: async (indexers = []) => {
         const csfIndexer = indexers.find(({ test }) => test.test('Component.stories.ts'));
         if (!csfIndexer) {

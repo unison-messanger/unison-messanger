@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package media.v1;
+
+service MediaService {
+  rpc Upload(UploadRequest) returns (UploadResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+}
+
+message UploadRequest {
+  string user_id = 1;
+  string key = 2;
+  string filename = 3;
+  string content_type = 4;
+  bytes content = 5;
+}
+
+message UploadResponse {
+  string key = 1;
+  string url = 2;
+  string content_type = 3;
+  int64 size = 4;
+}
+
+message DeleteRequest {
+  string user_id = 1;
+  string key = 2;
+}
+
+message DeleteResponse {}

@@ -19,12 +19,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UsersService_GetUser_FullMethodName       = "/users.v1.UsersService/GetUser"
-	UsersService_CreateProfile_FullMethodName = "/users.v1.UsersService/CreateProfile"
-	UsersService_UpdateProfile_FullMethodName = "/users.v1.UsersService/UpdateProfile"
-	UsersService_DeleteProfile_FullMethodName = "/users.v1.UsersService/DeleteProfile"
-	UsersService_DeleteAvatar_FullMethodName  = "/users.v1.UsersService/DeleteAvatar"
-	UsersService_SearchUsers_FullMethodName   = "/users.v1.UsersService/SearchUsers"
+	UsersService_GetUser_FullMethodName        = "/users.v1.UsersService/GetUser"
+	UsersService_CreateProfile_FullMethodName  = "/users.v1.UsersService/CreateProfile"
+	UsersService_UpdateProfile_FullMethodName  = "/users.v1.UsersService/UpdateProfile"
+	UsersService_DeleteProfile_FullMethodName  = "/users.v1.UsersService/DeleteProfile"
+	UsersService_UploadAvatar_FullMethodName   = "/users.v1.UsersService/UploadAvatar"
+	UsersService_DeleteAvatar_FullMethodName   = "/users.v1.UsersService/DeleteAvatar"
+	UsersService_SearchUsers_FullMethodName    = "/users.v1.UsersService/SearchUsers"
+	UsersService_GetSettings_FullMethodName    = "/users.v1.UsersService/GetSettings"
+	UsersService_UpdateSettings_FullMethodName = "/users.v1.UsersService/UpdateSettings"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -35,8 +38,11 @@ type UsersServiceClient interface {
 	CreateProfile(ctx context.Context, in *CreateProfileRequest, opts ...grpc.CallOption) (*UserProfile, error)
 	UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*UserProfile, error)
 	DeleteProfile(ctx context.Context, in *DeleteProfileRequest, opts ...grpc.CallOption) (*DeleteProfileResponse, error)
+	UploadAvatar(ctx context.Context, in *UploadAvatarRequest, opts ...grpc.CallOption) (*UserProfile, error)
 	DeleteAvatar(ctx context.Context, in *DeleteAvatarRequest, opts ...grpc.CallOption) (*UserProfile, error)
 	SearchUsers(ctx context.Context, in *SearchUsersRequest, opts ...grpc.CallOption) (*SearchUsersResponse, error)
+	GetSettings(ctx context.Context, in *GetSettingsRequest, opts ...grpc.CallOption) (*UserSettings, error)
+	UpdateSettings(ctx context.Context, in *UpdateSettingsRequest, opts ...grpc.CallOption) (*UserSettings, error)
 }
 
 type usersServiceClient struct {
@@ -87,6 +93,16 @@ func (c *usersServiceClient) DeleteProfile(ctx context.Context, in *DeleteProfil
 	return out, nil
 }
 
+func (c *usersServiceClient) UploadAvatar(ctx context.Context, in *UploadAvatarRequest, opts ...grpc.CallOption) (*UserProfile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserProfile)
+	err := c.cc.Invoke(ctx, UsersService_UploadAvatar_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *usersServiceClient) DeleteAvatar(ctx context.Context, in *DeleteAvatarRequest, opts ...grpc.CallOption) (*UserProfile, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UserProfile)
@@ -107,6 +123,26 @@ func (c *usersServiceClient) SearchUsers(ctx context.Context, in *SearchUsersReq
 	return out, nil
 }
 
+func (c *usersServiceClient) GetSettings(ctx context.Context, in *GetSettingsRequest, opts ...grpc.CallOption) (*UserSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserSettings)
+	err := c.cc.Invoke(ctx, UsersService_GetSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *usersServiceClient) UpdateSettings(ctx context.Context, in *UpdateSettingsRequest, opts ...grpc.CallOption) (*UserSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserSettings)
+	err := c.cc.Invoke(ctx, UsersService_UpdateSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -115,8 +151,11 @@ type UsersServiceServer interface {
 	CreateProfile(context.Context, *CreateProfileRequest) (*UserProfile, error)
 	UpdateProfile(context.Context, *UpdateProfileRequest) (*UserProfile, error)
 	DeleteProfile(context.Context, *DeleteProfileRequest) (*DeleteProfileResponse, error)
+	UploadAvatar(context.Context, *UploadAvatarRequest) (*UserProfile, error)
 	DeleteAvatar(context.Context, *DeleteAvatarRequest) (*UserProfile, error)
 	SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error)
+	GetSettings(context.Context, *GetSettingsRequest) (*UserSettings, error)
+	UpdateSettings(context.Context, *UpdateSettingsRequest) (*UserSettings, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -139,11 +178,20 @@ func (UnimplementedUsersServiceServer) UpdateProfile(context.Context, *UpdatePro
 func (UnimplementedUsersServiceServer) DeleteProfile(context.Context, *DeleteProfileRequest) (*DeleteProfileResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteProfile not implemented")
 }
+func (UnimplementedUsersServiceServer) UploadAvatar(context.Context, *UploadAvatarRequest) (*UserProfile, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UploadAvatar not implemented")
+}
 func (UnimplementedUsersServiceServer) DeleteAvatar(context.Context, *DeleteAvatarRequest) (*UserProfile, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteAvatar not implemented")
 }
 func (UnimplementedUsersServiceServer) SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SearchUsers not implemented")
+}
+func (UnimplementedUsersServiceServer) GetSettings(context.Context, *GetSettingsRequest) (*UserSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSettings not implemented")
+}
+func (UnimplementedUsersServiceServer) UpdateSettings(context.Context, *UpdateSettingsRequest) (*UserSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateSettings not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -238,6 +286,24 @@ func _UsersService_DeleteProfile_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_UploadAvatar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UploadAvatarRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).UploadAvatar(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_UploadAvatar_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).UploadAvatar(ctx, req.(*UploadAvatarRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _UsersService_DeleteAvatar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteAvatarRequest)
 	if err := dec(in); err != nil {
@@ -274,6 +340,42 @@ func _UsersService_SearchUsers_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_GetSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).GetSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_GetSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).GetSettings(ctx, req.(*GetSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UsersService_UpdateSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).UpdateSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_UpdateSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).UpdateSettings(ctx, req.(*UpdateSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -298,12 +400,24 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _UsersService_DeleteProfile_Handler,
 		},
 		{
+			MethodName: "UploadAvatar",
+			Handler:    _UsersService_UploadAvatar_Handler,
+		},
+		{
 			MethodName: "DeleteAvatar",
 			Handler:    _UsersService_DeleteAvatar_Handler,
 		},
 		{
 			MethodName: "SearchUsers",
 			Handler:    _UsersService_SearchUsers_Handler,
+		},
+		{
+			MethodName: "GetSettings",
+			Handler:    _UsersService_GetSettings_Handler,
+		},
+		{
+			MethodName: "UpdateSettings",
+			Handler:    _UsersService_UpdateSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

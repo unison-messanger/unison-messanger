@@ -1,5 +1,6 @@
 import type { Chat } from '../model/types';
 import { getUser } from '@/entities/user/api/getUser';
+import { getCurrentAvatarUrl } from '@/entities/user/model/getCurrentAvatarUrl';
 import type { UserProfile } from '@/entities/user/model/types';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
@@ -59,7 +60,7 @@ export async function listChats(): Promise<Chat[]> {
                 room.name ||
                 peers.map((id) => formatUserTitle(profileById.get(id), id)).join(', ') ||
                 'Chat',
-            avatarUrl: firstPeer?.avatar || null,
+            avatarUrl: getCurrentAvatarUrl(firstPeer) ?? null,
             peerUsername: firstPeer?.username || null,
             lastMessage: room.last_message?.content ?? '',
             lastMessageKind: room.last_message?.kind,

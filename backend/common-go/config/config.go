@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/postgres"
 )
 
 type Config struct {
@@ -67,13 +68,14 @@ type ServerConfig struct {
 }
 
 type MediaConfig struct {
-	BaseURL string
+	GRPCTarget string
+	PublicURL  string
 }
 
 type Option func(*Config) error
 
 func NewConfig(options ...Option) (*Config, error) {
-	
+
 	if err := env.LoadDotEnv(); err != nil {
 		return nil, fmt.Errorf("failed to load .env: %w", err)
 	}
@@ -92,18 +94,10 @@ func NewConfig(options ...Option) (*Config, error) {
 	return cfg, nil
 }
 
-func (c *Config) DBDSN() (string, error) {
-	if c.Database == nil {
-		return "", fmt.Errorf("There is no Database in config")
-	}
-
-	return (&url.URL{
-		Scheme:  "postgresql",
-		User:    url.UserPassword(c.Database.User, c.Database.Password),
-		Host:    net.JoinHostPort(c.Database.Host, strconv.Itoa(c.Database.Port)),
-		Path:    "/" + c.Database.DBName,
-		RawPath: "/" + url.PathEscape(c.Database.DBName),
-	}).String(), nil
+// DSN builds a connection URL with the requested SSL mode.
+func (c *DatabaseConfig) DSN(sslMode string) string {
+	address := net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+	return postgres.DSN(address, c.DBName, url.UserPassword(c.User, c.Password), sslMode)
 }
 
 func (c *Config) RedisAddress() (string, error) {

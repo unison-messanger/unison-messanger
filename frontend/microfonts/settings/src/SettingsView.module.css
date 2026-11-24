@@ -1,0 +1,101 @@
+.root,
+.root * {
+    box-sizing: border-box;
+}
+
+.root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    color: var(--foreground);
+    background: var(--background);
+}
+
+.header,
+.content {
+    width: 100%;
+    max-width: 632px;
+    margin-inline: auto;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 15%, transparent);
+}
+
+.title {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.content {
+    padding: 24px 16px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+.section {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.sectionTitle {
+    margin-bottom: 12px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--field-label);
+}
+
+.options {
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--border) 20%, transparent);
+    border-radius: 16px;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 56px;
+    padding: 16px;
+    cursor: pointer;
+}
+
+.option + .option {
+    border-top: 1px solid color-mix(in srgb, var(--border) 15%, transparent);
+}
+
+.option:focus-within,
+.option:active {
+    background: var(--button-ghost-hover);
+}
+
+@media (hover: hover) {
+    .option:hover {
+        background: var(--button-ghost-hover);
+    }
+}
+
+.option input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--option-label-active);
+}
+
+.hint {
+    margin: 12px 12px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--field-label);
+}

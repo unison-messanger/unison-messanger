@@ -1,4 +1,5 @@
 import { getUser } from '@/entities/user/api/getUser';
+import { getCurrentAvatarUrl } from '@/entities/user/model/getCurrentAvatarUrl';
 import type { UserProfile } from '@/entities/user/model/types';
 
 function formatUserTitle(user: UserProfile | null, fallbackId: string): string {
@@ -24,7 +25,7 @@ export async function resolvePeersPresentation(peerIds: string[]): Promise<{
         title: peerIds
             .map((id, index) => formatUserTitle(profiles[index] ?? null, id))
             .join(', '),
-        avatarUrl: profiles[0]?.avatar || null,
+        avatarUrl: getCurrentAvatarUrl(profiles[0]) ?? null,
         username: profiles[0]?.username || null,
     };
 }

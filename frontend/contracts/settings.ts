@@ -12,12 +12,7 @@ export interface SettingsPageProps {
     onBack: () => void;
 }
 
-export interface SettingsDesktopModule {
+export interface SettingsPageModule {
     SETTINGS_CONTRACT_VERSION: 2;
-    DesktopSettingsPage: FC<SettingsPageProps>;
-}
-
-export interface SettingsMobileModule {
-    SETTINGS_CONTRACT_VERSION: 2;
-    MobileSettingsPage: FC<SettingsPageProps>;
+    SettingsPage: FC<SettingsPageProps>;
 }

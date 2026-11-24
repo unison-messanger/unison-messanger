@@ -31,7 +31,6 @@ function createUser(overrides: Partial<UserProfile> = {}): UserProfile {
         id: 'user-anna',
         username: 'anna',
         displayName: 'Анна Иванова',
-        avatar: '',
         bio: '',
         createdAt: '',
         updatedAt: '',

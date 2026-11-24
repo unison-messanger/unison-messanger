@@ -12,36 +12,30 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
+	sharedpostgres "github.com/unison-messanger/unison-messanger/backend/common-go/postgres"
 )
 
 func Open(ctx context.Context) (*pgxpool.Pool, error) {
 	dsn, exists := os.LookupEnv("POSTGRES_URI")
 	if !exists {
 		name := env.String("DATABASE_NAME", "unison_messanger_tanker")
-		dsn = (&url.URL{
-			Scheme: "postgresql",
-			User:   url.UserPassword(env.String("DATABASE_USER", "postgres"), os.Getenv("DATABASE_PASSWORD")),
-			Host:   net.JoinHostPort(env.String("DATABASE_HOST", "localhost"), env.String("DATABASE_PORT", "5433")),
-			Path:   "/" + name, RawPath: "/" + url.PathEscape(name),
-		}).String()
+		address := net.JoinHostPort(env.String("DATABASE_HOST", "localhost"), env.String("DATABASE_PORT", "5433"))
+		credentials := url.UserPassword(env.String("DATABASE_USER", "postgres"), os.Getenv("DATABASE_PASSWORD"))
+		dsn = sharedpostgres.DSN(address, name, credentials, "")
 	}
 	if dsn == "" {
 		return nil, errors.New("POSTGRES_URI must not be empty")
 	}
-	config, err := pgxpool.ParseConfig(dsn)
+	config, err := sharedpostgres.ParseConfig(dsn)
 	if err != nil {
 		return nil, errors.New("invalid PostgreSQL configuration; check POSTGRES_URI or DATABASE_* settings")
 	}
 	startup, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	pool, err := pgxpool.NewWithConfig(startup, config)
+	pool, err := sharedpostgres.Connect(startup, config)
 	if err != nil {
-		return nil, errors.New("could not initialize PostgreSQL pool")
-	}
-	if err := pool.Ping(startup); err != nil {
-		pool.Close()
-		if startup.Err() != nil {
-			return nil, fmt.Errorf("connect to PostgreSQL: %w", startup.Err())
+		if ctxErr := startup.Err(); ctxErr != nil {
+			return nil, fmt.Errorf("connect to PostgreSQL: %w", ctxErr)
 		}
 		return nil, errors.New("could not connect to PostgreSQL; check the configured server, database and credentials")
 	}

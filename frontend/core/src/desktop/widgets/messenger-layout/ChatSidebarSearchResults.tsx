@@ -1,4 +1,5 @@
 import type { Chat } from '@/entities/chat';
+import { getCurrentAvatarUrl } from '@/entities/user';
 import { ChatListItem } from '../../components/chat-list';
 import { FriendsSearchResultItem } from '../../components/friends-search/FriendsSearchResultItem';
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
@@ -62,7 +63,7 @@ export const ChatSidebarSearchResults: FC<ChatSidebarSearchResultsProps> = ({
                     <FriendsSearchResultItem
                         name={user.displayName || user.username}
                         username={user.username}
-                        avatarUrl={user.avatar}
+                        avatarUrl={getCurrentAvatarUrl(user)}
                         actionLabel={t('messenger.friendsStartChat')}
                         disabled={openingUserId !== null}
                         isOpening={openingUserId === user.id}

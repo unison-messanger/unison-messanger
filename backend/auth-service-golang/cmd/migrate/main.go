@@ -8,8 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/postgres"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
 )
 
 func run(ctx context.Context) error {
@@ -18,12 +18,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("load database config: %w", err)
 	}
 
-	dbDsn, err := cfg.DBDSN()
-	if err != nil {
-		return err
-	}
-
-	database, err := postgres.Connect(ctx, dbDsn)
+	database, err := postgres.Connect(ctx, cfg.Database.DSN(""))
 	if err != nil {
 		return err
 	}

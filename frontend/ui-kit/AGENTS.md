@@ -7,8 +7,9 @@ Apply these rules when adding or changing UI kit elements.
 - Put reusable elements shared by both platforms in `src/common`.
 - Use `src/desktop` or `src/mobile` only when an element has a platform-specific
   implementation or behavior.
-- Keep screen composition, application state, navigation, API calls, and domain
-  formatting in `frontend/core`. Accept presentation data and callbacks as props.
+- Keep whole-page composition, markup, styles, and application logic in the app
+  or microfrontend that owns the page. UI kit components accept presentation
+  data and callbacks as props.
 - Give every UI element its own named directory directly under its platform
   folder. This includes icons, reaction illustrations, and chat-list atoms.
 - Shared support directories such as `common/assets`, `common/config`,

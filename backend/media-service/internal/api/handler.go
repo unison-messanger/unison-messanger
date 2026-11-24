@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,7 +18,15 @@ import (
 	"github.com/unison-messanger/unison-messanger/backend/common-go/token"
 )
 
-const MAX_UPLOAD_SIZE = 32 << 20 // 32 MB
+const (
+	MaxUploadSize     = 32 << 20 // 32 MiB
+	mediaServiceScope = "media:service"
+)
+
+var (
+	errInvalidKey   = errors.New("invalid key")
+	errUploadPrefix = errors.New("uploads must use avatars/, chats/, or bdui/ prefix")
+)
 
 type Handler struct {
 	storage *storage.Storage
@@ -43,11 +52,11 @@ func NewHandler(
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", h.health)
-	mux.Handle("POST /files", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.upload)))
+	mux.Handle("POST /files", h.requireAuth([]string{mediaServiceScope}, http.HandlerFunc(h.upload)))
 	// Avatars and BDUI assets are public so <img src> works without Authorization.
 	// Other objects still require a valid JWT.
 	mux.Handle("GET /files/{key...}", h.optionalAuthForNonAvatars(http.HandlerFunc(h.download)))
-	mux.Handle("DELETE /files/{key...}", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.delete)))
+	mux.Handle("DELETE /files/{key...}", h.requireAuth([]string{mediaServiceScope}, http.HandlerFunc(h.delete)))
 	return h.cors(mux)
 }
 
@@ -56,7 +65,7 @@ func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, MAX_UPLOAD_SIZE)
+	r.Body = http.MaxBytesReader(w, r.Body, MaxUploadSize)
 	contentType := strings.TrimSpace(strings.Split(r.Header.Get("Content-Type"), ";")[0])
 	if !strings.HasPrefix(contentType, "multipart/") {
 		writeError(w, http.StatusUnsupportedMediaType, "multipart form required")
@@ -64,11 +73,11 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	claims := claimsFrom(r)
-	if claims.Scope != "media:service" {
+	if claims.Scope != mediaServiceScope {
 		writeError(w, http.StatusForbidden, "upload requires media:service scope")
 		return
 	}
-	if err := r.ParseMultipartForm(MAX_UPLOAD_SIZE); err != nil {
+	if err := r.ParseMultipartForm(MaxUploadSize); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid multipart form or file too large")
 		return
 	}
@@ -79,26 +88,15 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	filename := storage.SanitizeKey(header.Filename)
-	key := strings.TrimSpace(r.FormValue("key"))
-	if key == "" {
-		id, genErr := randomID()
-		if genErr != nil {
-			h.log.Error("[API] failed to generate key", "err", genErr)
-			writeError(w, http.StatusInternalServerError, "failed to generate file key")
-			return
-		}
-		key = fmt.Sprintf("%s/%s", id, filename)
-	} else {
-		key = strings.Trim(key, "/")
-		if key == "" || strings.Contains(key, "..") {
-			writeError(w, http.StatusBadRequest, "invalid key")
-			return
-		}
-		if !allowedUploadPrefix(key) {
-			writeError(w, http.StatusBadRequest, "uploads must use avatars/, chats/, or bdui/ prefix")
-			return
-		}
+	key, err := uploadKey(r.FormValue("key"), header.Filename)
+	if errors.Is(err, errInvalidKey) || errors.Is(err, errUploadPrefix) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		h.log.Error("[API] failed to generate key", "err", err)
+		writeError(w, http.StatusInternalServerError, "failed to generate file key")
+		return
 	}
 
 	objectType := header.Header.Get("Content-Type")
@@ -168,11 +166,34 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 }
 
 func parseKey(r *http.Request) (string, bool) {
-	key := strings.Trim(r.PathValue("key"), "/")
+	return normalizeKey(r.PathValue("key"))
+}
+
+func normalizeKey(raw string) (string, bool) {
+	key := strings.Trim(raw, "/")
 	if key == "" || strings.Contains(key, "..") {
 		return "", false
 	}
 	return key, true
+}
+
+func uploadKey(raw, filename string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		id, err := randomID()
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("%s/%s", id, storage.SanitizeKey(filename)), nil
+	}
+	key, ok := normalizeKey(raw)
+	if !ok {
+		return "", errInvalidKey
+	}
+	if !allowedUploadPrefix(key) {
+		return "", errUploadPrefix
+	}
+	return key, nil
 }
 
 func allowedUploadPrefix(key string) bool {
@@ -218,6 +239,12 @@ func claimsFrom(r *http.Request) tokenClaims {
 	return claims
 }
 
+func verifyToken(raw string, secret []byte) (tokenClaims, bool) {
+	var claims tokenClaims
+	err := token.Verify(raw, secret, &claims, jwt.WithLeeway(5*time.Second))
+	return claims, err == nil && claims.UserID != ""
+}
+
 func (h *Handler) requireAuth(allowedScopes []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rawToken := token.Bearer(r.Header.Get("Authorization"))
@@ -225,8 +252,8 @@ func (h *Handler) requireAuth(allowedScopes []string, next http.Handler) http.Ha
 			writeError(w, http.StatusUnauthorized, "authorization required")
 			return
 		}
-		var claims tokenClaims
-		if err := token.Verify(rawToken, h.secret, &claims, jwt.WithLeeway(5*time.Second)); err != nil || claims.UserID == "" {
+		claims, ok := verifyToken(rawToken, h.secret)
+		if !ok {
 			writeError(w, http.StatusUnauthorized, "invalid media token")
 			return
 		}

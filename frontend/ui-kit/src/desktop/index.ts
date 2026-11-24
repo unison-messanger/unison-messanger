@@ -12,8 +12,6 @@ export * from './DesktopMessageList/src';
 export * from './DesktopMessengerFrame/src';
 export * from './DesktopProfilePane/src';
 export * from './DesktopReactionMenu/src';
-export * from './FriendsSearchView/src';
 export * from './LoginFormView/src';
 export * from './OnboardingFormView/src';
 export * from './PhoneStep/src';
-export * from './SettingsView/src';

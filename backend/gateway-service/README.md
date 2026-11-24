@@ -30,6 +30,19 @@ yarn --cwd backend/gateway-service start:dev
 [`layout-constructor/README.md`](../layout-constructor/README.md).
 Общий `yarn --cwd backend start` уже включает LC и gateway.
 
+## Профили пользователей
+
+Gateway передаёт запросы к профилям, настройкам и аватарам через
+`USERS_GRPC_URL` (`localhost:50052` в примере `.env`). Для `POST /users/me`
+и `POST /users/me/avatars` gateway пересылает поле multipart `file` в gRPC.
+Максимальный размер файла — 32 МиБ. Поддерживаются JPEG, PNG, WebP и GIF.
+
+`GET /users/me/settings` возвращает настройки текущего пользователя.
+`PATCH /users/me/settings` принимает JSON с полями `localeLanguage`, `theme`,
+`chatTheme`, `phone`, `lastSeen`, `profilePhotos`, `fontSize`,
+`personalColorsProfile` и `personalColorsName`. Поля, пропущенные в запросе,
+сохраняют прежние значения. Оба маршрута требуют access-токен.
+
 ## Layout constructor
 
 | Переменная | По умолчанию | Назначение |

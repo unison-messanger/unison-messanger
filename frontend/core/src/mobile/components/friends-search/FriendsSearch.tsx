@@ -1,9 +1,10 @@
 import { useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
+import { getCurrentAvatarUrl } from '@/entities/user';
 import { useMessengerChats } from '@/features/chat-list';
 import { useFriendsSearch, useOpenDirectChat } from '@/features/friends-search';
 import { useTranslation } from '@/shared/i18n';
-import { MobileFriendsSearchView, type MobileFriendsSearchViewProps } from '@unison-messanger/ui-kit';
+import { MobileFriendsSearchView, type MobileFriendsSearchViewProps } from './FriendsSearchView';
 import { FriendsSearchResultItem } from './FriendsSearchResultItem';
 
 export const FriendsSearch: FC = () => {
@@ -56,7 +57,7 @@ export const FriendsSearch: FC = () => {
                     <FriendsSearchResultItem
                         name={user.displayName || user.username}
                         username={user.username}
-                        avatarUrl={user.avatar}
+                        avatarUrl={getCurrentAvatarUrl(user)}
                         actionLabel={t('messenger.friendsStartChat')}
                         disabled={openingUserId !== null}
                         isOpening={openingUserId === user.id}
