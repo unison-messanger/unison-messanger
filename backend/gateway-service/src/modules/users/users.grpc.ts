@@ -5,7 +5,9 @@ import type {
 	DeleteAvatarRequest,
 	DeleteProfileRequest,
 	GetUserRequest,
+	ListContactsRequest,
 	SearchUsersRequest,
+	SetContactRequest,
 	UpdateProfileRequest,
 	UsersServiceClient
 } from '@unison-messanger/contracts/gen/users';
@@ -45,5 +47,12 @@ export class UsersClientGrpc implements OnModuleInit {
 
 	public searchUsers(request: SearchUsersRequest) {
 		return this.usersService.searchUsers(request);
+	}
+	public listContacts(request: ListContactsRequest) {
+		return this.usersService.listContacts(request);
+	}
+
+	public setContact(request: SetContactRequest) {
+		return this.usersService.setContact(request);
 	}
 }

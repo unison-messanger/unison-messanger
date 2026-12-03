@@ -1,0 +1,360 @@
+name: stream
+
+x-backend: &backend
+  image: stream/backend:${STREAM_RELEASE:-local}
+  build:
+    context: ../..
+    dockerfile: backend/docker/production/stream.Dockerfile
+    target: backend-runtime
+
+x-go: &go
+  image: stream/go:${STREAM_RELEASE:-local}
+  build:
+    context: ../..
+    dockerfile: backend/docker/production/stream.Dockerfile
+    target: go-runtime
+
+x-database: &database
+  DATABASE_HOST: postgres
+  DATABASE_PORT: "5432"
+  DATABASE_USER: ${POSTGRES_USER:-stream}
+  DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  DATABASE_SSL_MODE: disable
+
+x-redis: &redis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_USER: default
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+
+x-jwt: &jwt ${JWT_SECRET:?Set JWT_SECRET}
+x-domain: &domain ${STREAM_DOMAIN:?Set STREAM_DOMAIN}
+x-admin-domain: &admin-domain ${STREAM_ADMIN_DOMAIN:?Set STREAM_ADMIN_DOMAIN}
+x-public: &public https://${STREAM_DOMAIN:?Set STREAM_DOMAIN}
+x-rmq: &rmq
+  RMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-stream}:${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS}@rabbitmq:5672
+  RMQ_QUEUE: notifications_queue
+
+services:
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stream}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  database-init:
+    image: postgres:15
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &pg-client
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-stream}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGCONNECT_TIMEOUT: "10"
+    volumes:
+      - ./production/init-databases.sh:/opt/stream/init-databases.sh:ro
+    entrypoint: ["sh", "/opt/stream/init-databases.sh"]
+
+  postgres-backup:
+    extends:
+      file: docker-compose.yaml
+      service: postgres-backup
+    networks: [default, unison-messanger]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      database-init:
+        condition: service_completed_successfully
+      auth-migrate:
+        condition: service_completed_successfully
+      users-migrate:
+        condition: service_completed_successfully
+      layout-init:
+        condition: service_completed_successfully
+      tanker-init:
+        condition: service_completed_successfully
+      chat:
+        condition: service_healthy
+    environment: *pg-client
+    volumes:
+      - ${POSTGRES_BACKUP_DIR:?Set POSTGRES_BACKUP_DIR}:/backups
+
+  redis:
+    image: redis:6.2
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-stream}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  auth-migrate:
+    <<: *go
+    command: ["auth-migrate"]
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_auth
+
+  auth:
+    <<: *go
+    command: ["auth"]
+    restart: unless-stopped
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*database, *redis, *rmq]
+      DATABASE_NAME: unison_messanger_auth
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: "50051"
+      JWT_SECRET: *jwt
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+
+  chat:
+    <<: *go
+    command: ["chat"]
+    restart: unless-stopped
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          read -r status <&3
+          [[ "$$status" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    environment:
+      <<: [*database, *redis]
+      DATABASE_NAME: unison_messanger_chats
+      SERVER_ADDRESS: 0.0.0.0:8080
+      ALLOWED_ORIGINS: *public
+      AUTH_GRPC_URL: auth:50051
+      MEDIA_SERVICE_URL: http://media:8081
+      PUBLIC_BASE_URL: *public
+      JWT_SECRET: *jwt
+
+  layout-init:
+    <<: *go
+    command: ["sh", "-ec", "layout-migrate && layout-seed"]
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_layout
+      MEDIA_PUBLIC_URL: *public
+
+  layout:
+    <<: *go
+    command: ["layout"]
+    restart: unless-stopped
+    depends_on:
+      layout-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_layout
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: "50053"
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: "8083"
+
+  tanker-init:
+    <<: *go
+    command: ["sh", "-ec", "tanker-database migrate && tanker-database seed"]
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_tanker
+
+  tanker:
+    <<: *go
+    command: ["tanker"]
+    restart: unless-stopped
+    depends_on:
+      tanker-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_tanker
+      TANKER_HTTP_ADDRESS: 0.0.0.0:8084
+
+  media:
+    <<: *go
+    command: ["media"]
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: *jwt
+      ALLOWED_ORIGINS: *public
+      PUBLIC_BASE_URL: *public
+      S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+      S3_REGION: ${S3_REGION:?Set S3_REGION}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:?Set S3_BUCKET_NAME}
+
+  users-migrate:
+    <<: *backend
+    working_dir: /srv/backend/users-service
+    command: ["./node_modules/.bin/prisma", "db", "push"]
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-stream}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/unison_messanger_users?sslmode=disable
+
+  users:
+    <<: *backend
+    working_dir: /srv/backend/users-service
+    command: ["node", "dist/src/main.js"]
+    restart: unless-stopped
+    depends_on:
+      users-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      DATABASE_NAME: unison_messanger_users
+      HTTP_PORT: "8082"
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: "50052"
+      MEDIA_SERVICE_URL: http://media:8081
+      MEDIA_PUBLIC_URL: *public
+      JWT_SECRET: *jwt
+
+  notification:
+    <<: *backend
+    working_dir: /srv/backend/notification-service
+    command: ["node", "dist/src/main.js"]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: *rmq
+      NOTISEND_BASE_URL: ${NOTISEND_BASE_URL:-https://sms.notisend.ru/api/message}
+      NOTISEND_PROJECT_NAME: ${NOTISEND_PROJECT_NAME:?Set NOTISEND_PROJECT_NAME}
+      NOTISEND_API_KEY: ${NOTISEND_API_KEY:?Set NOTISEND_API_KEY}
+
+  gateway:
+    <<: *backend
+    working_dir: /srv/backend/gateway-service
+    command: ["node", "dist/main.js"]
+    restart: unless-stopped
+    depends_on: [auth, users, layout, tanker, chat, media]
+    environment:
+      <<: *redis
+      JWT_SECRET: *jwt
+      COOKIES_SECRET: ${COOKIES_SECRET:?Set COOKIES_SECRET}
+      HTTP_PORT: "4000"
+      HTTP_BIND_ADDRESS: 0.0.0.0
+      HTTP_HOST: *public
+      HTTP_CORS: https://${STREAM_DOMAIN:?Set STREAM_DOMAIN},https://${STREAM_ADMIN_DOMAIN:?Set STREAM_ADMIN_DOMAIN}
+      AUTH_GRPC_URL: auth:50051
+      USERS_GRPC_URL: users:50052
+      USERS_HTTP_URL: http://users:8082
+      LAYOUT_GRPC_URL: layout:50053
+      TANKER_HTTP_URL: http://tanker:8084
+      CHAT_HTTP_URL: http://chat:8080
+      MEDIA_HTTP_URL: http://media:8081
+      LAYOUT_HTTP_URL: http://layout:8083
+
+  web:
+    image: stream/web:${STREAM_RELEASE:-local}
+    build:
+      context: ../..
+      dockerfile: backend/docker/production/stream.Dockerfile
+      target: web-runtime
+      args: &web-args
+        STREAM_DOMAIN: *domain
+    restart: unless-stopped
+    environment:
+      PUBLIC_API_URL: *public
+      PUBLIC_CHAT_API_URL: *public
+      PUBLIC_MEDIA_URL: *public
+      AUTH_REMOTE_MODE: published
+      AUTH_REMOTE_URL: /microfrontends/auth/remoteEntry.js
+      SETTINGS_REMOTE_URL: /microfrontends/settings/remoteEntry.js
+
+  admin-web:
+    image: stream/admin:${STREAM_RELEASE:-local}
+    build:
+      context: ../..
+      dockerfile: backend/docker/production/stream.Dockerfile
+      target: admin-runtime
+      args: *web-args
+    restart: unless-stopped
+
+  edge:
+    image: stream/edge:${STREAM_RELEASE:-local}
+    build:
+      context: ../..
+      dockerfile: backend/docker/production/stream.Dockerfile
+      target: edge
+      args: *web-args
+    restart: unless-stopped
+    depends_on: [gateway, web, admin-web]
+    environment:
+      STREAM_DOMAIN: *domain
+      STREAM_ADMIN_DOMAIN: *admin-domain
+      NGINX_ENVSUBST_FILTER: "^STREAM_"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${STREAM_TLS_DIR:?Set STREAM_TLS_DIR}:/etc/nginx/tls:ro
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+
+networks:
+  unison-messanger:

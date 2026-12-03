@@ -82,11 +82,20 @@ func (s *Service) SendOTP(ctx context.Context, region, phone string) error {
 		return fmt.Errorf("send OTP notification: %w", errors.Join(err, cleanupErr))
 	}
 
-	fmt.Print("[CODE]: ", code)
 	return nil
 }
 
 func (s *Service) VerifyOTP(ctx context.Context, phone, code string) (TokenPair, error) {
+	return s.VerifyLogin(ctx, phone, code, "", "", "")
+}
+
+func (s *Service) VerifyLogin(ctx context.Context, phone, code, challenge, secondFactorCode, userAgent string) (TokenPair, error) {
+	if challenge != "" {
+		return s.verifySecondFactor(ctx, challenge, secondFactorCode, userAgent)
+	}
+	if secondFactorCode != "" {
+		return TokenPair{}, ErrInvalidInput
+	}
 	phone, code = strings.TrimSpace(phone), strings.TrimSpace(code)
 	if !validPhone(phone) || len(code) != 6 || !digits(code) {
 		return TokenPair{}, fmt.Errorf("%w: phone and a six-digit code are required", ErrInvalidInput)
@@ -107,7 +116,83 @@ func (s *Service) VerifyOTP(ctx context.Context, phone, code string) (TokenPair,
 			return TokenPair{}, err
 		}
 	}
-	return s.deps.Tokens.Issue(*account)
+	if s.deps.SecondFactors != nil {
+		enabled, err := s.deps.SecondFactors.Status(ctx, account.ID)
+		if err != nil {
+			return TokenPair{}, err
+		}
+		if enabled {
+			challenge, err := s.deps.SecondFactors.IssueChallenge(ctx, account.Phone)
+			return TokenPair{Challenge: challenge}, err
+		}
+	}
+	return s.issueSession(ctx, *account, userAgent)
+}
+
+func (s *Service) verifySecondFactor(ctx context.Context, challenge, code, userAgent string) (TokenPair, error) {
+	if s.deps.SecondFactors == nil || (len(code) != 6 && len(code) != 16) {
+		return TokenPair{}, domain.ErrInvalidCredentials
+	}
+	phone, err := s.deps.SecondFactors.ChallengePhone(ctx, challenge)
+	if err != nil {
+		return TokenPair{}, err
+	}
+	account, err := s.accounts.FindByPhone(ctx, phone)
+	if errors.Is(err, domain.ErrAccountNotFound) {
+		return TokenPair{}, domain.ErrInvalidCredentials
+	}
+	if err != nil {
+		return TokenPair{}, err
+	}
+	if err := s.deps.SecondFactors.Consume(ctx, account.ID, code); err != nil {
+		return TokenPair{}, err
+	}
+	if err := s.deps.SecondFactors.CompleteChallenge(ctx, challenge); err != nil {
+		return TokenPair{}, err
+	}
+	return s.issueSession(ctx, *account, userAgent)
+}
+
+func (s *Service) ManageSecondFactor(ctx context.Context, raw, action, code string) (SecondFactorResult, error) {
+	claims, err := s.authenticatedAccount(ctx, raw)
+	if err != nil {
+		return SecondFactorResult{}, err
+	}
+	if s.deps.SecondFactors == nil {
+		return SecondFactorResult{}, ErrSecondFactorState
+	}
+	return s.deps.SecondFactors.Manage(ctx, claims.UserID, action, code)
+}
+
+func (s *Service) authenticatedAccount(ctx context.Context, raw string) (TokenClaims, error) {
+	verifier, ok := s.deps.Tokens.(interface {
+		VerifyAccess(string) (TokenClaims, error)
+	})
+	if !ok {
+		return TokenClaims{}, ErrSecondFactorState
+	}
+	claims, err := verifier.VerifyAccess(raw)
+	if err != nil {
+		return TokenClaims{}, err
+	}
+	revoked, err := s.deps.Sessions.IsRevoked(ctx, raw)
+	if err != nil {
+		return TokenClaims{}, err
+	}
+	if revoked {
+		return TokenClaims{}, domain.ErrInvalidCredentials
+	}
+	account, err := s.accounts.FindByPhone(ctx, claims.Phone)
+	if errors.Is(err, domain.ErrAccountNotFound) {
+		return TokenClaims{}, domain.ErrInvalidCredentials
+	}
+	if err != nil {
+		return TokenClaims{}, err
+	}
+	if account.ID != claims.UserID {
+		return TokenClaims{}, domain.ErrInvalidCredentials
+	}
+	return claims, nil
 }
 
 func (s *Service) Refresh(ctx context.Context, raw string) (TokenPair, error) {
@@ -128,6 +213,14 @@ func (s *Service) Refresh(ctx context.Context, raw string) (TokenPair, error) {
 	if account.ID != claims.UserID || !account.IsPhoneVerified {
 		return TokenPair{}, domain.ErrInvalidCredentials
 	}
+	store, tracksDevices := s.deps.Sessions.(*TokenBlacklist)
+	issuer, issuesDevices := s.deps.Tokens.(sessionTokenIssuer)
+	if tracksDevices && issuesDevices {
+		return s.rotateDeviceSession(ctx, *account, claims, raw, store, issuer)
+	}
+	if claims.SessionID != "" {
+		return TokenPair{}, domain.ErrInvalidCredentials
+	}
 	pair, err := s.deps.Tokens.Issue(*account)
 	if err != nil {
 		return TokenPair{}, err
@@ -145,7 +238,7 @@ func (s *Service) Refresh(ctx context.Context, raw string) (TokenPair, error) {
 
 func (s *Service) Logout(ctx context.Context, access, refresh string) error {
 	var result error
-	for _, raw := range []string{access, refresh} {
+	for index, raw := range []string{access, refresh} {
 		if raw == "" {
 			continue
 		}
@@ -156,6 +249,15 @@ func (s *Service) Logout(ctx context.Context, access, refresh string) error {
 		}
 		if err == nil {
 			err = s.deps.Sessions.Revoke(ctx, raw, claims.ExpiresAt)
+			if store, ok := s.deps.Sessions.(*TokenBlacklist); ok && claims.SessionID != "" {
+				if index == 0 {
+					if _, refreshErr := s.deps.Tokens.VerifyRefresh(raw); refreshErr != nil {
+						err = errors.Join(err, store.revokeDeviceSession(ctx, claims.UserID, claims.SessionID))
+					}
+				} else {
+					err = errors.Join(err, store.revokeSessionWithRefresh(ctx, claims, raw))
+				}
+			}
 		}
 		// Attempt both revocations even if one fails, as in the Nest service.
 		result = errors.Join(result, err)

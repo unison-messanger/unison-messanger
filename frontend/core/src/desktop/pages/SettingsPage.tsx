@@ -1,6 +1,8 @@
 import { lazy, type FC } from 'react';
 import { useNavigate } from 'react-router';
 import { SettingsRemoteBoundary } from '@/app/layouts/SettingsRemoteBoundary';
+import { useNotificationSettings } from '@/features/notifications/useNotificationSettings';
+import { securitySettingsActions } from '@/features/security/securitySettingsActions';
 import { useTranslation } from '@/shared/i18n';
 
 const RemoteSettingsPage = lazy(async () => {
@@ -12,6 +14,7 @@ const RemoteSettingsPage = lazy(async () => {
 export const SettingsPage: FC = () => {
     const { locale, localeOptions, settingsMessages, setLocale } = useTranslation();
     const navigate = useNavigate();
+    const notifications = useNotificationSettings();
 
     return (
         <SettingsRemoteBoundary>
@@ -20,6 +23,8 @@ export const SettingsPage: FC = () => {
                 localeOptions={localeOptions}
                 messages={settingsMessages}
                 onLocaleChange={setLocale}
+                security={securitySettingsActions}
+                notifications={notifications}
                 onBack={() => navigate('/')}
             />
         </SettingsRemoteBoundary>

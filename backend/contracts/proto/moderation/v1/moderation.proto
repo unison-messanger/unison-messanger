@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package moderation.v1;
+
+service ModerationService {
+  rpc CheckAccess(CheckAccessRequest) returns (CheckAccessResponse);
+  rpc CreateReport(CreateReportRequest) returns (CreateReportResponse);
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  rpc ChangeAccount(ChangeAccountRequest) returns (ChangeAccountResponse);
+  rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
+  rpc ReviewReport(ReviewReportRequest) returns (ReviewReportResponse);
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse);
+}
+
+message CheckAccessRequest {
+  string access_token = 1;
+}
+
+message CheckAccessResponse {
+  string user_id = 1;
+  bool admin = 2;
+}
+
+message CreateReportRequest {
+  string access_token = 1;
+  string target_user_id = 2;
+  string reason = 3;
+}
+
+message CreateReportResponse {
+  string id = 1;
+}
+
+message ListAccountsRequest {
+  string access_token = 1;
+  string cursor = 2;
+  string query = 3;
+}
+
+message AccountSummary {
+  string id = 1;
+  string phone = 2;
+  string status = 3;
+  bool admin = 4;
+  string created_at = 5;
+}
+
+message ListAccountsResponse {
+  repeated AccountSummary accounts = 1;
+  string next_cursor = 2;
+}
+
+message ChangeAccountRequest {
+  string access_token = 1;
+  string user_id = 2;
+  string action = 3;
+}
+
+message ChangeAccountResponse {}
+
+message ListReportsRequest {
+  string access_token = 1;
+  string cursor = 2;
+  bool pending_only = 3;
+}
+
+message ReportSummary {
+  string id = 1;
+  string reporter_id = 2;
+  string target_user_id = 3;
+  string reason = 4;
+  string outcome = 5;
+  string created_at = 6;
+  string reviewed_at = 7;
+  string reviewed_by = 8;
+}
+
+message ListReportsResponse {
+  repeated ReportSummary reports = 1;
+  string next_cursor = 2;
+}
+
+message ReviewReportRequest {
+  string access_token = 1;
+  string report_id = 2;
+  string outcome = 3;
+}
+
+message ReviewReportResponse {}
+
+message ListAuditEventsRequest {
+  string access_token = 1;
+  string cursor = 2;
+}
+
+message AuditEvent {
+  string id = 1;
+  string source = 2;
+  string action = 3;
+  string actor_id = 4;
+  string target_id = 5;
+  string created_at = 6;
+}
+
+message ListAuditEventsResponse {
+  repeated AuditEvent events = 1;
+  string next_cursor = 2;
+}

@@ -9,3 +9,4 @@ export {
 } from './lib/friendsSearch';
 export { useFriendsSearch } from './lib/useFriendsSearch';
 export { useOpenDirectChat } from './lib/useOpenDirectChat';
+export { useContacts } from './lib/useContacts';

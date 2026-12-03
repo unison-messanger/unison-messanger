@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
 import type { OtpRequestedEvent } from '@unison-messanger/contracts';
 import { RmqService } from 'src/infrastructure/rmq/rmq.service';
@@ -7,6 +7,8 @@ import { NotificationService } from './notification.service';
 
 @Controller()
 export class NotificationController {
+	private readonly logger = new Logger(NotificationController.name);
+
 	public constructor(
 		private readonly notificationService: NotificationService,
 		private readonly rmqService: RmqService
@@ -17,15 +19,12 @@ export class NotificationController {
 		@Payload() data: OtpRequestedEvent,
 		@Ctx() ctx: RmqContext
 	) {
-		console.log('OTP event recieved: ', data);
 		try {
-			console.log('OTP event recieved: ', data);
-
 			await this.notificationService.sendOtp(data);
 
 			this.rmqService.ack(ctx);
-		} catch (error) {
-			console.error('OTP processing error: ', error.message ?? error);
+		} catch {
+			this.logger.error('OTP delivery failed');
 
 			this.rmqService.nack(ctx);
 		}

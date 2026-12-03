@@ -1,3 +1,4 @@
+import { decryptChatMessage, decryptChatPreview } from '../lib/chatEncryption';
 import type {
     Message,
     MessageAttachment,
@@ -34,17 +35,22 @@ type ApiReplyTo = {
     message_id: string;
     sender_id: string;
     content: string;
+    encrypted_content?: string;
+    expires_at?: string;
 };
 
 type ApiMessage = {
     id: string;
     sender_id: string;
     content: string;
+    encrypted_content?: string;
     kind: string;
     attachments?: ApiAttachment[];
     reactions?: ApiReaction[];
     reply_to?: ApiReplyTo | null;
     created_at: string;
+    expires_at?: string;
+    edited_at?: string;
 };
 
 function mapAttachment(attachment: ApiAttachment): MessageAttachment {
@@ -72,11 +78,19 @@ function mapReaction(reaction: ApiReaction): MessageReaction {
     };
 }
 
-function mapReplyTo(replyTo: ApiReplyTo): MessageReplyTo {
+async function mapReplyTo(chatId: string, viewerId: string | null, replyTo: ApiReplyTo): Promise<MessageReplyTo> {
+    let content: string | null = replyTo.content;
+    if (replyTo.encrypted_content) {
+        content = viewerId
+            ? await decryptChatPreview(chatId, viewerId, replyTo.sender_id, replyTo.encrypted_content)
+            : null;
+    }
     return {
         messageId: replyTo.message_id,
         senderId: replyTo.sender_id,
-        content: replyTo.content,
+        expiresAt: replyTo.expires_at,
+        content: content ?? '',
+        decryptionUnavailable: content === null,
     };
 }
 
@@ -92,14 +106,16 @@ function normalizeKind(kind: string): MessageKind {
     }
 }
 
-export async function listMessages(chatId: string): Promise<Message[]> {
-    const page = await chatRequest<{ items: ApiMessage[] }>(
-        `/v1/rooms/${encodeURIComponent(chatId)}/messages?limit=100`,
+export async function listMessagePage(chatId: string, cursor?: string) {
+    const query = new URLSearchParams({ limit: '100' });
+    if (cursor) query.set('cursor', cursor);
+    const page = await chatRequest<{ items: ApiMessage[]; next_cursor?: string }>(
+        `/v1/rooms/${encodeURIComponent(chatId)}/messages?${query}`,
     );
     const token = getAccessToken();
     const ownUserId = token ? getUserIdFromAccessToken(token) : null;
-    return page.items
-        .map((message) => ({
+    const messages = await Promise.all(page.items.map(async (message) => {
+        const mapped: Message = {
             id: message.id,
             chatId,
             senderId: message.sender_id,
@@ -107,10 +123,18 @@ export async function listMessages(chatId: string): Promise<Message[]> {
             kind: normalizeKind(message.kind),
             attachments: (message.attachments ?? []).map(mapAttachment),
             reactions: (message.reactions ?? []).map(mapReaction),
-            replyTo: message.reply_to ? mapReplyTo(message.reply_to) : null,
+            replyTo: message.reply_to ? await mapReplyTo(chatId, ownUserId, message.reply_to) : null,
             createdAt: message.created_at,
+            expiresAt: message.expires_at,
+            editedAt: message.edited_at,
             isMine: message.sender_id === ownUserId,
             isRead: false,
-        }))
-        .reverse();
+        };
+        return decryptChatMessage(chatId, ownUserId, mapped, message.encrypted_content);
+    }));
+    return { messages: messages.reverse(), nextCursor: page.next_cursor ?? null };
+}
+
+export async function listMessages(chatId: string): Promise<Message[]> {
+    return (await listMessagePage(chatId)).messages;
 }

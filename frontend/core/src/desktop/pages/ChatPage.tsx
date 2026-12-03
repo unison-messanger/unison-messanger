@@ -9,5 +9,5 @@ export const ChatPage: FC = () => {
         return null;
     }
 
-    return <ChatPane chatId={chatId} />;
+    return <ChatPane key={chatId} chatId={chatId} />;
 }

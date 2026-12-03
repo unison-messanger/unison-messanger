@@ -8,8 +8,9 @@ interface ReactionMenuProps {
     position: ReactionMenuPosition;
     isMine: boolean;
     onSelect: (reaction: ReactionEmojiId) => void;
-    onReply: () => void;
-    onCopy: () => void;
+    onReply?: () => void;
+    onCopy?: () => void;
+    onEdit?: () => void;
     onDeleteForMe: () => void;
     deleteForEveryone?: { label: string; onSelect: () => void };
     onClose: () => void;
@@ -26,6 +27,7 @@ export const ReactionMenu: FC<ReactionMenuProps> = ({ onDeleteForMe, ...props })
             messageMenu: t('messenger.messageMenu'),
             reply: t('messenger.reply'),
             copy: t('messenger.copy'),
+            edit: t('messenger.editMessage'),
             delete: t('messenger.delete'),
             reactions: { heart: t('messenger.reactionHeart'), clown: t('messenger.reactionClown'), monkey: t('messenger.reactionMonkey'), laugh: t('messenger.reactionLaugh'), cry: t('messenger.reactionCry') },
         }}

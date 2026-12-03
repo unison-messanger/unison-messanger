@@ -19,14 +19,13 @@ export interface SendOtpResponse {
     ok: boolean;
 }
 
-export interface VerifyOtpParams {
-    phone: string;
-    code: string;
-}
+export type VerifyOtpParams =
+    | { phone: string; code: string }
+    | { challenge: string; secondFactorCode: string };
 
-export interface VerifyOtpResponse {
-    accessToken: string;
-}
+export type VerifyOtpResponse =
+    | { accessToken: string; secondFactorChallenge?: never }
+    | { secondFactorChallenge: string; accessToken?: never };
 
 export interface RefreshSessionResponse {
     accessToken: string;

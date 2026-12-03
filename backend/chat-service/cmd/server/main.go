@@ -20,6 +20,9 @@ import (
 	"github.com/crucified999/chat-service/internal/presence"
 	"github.com/crucified999/chat-service/internal/wsserver"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
+	moderationv1 "github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/moderation/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -61,7 +64,16 @@ func run(appLogger logger.Logger) error {
 		}
 	}()
 
-	authenticator := auth.New(cfg.JWT.Secret, app.Redis.Client)
+	authConn, err := grpc.NewClient(cfg.AuthGRPCURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("configure account access client: %w", err)
+	}
+	defer authConn.Close()
+	accounts := moderationv1.NewModerationServiceClient(authConn)
+	authenticator := auth.New(cfg.JWT.Secret, app.Redis.Client).WithAccountAccess(func(ctx context.Context, token string) (string, error) {
+		response, err := accounts.CheckAccess(ctx, &moderationv1.CheckAccessRequest{AccessToken: token})
+		return response.GetUserId(), err
+	})
 	presenceStore := presence.NewStore(app.Redis.Client)
 	mediaClient := media.NewClient(cfg.Media.BaseURL, cfg.JWT.Secret)
 	chatService := chat.NewService(
@@ -72,6 +84,7 @@ func run(appLogger logger.Logger) error {
 		mediaClient,
 		cfg.Server.PublicBaseURL,
 	)
+	go chatService.RunExpirationCleanup(ctx, appLogger)
 	wsServer := wsserver.NewWsServer(
 		hub,
 		authenticator,

@@ -8,15 +8,18 @@ import (
 
 	goredis "github.com/redis/go-redis/v9"
 	// "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/config"
-	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
-	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/grpc"
+	grpcserver "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/grpc"
 	rmq "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/messaging"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/postgres"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/redis"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/auth"
 	authjwt "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/jwt"
+	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/moderation"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/otp"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/config"
+	"github.com/unison-messanger/unison-messanger/backend/common-go/env"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
+	"google.golang.org/grpc"
 )
 
 // Run assembles the modules, serves gRPC and closes resources in reverse order.
@@ -65,11 +68,17 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 	defer func() { result = errors.Join(result, queue.Close()) }()
 	cancel()
 
+	factors, err := auth.NewFactorStore(database, cache.Client, cfg.JWT.Secret)
+	if err != nil {
+		return fmt.Errorf("configure second factor: %w", err)
+	}
+	sessions := auth.NewTokenBlacklist(cache.Client)
 	authService := auth.New(postgres.NewAccountRepository(database), auth.Dependencies{
-		OTP:      otp.NewService(cache.Client),
-		Tokens:   tokens,
-		Sessions: auth.NewTokenBlacklist(cache.Client),
-		Notifier: queue,
+		OTP:           otp.NewService(cache.Client),
+		Tokens:        tokens,
+		Sessions:      sessions,
+		Notifier:      queue,
+		SecondFactors: factors,
 	})
 
 	grpcAddress, err := cfg.GRPCAddress()
@@ -77,10 +86,16 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 		return fmt.Errorf("Error: %s", err)
 	}
 
-	grpcServer, err := grpcserver.NewGRPCServer(grpcAddress, authService)
+	moderationController := moderation.New(
+		postgres.NewModerationRepository(database), tokens, sessions,
+		env.SplitCSV(env.String("ADMIN_USER_IDS", "")), logger.NewText("[MODERATION]"),
+	)
+	grpcServer, err := grpcserver.NewGRPCServer(grpcAddress, authService,
+		grpc.ChainUnaryInterceptor(moderationController.AuditAuthRPCs))
 	if err != nil {
 		return err
 	}
+	grpcServer.RegisterModeration(moderationController)
 	defer func() {
 		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()

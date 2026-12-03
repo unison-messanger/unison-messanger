@@ -24,6 +24,7 @@ const (
 type GetUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ViewerUserId  *string                `protobuf:"bytes,2,opt,name=viewer_user_id,json=viewerUserId,proto3,oneof" json:"viewer_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -61,6 +62,13 @@ func (*GetUserRequest) Descriptor() ([]byte, []int) {
 func (x *GetUserRequest) GetUserId() string {
 	if x != nil {
 		return x.UserId
+	}
+	return ""
+}
+
+func (x *GetUserRequest) GetViewerUserId() string {
+	if x != nil && x.ViewerUserId != nil {
+		return *x.ViewerUserId
 	}
 	return ""
 }
@@ -279,6 +287,9 @@ type UpdateProfileRequest struct {
 	Username      *string                `protobuf:"bytes,2,opt,name=username,proto3,oneof" json:"username,omitempty"`
 	DisplayName   *string                `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
 	Bio           *string                `protobuf:"bytes,4,opt,name=bio,proto3,oneof" json:"bio,omitempty"`
+	Status        *string                `protobuf:"bytes,5,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	Discoverable  *bool                  `protobuf:"varint,6,opt,name=discoverable,proto3,oneof" json:"discoverable,omitempty"`
+	ShowStatus    *bool                  `protobuf:"varint,7,opt,name=show_status,json=showStatus,proto3,oneof" json:"show_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -339,6 +350,27 @@ func (x *UpdateProfileRequest) GetBio() string {
 		return *x.Bio
 	}
 	return ""
+}
+
+func (x *UpdateProfileRequest) GetStatus() string {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetDiscoverable() bool {
+	if x != nil && x.Discoverable != nil {
+		return *x.Discoverable
+	}
+	return false
+}
+
+func (x *UpdateProfileRequest) GetShowStatus() bool {
+	if x != nil && x.ShowStatus != nil {
+		return *x.ShowStatus
+	}
+	return false
 }
 
 type SearchUsersRequest struct {
@@ -445,6 +477,214 @@ func (x *SearchUsersResponse) GetItems() []*UserProfile {
 	return nil
 }
 
+type ListContactsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListContactsRequest) Reset() {
+	*x = ListContactsRequest{}
+	mi := &file_users_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListContactsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListContactsRequest) ProtoMessage() {}
+
+func (x *ListContactsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_users_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListContactsRequest.ProtoReflect.Descriptor instead.
+func (*ListContactsRequest) Descriptor() ([]byte, []int) {
+	return file_users_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ListContactsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ListContactsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+type ListContactsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*UserProfile         `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListContactsResponse) Reset() {
+	*x = ListContactsResponse{}
+	mi := &file_users_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListContactsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListContactsResponse) ProtoMessage() {}
+
+func (x *ListContactsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_users_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListContactsResponse.ProtoReflect.Descriptor instead.
+func (*ListContactsResponse) Descriptor() ([]byte, []int) {
+	return file_users_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListContactsResponse) GetItems() []*UserProfile {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListContactsResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type SetContactRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ContactUserId string                 `protobuf:"bytes,2,opt,name=contact_user_id,json=contactUserId,proto3" json:"contact_user_id,omitempty"`
+	Saved         bool                   `protobuf:"varint,3,opt,name=saved,proto3" json:"saved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetContactRequest) Reset() {
+	*x = SetContactRequest{}
+	mi := &file_users_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetContactRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetContactRequest) ProtoMessage() {}
+
+func (x *SetContactRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_users_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetContactRequest.ProtoReflect.Descriptor instead.
+func (*SetContactRequest) Descriptor() ([]byte, []int) {
+	return file_users_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SetContactRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetContactRequest) GetContactUserId() string {
+	if x != nil {
+		return x.ContactUserId
+	}
+	return ""
+}
+
+func (x *SetContactRequest) GetSaved() bool {
+	if x != nil {
+		return x.Saved
+	}
+	return false
+}
+
+type SetContactResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Contact       *UserProfile           `protobuf:"bytes,1,opt,name=contact,proto3" json:"contact,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetContactResponse) Reset() {
+	*x = SetContactResponse{}
+	mi := &file_users_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetContactResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetContactResponse) ProtoMessage() {}
+
+func (x *SetContactResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_users_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetContactResponse.ProtoReflect.Descriptor instead.
+func (*SetContactResponse) Descriptor() ([]byte, []int) {
+	return file_users_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SetContactResponse) GetContact() *UserProfile {
+	if x != nil {
+		return x.Contact
+	}
+	return nil
+}
+
 type Avatar struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -456,7 +696,7 @@ type Avatar struct {
 
 func (x *Avatar) Reset() {
 	*x = Avatar{}
-	mi := &file_users_proto_msgTypes[8]
+	mi := &file_users_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -468,7 +708,7 @@ func (x *Avatar) String() string {
 func (*Avatar) ProtoMessage() {}
 
 func (x *Avatar) ProtoReflect() protoreflect.Message {
-	mi := &file_users_proto_msgTypes[8]
+	mi := &file_users_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -481,7 +721,7 @@ func (x *Avatar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Avatar.ProtoReflect.Descriptor instead.
 func (*Avatar) Descriptor() ([]byte, []int) {
-	return file_users_proto_rawDescGZIP(), []int{8}
+	return file_users_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Avatar) GetId() string {
@@ -515,13 +755,16 @@ type UserProfile struct {
 	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Avatars       []*Avatar              `protobuf:"bytes,8,rep,name=avatars,proto3" json:"avatars,omitempty"`
+	Status        *string                `protobuf:"bytes,9,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	Discoverable  *bool                  `protobuf:"varint,10,opt,name=discoverable,proto3,oneof" json:"discoverable,omitempty"`
+	ShowStatus    *bool                  `protobuf:"varint,11,opt,name=show_status,json=showStatus,proto3,oneof" json:"show_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UserProfile) Reset() {
 	*x = UserProfile{}
-	mi := &file_users_proto_msgTypes[9]
+	mi := &file_users_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -533,7 +776,7 @@ func (x *UserProfile) String() string {
 func (*UserProfile) ProtoMessage() {}
 
 func (x *UserProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_users_proto_msgTypes[9]
+	mi := &file_users_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -546,7 +789,7 @@ func (x *UserProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserProfile.ProtoReflect.Descriptor instead.
 func (*UserProfile) Descriptor() ([]byte, []int) {
-	return file_users_proto_rawDescGZIP(), []int{9}
+	return file_users_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UserProfile) GetId() string {
@@ -605,13 +848,36 @@ func (x *UserProfile) GetAvatars() []*Avatar {
 	return nil
 }
 
+func (x *UserProfile) GetStatus() string {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return ""
+}
+
+func (x *UserProfile) GetDiscoverable() bool {
+	if x != nil && x.Discoverable != nil {
+		return *x.Discoverable
+	}
+	return false
+}
+
+func (x *UserProfile) GetShowStatus() bool {
+	if x != nil && x.ShowStatus != nil {
+		return *x.ShowStatus
+	}
+	return false
+}
+
 var File_users_proto protoreflect.FileDescriptor
 
 const file_users_proto_rawDesc = "" +
 	"\n" +
-	"\vusers.proto\x12\busers.v1\")\n" +
+	"\vusers.proto\x12\busers.v1\"g\n" +
 	"\x0eGetUserRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x8d\x01\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12)\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\tH\x00R\fviewerUserId\x88\x01\x01B\x11\n" +
+	"\x0f_viewer_user_id\"\x8d\x01\n" +
 	"\x14CreateProfileRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12!\n" +
@@ -624,26 +890,46 @@ const file_users_proto_rawDesc = "" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\"K\n" +
 	"\x13DeleteAvatarRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
-	"\tavatar_id\x18\x02 \x01(\tR\bavatarId\"\xb5\x01\n" +
+	"\tavatar_id\x18\x02 \x01(\tR\bavatarId\"\xcd\x02\n" +
 	"\x14UpdateProfileRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\busername\x18\x02 \x01(\tH\x00R\busername\x88\x01\x01\x12&\n" +
 	"\fdisplay_name\x18\x03 \x01(\tH\x01R\vdisplayName\x88\x01\x01\x12\x15\n" +
-	"\x03bio\x18\x04 \x01(\tH\x02R\x03bio\x88\x01\x01B\v\n" +
+	"\x03bio\x18\x04 \x01(\tH\x02R\x03bio\x88\x01\x01\x12\x1b\n" +
+	"\x06status\x18\x05 \x01(\tH\x03R\x06status\x88\x01\x01\x12'\n" +
+	"\fdiscoverable\x18\x06 \x01(\bH\x04R\fdiscoverable\x88\x01\x01\x12$\n" +
+	"\vshow_status\x18\a \x01(\bH\x05R\n" +
+	"showStatus\x88\x01\x01B\v\n" +
 	"\t_usernameB\x0f\n" +
 	"\r_display_nameB\x06\n" +
-	"\x04_bio\"Y\n" +
+	"\x04_bioB\t\n" +
+	"\a_statusB\x0f\n" +
+	"\r_discoverableB\x0e\n" +
+	"\f_show_status\"Y\n" +
 	"\x12SearchUsersRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\"B\n" +
 	"\x13SearchUsersResponse\x12+\n" +
-	"\x05items\x18\x01 \x03(\v2\x15.users.v1.UserProfileR\x05items\"I\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.users.v1.UserProfileR\x05items\"F\n" +
+	"\x13ListContactsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"d\n" +
+	"\x14ListContactsResponse\x12+\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.users.v1.UserProfileR\x05items\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"j\n" +
+	"\x11SetContactRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12&\n" +
+	"\x0fcontact_user_id\x18\x02 \x01(\tR\rcontactUserId\x12\x14\n" +
+	"\x05saved\x18\x03 \x01(\bR\x05saved\"E\n" +
+	"\x12SetContactResponse\x12/\n" +
+	"\acontact\x18\x01 \x01(\v2\x15.users.v1.UserProfileR\acontact\"I\n" +
 	"\x06Avatar\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x03 \x01(\tR\tcreatedAt\"\xf0\x01\n" +
+	"created_at\x18\x03 \x01(\tR\tcreatedAt\"\x88\x03\n" +
 	"\vUserProfile\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12!\n" +
@@ -654,14 +940,25 @@ const file_users_proto_rawDesc = "" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
 	"updated_at\x18\a \x01(\tR\tupdatedAt\x12*\n" +
-	"\aavatars\x18\b \x03(\v2\x10.users.v1.AvatarR\aavatars2\xbe\x03\n" +
+	"\aavatars\x18\b \x03(\v2\x10.users.v1.AvatarR\aavatars\x12\x1b\n" +
+	"\x06status\x18\t \x01(\tH\x00R\x06status\x88\x01\x01\x12'\n" +
+	"\fdiscoverable\x18\n" +
+	" \x01(\bH\x01R\fdiscoverable\x88\x01\x01\x12$\n" +
+	"\vshow_status\x18\v \x01(\bH\x02R\n" +
+	"showStatus\x88\x01\x01B\t\n" +
+	"\a_statusB\x0f\n" +
+	"\r_discoverableB\x0e\n" +
+	"\f_show_status2\xd6\x04\n" +
 	"\fUsersService\x12:\n" +
 	"\aGetUser\x12\x18.users.v1.GetUserRequest\x1a\x15.users.v1.UserProfile\x12F\n" +
 	"\rCreateProfile\x12\x1e.users.v1.CreateProfileRequest\x1a\x15.users.v1.UserProfile\x12F\n" +
 	"\rUpdateProfile\x12\x1e.users.v1.UpdateProfileRequest\x1a\x15.users.v1.UserProfile\x12P\n" +
 	"\rDeleteProfile\x12\x1e.users.v1.DeleteProfileRequest\x1a\x1f.users.v1.DeleteProfileResponse\x12D\n" +
 	"\fDeleteAvatar\x12\x1d.users.v1.DeleteAvatarRequest\x1a\x15.users.v1.UserProfile\x12J\n" +
-	"\vSearchUsers\x12\x1c.users.v1.SearchUsersRequest\x1a\x1d.users.v1.SearchUsersResponseB\xb3\x01\n" +
+	"\vSearchUsers\x12\x1c.users.v1.SearchUsersRequest\x1a\x1d.users.v1.SearchUsersResponse\x12M\n" +
+	"\fListContacts\x12\x1d.users.v1.ListContactsRequest\x1a\x1e.users.v1.ListContactsResponse\x12G\n" +
+	"\n" +
+	"SetContact\x12\x1b.users.v1.SetContactRequest\x1a\x1c.users.v1.SetContactResponseB\xb3\x01\n" +
 	"\fcom.users.v1B\n" +
 	"UsersProtoP\x01ZVgithub.com/unison-messanger/unison-messanger/backend/contracts/gen/go/users/v1;usersv1\xa2\x02\x03UXX\xaa\x02\bUsers.V1\xca\x02\bUsers\\V1\xe2\x02\x14Users\\V1\\GPBMetadata\xea\x02\tUsers::V1b\x06proto3"
 
@@ -677,7 +974,7 @@ func file_users_proto_rawDescGZIP() []byte {
 	return file_users_proto_rawDescData
 }
 
-var file_users_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_users_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_users_proto_goTypes = []any{
 	(*GetUserRequest)(nil),        // 0: users.v1.GetUserRequest
 	(*CreateProfileRequest)(nil),  // 1: users.v1.CreateProfileRequest
@@ -687,29 +984,39 @@ var file_users_proto_goTypes = []any{
 	(*UpdateProfileRequest)(nil),  // 5: users.v1.UpdateProfileRequest
 	(*SearchUsersRequest)(nil),    // 6: users.v1.SearchUsersRequest
 	(*SearchUsersResponse)(nil),   // 7: users.v1.SearchUsersResponse
-	(*Avatar)(nil),                // 8: users.v1.Avatar
-	(*UserProfile)(nil),           // 9: users.v1.UserProfile
+	(*ListContactsRequest)(nil),   // 8: users.v1.ListContactsRequest
+	(*ListContactsResponse)(nil),  // 9: users.v1.ListContactsResponse
+	(*SetContactRequest)(nil),     // 10: users.v1.SetContactRequest
+	(*SetContactResponse)(nil),    // 11: users.v1.SetContactResponse
+	(*Avatar)(nil),                // 12: users.v1.Avatar
+	(*UserProfile)(nil),           // 13: users.v1.UserProfile
 }
 var file_users_proto_depIdxs = []int32{
-	9, // 0: users.v1.SearchUsersResponse.items:type_name -> users.v1.UserProfile
-	8, // 1: users.v1.UserProfile.avatars:type_name -> users.v1.Avatar
-	0, // 2: users.v1.UsersService.GetUser:input_type -> users.v1.GetUserRequest
-	1, // 3: users.v1.UsersService.CreateProfile:input_type -> users.v1.CreateProfileRequest
-	5, // 4: users.v1.UsersService.UpdateProfile:input_type -> users.v1.UpdateProfileRequest
-	2, // 5: users.v1.UsersService.DeleteProfile:input_type -> users.v1.DeleteProfileRequest
-	4, // 6: users.v1.UsersService.DeleteAvatar:input_type -> users.v1.DeleteAvatarRequest
-	6, // 7: users.v1.UsersService.SearchUsers:input_type -> users.v1.SearchUsersRequest
-	9, // 8: users.v1.UsersService.GetUser:output_type -> users.v1.UserProfile
-	9, // 9: users.v1.UsersService.CreateProfile:output_type -> users.v1.UserProfile
-	9, // 10: users.v1.UsersService.UpdateProfile:output_type -> users.v1.UserProfile
-	3, // 11: users.v1.UsersService.DeleteProfile:output_type -> users.v1.DeleteProfileResponse
-	9, // 12: users.v1.UsersService.DeleteAvatar:output_type -> users.v1.UserProfile
-	7, // 13: users.v1.UsersService.SearchUsers:output_type -> users.v1.SearchUsersResponse
-	8, // [8:14] is the sub-list for method output_type
-	2, // [2:8] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	13, // 0: users.v1.SearchUsersResponse.items:type_name -> users.v1.UserProfile
+	13, // 1: users.v1.ListContactsResponse.items:type_name -> users.v1.UserProfile
+	13, // 2: users.v1.SetContactResponse.contact:type_name -> users.v1.UserProfile
+	12, // 3: users.v1.UserProfile.avatars:type_name -> users.v1.Avatar
+	0,  // 4: users.v1.UsersService.GetUser:input_type -> users.v1.GetUserRequest
+	1,  // 5: users.v1.UsersService.CreateProfile:input_type -> users.v1.CreateProfileRequest
+	5,  // 6: users.v1.UsersService.UpdateProfile:input_type -> users.v1.UpdateProfileRequest
+	2,  // 7: users.v1.UsersService.DeleteProfile:input_type -> users.v1.DeleteProfileRequest
+	4,  // 8: users.v1.UsersService.DeleteAvatar:input_type -> users.v1.DeleteAvatarRequest
+	6,  // 9: users.v1.UsersService.SearchUsers:input_type -> users.v1.SearchUsersRequest
+	8,  // 10: users.v1.UsersService.ListContacts:input_type -> users.v1.ListContactsRequest
+	10, // 11: users.v1.UsersService.SetContact:input_type -> users.v1.SetContactRequest
+	13, // 12: users.v1.UsersService.GetUser:output_type -> users.v1.UserProfile
+	13, // 13: users.v1.UsersService.CreateProfile:output_type -> users.v1.UserProfile
+	13, // 14: users.v1.UsersService.UpdateProfile:output_type -> users.v1.UserProfile
+	3,  // 15: users.v1.UsersService.DeleteProfile:output_type -> users.v1.DeleteProfileResponse
+	13, // 16: users.v1.UsersService.DeleteAvatar:output_type -> users.v1.UserProfile
+	7,  // 17: users.v1.UsersService.SearchUsers:output_type -> users.v1.SearchUsersResponse
+	9,  // 18: users.v1.UsersService.ListContacts:output_type -> users.v1.ListContactsResponse
+	11, // 19: users.v1.UsersService.SetContact:output_type -> users.v1.SetContactResponse
+	12, // [12:20] is the sub-list for method output_type
+	4,  // [4:12] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_users_proto_init() }
@@ -717,15 +1024,17 @@ func file_users_proto_init() {
 	if File_users_proto != nil {
 		return
 	}
+	file_users_proto_msgTypes[0].OneofWrappers = []any{}
 	file_users_proto_msgTypes[1].OneofWrappers = []any{}
 	file_users_proto_msgTypes[5].OneofWrappers = []any{}
+	file_users_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_users_proto_rawDesc), len(file_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

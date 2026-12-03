@@ -22,7 +22,7 @@ func TestCORSPreservesChatPolicy(t *testing.T) {
 	for name, want := range map[string]string{
 		"Access-Control-Allow-Origin":      "https://chat.example",
 		"Access-Control-Allow-Credentials": "true",
-		"Access-Control-Allow-Methods":     "GET, POST, PUT, DELETE, OPTIONS",
+		"Access-Control-Allow-Methods":     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		"Access-Control-Allow-Headers":     "Authorization, Content-Type",
 		"Access-Control-Expose-Headers":    "Content-Disposition, Content-Type, Content-Length",
 	} {
@@ -42,17 +42,17 @@ func TestOversizedMessageBodyIsRejected(t *testing.T) {
 	}
 }
 
-func TestValidPlaintextMessageShapeIsAccepted(t *testing.T) {
+func TestEncryptedMessageShapeIsAccepted(t *testing.T) {
 	request := httptest.NewRequest(
 		"POST", "/v1/rooms/room/messages",
-		strings.NewReader(`{"content":"hello","kind":"text"}`),
+		strings.NewReader(`{"encrypted_content":"ciphertext","kind":"text"}`),
 	)
 	response := httptest.NewRecorder()
 	var input models.SendMessageInput
 	if !decodeJSON(response, request, &input) {
-		t.Fatalf("plaintext message shape must be accepted, status=%d", response.Code)
+		t.Fatalf("encrypted message shape must be accepted, status=%d", response.Code)
 	}
-	if input.Content != "hello" || input.Kind != "text" {
+	if input.Content != "" || input.EncryptedContent == nil || *input.EncryptedContent != "ciphertext" || input.Kind != "text" {
 		t.Fatalf("unexpected input: %+v", input)
 	}
 }

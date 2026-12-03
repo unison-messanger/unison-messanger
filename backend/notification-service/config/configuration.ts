@@ -23,7 +23,6 @@ export default () => {
 		notisend: {
 			baseUrl: env.NOTISEND_BASE_URL,
 			apiKey: env.NOTISEND_API_KEY,
-			recipients: env.NOTISEND_RECIPIENTS,
 			project: env.NOTISEND_PROJECT_NAME
 		}
 	};

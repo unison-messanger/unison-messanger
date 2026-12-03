@@ -30,6 +30,7 @@ it('uses the auth workspace token for core API requests and logout', async () =>
         phone: '+79991234567',
         code: '123456',
     });
+    if (!accessToken) throw new Error('Expected an access token');
     setAccessToken(accessToken);
     await apiRequest('/users/user-1');
 
@@ -71,6 +72,12 @@ it('uses the gateway for profiles and the chat origin for chats, attachments and
     await chatRequest('/v1/rooms');
     await uploadChatMedia('room-1', new File(['image'], 'photo.png', { type: 'image/png' }), 'image');
     await fetchAttachmentBlob('room-1', 'attachment-1');
+    const upload = fetchMock.mock.calls[2][1].body as FormData;
+    const encrypted = upload.get('file') as File;
+    expect(upload.get('encrypted')).toBe('true');
+    expect(encrypted.name).toBe('encrypted.bin');
+    expect(encrypted.type).toBe('application/octet-stream');
+    expect(encrypted.size).toBe(21);
     const unsubscribe = subscribeChatSocket('shared-token', vi.fn());
     try {
         expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([

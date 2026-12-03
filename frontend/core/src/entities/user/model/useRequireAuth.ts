@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getUser } from '@/entities/user/api';
+import { useAppDispatch, useAppSelector } from '@/app/store';
+import { getOwnProfile } from '@/entities/user/api/manageProfile';
+import { clearProfile, selectUserProfile, setProfile } from '@/entities/user/store/userStore';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import type { UserProfile } from '@/entities/user/model/types';
 import { isApiError } from '@/shared/api';
@@ -15,10 +17,9 @@ interface RequireAuthState {
 
 export function useRequireAuth(): RequireAuthState {
     const navigate = useNavigate();
-    const [state, setState] = useState<RequireAuthState>({
-        status: 'loading',
-        profile: null,
-    });
+    const dispatch = useAppDispatch();
+    const profile = useAppSelector(selectUserProfile);
+    const [status, setStatus] = useState<AuthStatus>('loading');
 
     useEffect(() => {
         let isCancelled = false;
@@ -31,6 +32,7 @@ export function useRequireAuth(): RequireAuthState {
             }
 
             if (!accessToken) {
+                dispatch(clearProfile());
                 navigate('/login', { replace: true });
                 return;
             }
@@ -39,15 +41,18 @@ export function useRequireAuth(): RequireAuthState {
 
             if (!userId) {
                 clearAccessToken();
+                dispatch(clearProfile());
                 navigate('/login', { replace: true });
                 return;
             }
 
             try {
-                const profile = await getUser(userId);
+                const ownProfile = await getOwnProfile();
+                if (ownProfile.id !== userId) throw new Error('Profile changed');
 
                 if (!isCancelled) {
-                    setState({ status: 'ready', profile });
+                    dispatch(setProfile(ownProfile));
+                    setStatus('ready');
                 }
             } catch (error) {
                 if (isCancelled) {
@@ -60,6 +65,7 @@ export function useRequireAuth(): RequireAuthState {
                 }
 
                 clearAccessToken();
+                dispatch(clearProfile());
                 navigate('/login', { replace: true });
             }
         };
@@ -69,7 +75,7 @@ export function useRequireAuth(): RequireAuthState {
         return () => {
             isCancelled = true;
         };
-    }, [navigate]);
+    }, [dispatch, navigate]);
 
-    return state;
+    return { status, profile };
 }

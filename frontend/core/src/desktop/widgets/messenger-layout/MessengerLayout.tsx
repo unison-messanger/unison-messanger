@@ -1,3 +1,4 @@
+import { CreateGroupDialog } from '@/features/chat-tools/CreateGroupDialog';
 import { Suspense, useState, type ReactNode, type FC } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ChatList } from '../../components/chat-list';
@@ -19,8 +20,9 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const activeChatId = getActiveChatId(pathname);
-    const chats = useMessengerChats();
+    const chats = useMessengerChats(profile.id);
     const [isProfileOpened, setProfileOpened] = useState(false);
+    const [isGroupDialogOpened, setGroupDialogOpened] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const isSearchActive = searchQuery.trim().length > 0;
 
@@ -32,6 +34,7 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
                     searchQuery={searchQuery}
                     onSearchQueryChange={setSearchQuery}
                     onOpenProfile={() => setProfileOpened(true)}
+                    onCreateGroup={() => setGroupDialogOpened(true)}
                 />
                 {isSearchActive ? (
                     <ChatSidebarSearchResults
@@ -55,11 +58,11 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
                     <ChatList chats={chats} activeChatId={activeChatId} />
                 )}
             </>}
-            overlay={<ProfilePane
-                profile={profile}
-                open={isProfileOpened}
-                onClose={() => setProfileOpened(false)}
-            />}
+            overlay={<>
+                <ProfilePane profile={profile} open={isProfileOpened} onClose={() => setProfileOpened(false)} />
+                {isGroupDialogOpened ? <CreateGroupDialog viewerId={profile.id}
+                    onClose={() => setGroupDialogOpened(false)} /> : null}
+            </>}
         >
             <Suspense fallback={<AuthLoading label={t('common.loading')} />}>
                 {children}

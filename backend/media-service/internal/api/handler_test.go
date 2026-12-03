@@ -192,19 +192,35 @@ func TestPublicObjectSkipsAuth(t *testing.T) {
 	}
 }
 
-func TestPrivateObjectRequiresAuth(t *testing.T) {
-	handler := &Handler{secret: []byte("secret")}
+func TestChatObjectRequiresServiceToken(t *testing.T) {
+	secret := "secret"
+	handler := &Handler{secret: []byte(secret)}
 	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	wrapped := handler.optionalAuthForNonAvatars(next)
 
-	request := httptest.NewRequest(http.MethodGet, "/files/chats/r/f.jpg", nil)
-	request.SetPathValue("key", "chats/r/f.jpg")
-	response := httptest.NewRecorder()
-	wrapped.ServeHTTP(response, request)
-	if response.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401, got %d", response.Code)
+	for _, tc := range []struct {
+		name  string
+		token string
+		want  int
+	}{
+		{"no token", "", http.StatusUnauthorized},
+		{"user", mediaToken(t, secret, "", time.Now().Add(time.Minute)), http.StatusUnauthorized},
+		{"chat service", mediaToken(t, secret, "media:service", time.Now().Add(time.Minute)), http.StatusNoContent},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "/files/chats/r/f.jpg", nil)
+			request.SetPathValue("key", "chats/r/f.jpg")
+			if tc.token != "" {
+				request.Header.Set("Authorization", "Bearer "+tc.token)
+			}
+			response := httptest.NewRecorder()
+			wrapped.ServeHTTP(response, request)
+			if response.Code != tc.want {
+				t.Fatalf("expected %d, got %d", tc.want, response.Code)
+			}
+		})
 	}
 }
 
@@ -376,11 +392,11 @@ func TestAuthReleaseSupportDoesNotExposePrivateChatAssets(t *testing.T) {
 				t.Fatalf("private asset without auth: got %d, want 401", response.Code)
 			}
 
-			request.Header.Set("Authorization", "Bearer "+mediaToken(t, secret, "", time.Now().Add(time.Minute)))
+			request.Header.Set("Authorization", "Bearer "+mediaToken(t, secret, "media:service", time.Now().Add(time.Minute)))
 			response = httptest.NewRecorder()
 			protected.ServeHTTP(response, request)
 			if response.Code != http.StatusNoContent {
-				t.Fatalf("valid access token rejected: got %d, want 204", response.Code)
+				t.Fatalf("valid service token rejected: got %d, want 204", response.Code)
 			}
 		})
 	}

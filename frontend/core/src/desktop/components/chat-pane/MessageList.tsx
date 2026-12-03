@@ -20,6 +20,8 @@ interface MessageListProps {
     onIncomingFullyVisible: (message: Message) => void;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
+    onEdit?: (message: Message) => void;
+    showAuthor?: boolean;
     onDelete: (messageId: string, scope: DeleteMessageScope) => void;
     deleteForEveryoneLabel?: string;
 }
@@ -33,6 +35,8 @@ export const MessageList: FC<MessageListProps> = ({
     onIncomingFullyVisible,
     onReactionChange,
     onReply,
+    onEdit,
+    showAuthor,
     onDelete,
     deleteForEveryoneLabel,
 }) => {
@@ -44,6 +48,7 @@ export const MessageList: FC<MessageListProps> = ({
     const previewUserIds = useMemo(() => {
         const ids: string[] = [];
         for (const message of messages) {
+            if (showAuthor && !message.isMine) ids.push(message.senderId);
             for (const reaction of message.reactions) {
                 ids.push(reaction.userId);
             }
@@ -52,7 +57,7 @@ export const MessageList: FC<MessageListProps> = ({
             }
         }
         return ids;
-    }, [messages]);
+    }, [messages, showAuthor]);
 
     const userPreviews = useUserPreviews(previewUserIds, userPreviewSeed);
 
@@ -148,6 +153,8 @@ export const MessageList: FC<MessageListProps> = ({
                     userPreviews={userPreviews}
                     onReactionChange={onReactionChange}
                     onReply={onReply}
+                    onEdit={onEdit}
+                    showAuthor={showAuthor && messages[index - 1]?.senderId !== message.senderId}
                     onDelete={onDelete}
                     deleteForEveryoneLabel={deleteForEveryoneLabel}
                 />,

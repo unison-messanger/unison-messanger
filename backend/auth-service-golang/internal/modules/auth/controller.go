@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/domain"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
@@ -40,11 +41,76 @@ func (h *Controller) SendOtp(ctx context.Context, request *authv1.SendOtpRequest
 }
 
 func (h *Controller) VerifyOtp(ctx context.Context, request *authv1.VerifyOtpRequest) (*authv1.VerifyOtpResponse, error) {
-	pair, err := h.service.VerifyOTP(ctx, request.GetPhone(), request.GetCode())
+	var pair TokenPair
+	var err error
+	if request.GetChallenge() != "" || request.GetSecondFactorCode() != "" || request.GetUserAgent() != "" {
+		service, ok := h.service.(interface {
+			VerifyLogin(context.Context, string, string, string, string, string) (TokenPair, error)
+		})
+		if !ok {
+			return nil, status.Error(codes.Unimplemented, "second factor is unavailable")
+		}
+		pair, err = service.VerifyLogin(ctx, request.GetPhone(), request.GetCode(), request.GetChallenge(), request.GetSecondFactorCode(), request.GetUserAgent())
+	} else {
+		pair, err = h.service.VerifyOTP(ctx, request.GetPhone(), request.GetCode())
+	}
 	if err != nil {
 		return nil, h.rpcError("VerifyOtp", err)
 	}
+	if pair.Challenge != "" {
+		return &authv1.VerifyOtpResponse{SecondFactorChallenge: &pair.Challenge}, nil
+	}
 	return &authv1.VerifyOtpResponse{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken}, nil
+}
+
+func (h *Controller) ManageSecondFactor(ctx context.Context, request *authv1.ManageSecondFactorRequest) (*authv1.ManageSecondFactorResponse, error) {
+	service, ok := h.service.(interface {
+		ManageSecondFactor(context.Context, string, string, string) (SecondFactorResult, error)
+	})
+	if !ok {
+		return nil, status.Error(codes.Unimplemented, "second factor is unavailable")
+	}
+	result, err := service.ManageSecondFactor(ctx, request.GetAccessToken(), request.GetAction(), request.GetCode())
+	if err != nil {
+		return nil, h.rpcError("ManageSecondFactor", err)
+	}
+	return &authv1.ManageSecondFactorResponse{
+		Enabled: result.Enabled, SetupSecret: result.SetupSecret, RecoveryCodes: result.RecoveryCodes,
+	}, nil
+}
+
+func (h *Controller) ListSessions(ctx context.Context, request *authv1.ListSessionsRequest) (*authv1.ListSessionsResponse, error) {
+	service, ok := h.service.(interface {
+		ListSessions(context.Context, string) ([]DeviceSession, error)
+	})
+	if !ok {
+		return nil, status.Error(codes.Unimplemented, "session management is unavailable")
+	}
+	sessions, err := service.ListSessions(ctx, request.GetAccessToken())
+	if err != nil {
+		return nil, h.rpcError("ListSessions", err)
+	}
+	response := &authv1.ListSessionsResponse{Sessions: make([]*authv1.Session, 0, len(sessions))}
+	for _, session := range sessions {
+		response.Sessions = append(response.Sessions, &authv1.Session{
+			Id: session.ID, UserAgent: session.UserAgent, Current: session.Current,
+			CreatedAt: session.CreatedAt.Format(time.RFC3339), LastSeenAt: session.LastSeenAt.Format(time.RFC3339),
+		})
+	}
+	return response, nil
+}
+
+func (h *Controller) RevokeSession(ctx context.Context, request *authv1.RevokeSessionRequest) (*authv1.RevokeSessionResponse, error) {
+	service, ok := h.service.(interface {
+		RevokeSession(context.Context, string, string) error
+	})
+	if !ok {
+		return nil, status.Error(codes.Unimplemented, "session management is unavailable")
+	}
+	if err := service.RevokeSession(ctx, request.GetAccessToken(), request.GetSessionId()); err != nil {
+		return nil, h.rpcError("RevokeSession", err)
+	}
+	return &authv1.RevokeSessionResponse{Ok: true}, nil
 }
 
 func (h *Controller) Refresh(ctx context.Context, request *authv1.RefreshRequest) (*authv1.RefreshResponse, error) {
@@ -68,6 +134,8 @@ func (h *Controller) rpcError(method string, err error) error {
 		return status.Error(codes.Canceled, "request canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.Error(codes.DeadlineExceeded, "request deadline exceeded")
+	case errors.Is(err, ErrSecondFactorState):
+		return status.Error(codes.Aborted, "second factor state changed")
 	case errors.Is(err, ErrInvalidInput):
 		return status.Error(codes.InvalidArgument, "invalid request")
 	case errors.Is(err, domain.ErrInvalidCredentials):

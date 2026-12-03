@@ -41,7 +41,7 @@ func (tx *migrationTx) Exec(_ context.Context, sql string, args ...any) (pgconn.
 		step = "lock"
 	case strings.Contains(sql, "CREATE TABLE IF NOT EXISTS auth_schema_migrations"):
 		step = "initialize"
-	case sql == createAccountsSQL:
+	case sql == createAccountsSQL || sql == accountModerationSQL || sql == secondFactorSQL:
 		step = "apply"
 	case strings.Contains(sql, "INSERT INTO auth_schema_migrations"):
 		step = "record"
@@ -91,9 +91,9 @@ func TestApplyMigrationsSerializesAndRecordsSchema(t *testing.T) {
 			if err := ApplyMigrations(context.Background(), database); err != nil {
 				t.Fatal(err)
 			}
-			want := []string{"lock", "initialize", "check", "apply", "record", "commit"}
+			want := []string{"lock", "initialize", "check", "apply", "record", "check", "apply", "record", "check", "apply", "record", "commit"}
 			if applied {
-				want = []string{"lock", "initialize", "check", "commit"}
+				want = []string{"lock", "initialize", "check", "check", "check", "commit"}
 			}
 			if !reflect.DeepEqual(tx.steps, want) || !tx.committed {
 				t.Fatalf("migration steps = %v, committed = %v; want %v and committed", tx.steps, tx.committed, want)
@@ -104,7 +104,7 @@ func TestApplyMigrationsSerializesAndRecordsSchema(t *testing.T) {
 
 func TestApplyMigrationsRollsBackFailures(t *testing.T) {
 	failure := errors.New("database unavailable")
-	for _, step := range []string{"lock", "initialize", "check", "apply", "record", "commit"} {
+	for _, step := range []string{"lock", "initialize", "check", "apply", "record", "check", "apply", "record", "commit"} {
 		t.Run(step, func(t *testing.T) {
 			tx := &migrationTx{failStep: step, failure: failure}
 			database := migrationDatabaseFunc(func(context.Context) (pgx.Tx, error) { return tx, nil })
@@ -189,8 +189,8 @@ func TestApplyMigrationsPostgres(t *testing.T) {
 				}
 			}
 			var versions int
-			if err := tx.QueryRow(ctx, "SELECT COUNT(*) FROM auth_schema_migrations").Scan(&versions); err != nil || versions != 1 {
-				t.Fatalf("migration records = %d, err = %v; want one", versions, err)
+			if err := tx.QueryRow(ctx, "SELECT COUNT(*) FROM auth_schema_migrations").Scan(&versions); err != nil || versions != 3 {
+				t.Fatalf("migration records = %d, err = %v; want three", versions, err)
 			}
 			var verified bool
 			if existing {

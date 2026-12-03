@@ -1,16 +1,26 @@
-import type { Chat } from '../model/types';
+import { decryptChatPreview } from '@/entities/message/lib/chatEncryption';
+import type { Chat, ChatMemberRole } from '../model/types';
 import { getUser } from '@/entities/user/api/getUser';
 import type { UserProfile } from '@/entities/user/model/types';
 import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
 import { getAccessToken } from 'auth/client';
 
-interface RoomResponse {
+export interface RoomResponse {
     id: string;
     type: Chat['type'];
     name?: string;
     member_ids: string[];
-    last_message?: { content?: string; kind?: string; created_at: string };
+    members?: Array<{ user_id: string; role: ChatMemberRole }>;
+    message_ttl_seconds?: number;
+    last_message?: {
+        content?: string;
+        encrypted_content?: string;
+        sender_id?: string;
+        kind?: string;
+        created_at: string;
+        expires_at?: string;
+    };
     created_at: string;
     unread_count: number;
     last_read_at?: string | null;
@@ -22,14 +32,13 @@ function formatUserTitle(user: UserProfile | null | undefined, fallbackId: strin
     return user.displayName || user.username || fallbackId;
 }
 
-export async function listChats(): Promise<Chat[]> {
-    const page = await chatRequest<{ items: RoomResponse[] }>('/v1/rooms');
+export async function mapRooms(rooms: RoomResponse[]): Promise<Chat[]> {
     const token = getAccessToken();
     const ownUserId = token ? getUserIdFromAccessToken(token) : null;
 
     const peerIds = [
         ...new Set(
-            page.items.flatMap((room) =>
+            rooms.filter((room) => room.type === 'direct' || !room.name).flatMap((room) =>
                 room.member_ids.filter((id) => id !== ownUserId),
             ),
         ),
@@ -46,27 +55,45 @@ export async function listChats(): Promise<Chat[]> {
     );
     const profileById = new Map(profiles);
 
-    return page.items.map((room) => {
+    return Promise.all(rooms.map(async (room) => {
         const peers = room.member_ids.filter((id) => id !== ownUserId);
-        const firstPeer = peers[0] ? profileById.get(peers[0]) : null;
+        const firstPeer = room.type === 'direct' && peers[0] ? profileById.get(peers[0]) : null;
+
+        const last = room.last_message;
+        let lastMessage: string | null = last?.content ?? '';
+        if (last?.encrypted_content) {
+            lastMessage = ownUserId && last.sender_id
+                ? await decryptChatPreview(room.id, ownUserId, last.sender_id, last.encrypted_content)
+                : null;
+        }
 
         return {
             id: room.id,
             type: room.type,
-            peerUserId: peers[0] ?? '',
+            peerUserId: room.type === 'direct' ? (peers[0] ?? '') : '',
             memberIds: room.member_ids,
+            members: room.members?.map(({ user_id: userId, role }) => ({ userId, role })),
+            messageTtlSeconds: room.message_ttl_seconds ?? 0,
             title:
                 room.name ||
                 peers.map((id) => formatUserTitle(profileById.get(id), id)).join(', ') ||
                 'Chat',
             avatarUrl: firstPeer?.avatar || null,
             peerUsername: firstPeer?.username || null,
-            lastMessage: room.last_message?.content ?? '',
+            peerStatus: firstPeer?.status || undefined,
+            lastMessage: lastMessage ?? '',
+            lastMessageDecryptionUnavailable: lastMessage === null,
             lastMessageKind: room.last_message?.kind,
             lastMessageAt: room.last_message?.created_at ?? room.created_at,
+            lastMessageExpiresAt: room.last_message?.expires_at,
             unreadCount: room.unread_count,
             lastReadAt: room.last_read_at ?? null,
             peerLastReadAt: room.peer_last_read_at ?? null,
         };
-    });
+    }));
+}
+
+export async function listChats(): Promise<Chat[]> {
+    const page = await chatRequest<{ items: RoomResponse[] }>('/v1/rooms');
+    return mapRooms(page.items);
 }

@@ -9,9 +9,11 @@ interface ChatHeaderProps {
     title: string;
     avatarUrl: string | null;
     presence: PeerPresence | null;
+    onSearchHistory: () => void;
+    onOpenDetails: () => void;
 }
 
-export const ChatHeader: FC<ChatHeaderProps> = ({ title, avatarUrl, presence }) => {
+export const ChatHeader: FC<ChatHeaderProps> = ({ title, avatarUrl, presence, onSearchHistory, onOpenDetails }) => {
     const { t } = useTranslation();
-    return <MobileChatHeader title={title} avatarUrl={avatarUrl} indicator={<ChatHeaderIndicator presence={presence} />} backLabel={t('messenger.backToChats')} backLink={<Link to="/" />} />;
+    return <MobileChatHeader title={title} avatarUrl={avatarUrl} onSearchHistory={onSearchHistory} searchHistoryLabel={t('messenger.searchHistory')} onOpenDetails={onOpenDetails} detailsLabel={t('messenger.chatDetails')} indicator={<ChatHeaderIndicator presence={presence} />} backLabel={t('messenger.backToChats')} backLink={<Link to="/" />} />;
 };

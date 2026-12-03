@@ -3,12 +3,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 
+import { AccountAccessModule } from '../account-access/account-access.module';
+
 import { JwtStrategy } from './jwt.strategy';
-import { TokenBlacklistService } from './token-blacklist.service';
 
 @Global()
 @Module({
 	imports: [
+		AccountAccessModule,
 		PassportModule.register({ defaultStrategy: 'jwt' }),
 		JwtModule.registerAsync({
 			imports: [ConfigModule],
@@ -18,7 +20,7 @@ import { TokenBlacklistService } from './token-blacklist.service';
 			inject: [ConfigService]
 		})
 	],
-	providers: [JwtStrategy, TokenBlacklistService],
-	exports: [PassportModule, JwtModule, TokenBlacklistService]
+	providers: [JwtStrategy],
+	exports: [PassportModule, JwtModule]
 })
 export class AuthJwtModule {}

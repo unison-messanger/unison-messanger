@@ -22,11 +22,15 @@ export interface SendOtpResponse {
 export interface VerifyOtpRequest {
   phone: string;
   code: string;
+  challenge?: string | undefined;
+  secondFactorCode?: string | undefined;
+  userAgent?: string | undefined;
 }
 
 export interface VerifyOtpResponse {
   accessToken: string;
   refreshToken: string;
+  secondFactorChallenge?: string | undefined;
 }
 
 export interface RefreshRequest {
@@ -47,6 +51,43 @@ export interface LogoutResponse {
   ok: boolean;
 }
 
+export interface ManageSecondFactorRequest {
+  accessToken: string;
+  action: string;
+  code: string;
+}
+
+export interface ManageSecondFactorResponse {
+  enabled: boolean;
+  setupSecret: string;
+  recoveryCodes: string[];
+}
+
+export interface ListSessionsRequest {
+  accessToken: string;
+}
+
+export interface Session {
+  id: string;
+  userAgent: string;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
+export interface ListSessionsResponse {
+  sessions: Session[];
+}
+
+export interface RevokeSessionRequest {
+  accessToken: string;
+  sessionId: string;
+}
+
+export interface RevokeSessionResponse {
+  ok: boolean;
+}
+
 export const AUTH_V1_PACKAGE_NAME = "auth.v1";
 
 export interface AuthServiceClient {
@@ -57,6 +98,12 @@ export interface AuthServiceClient {
   refresh(request: RefreshRequest): Observable<RefreshResponse>;
 
   logout(request: LogoutRequest): Observable<LogoutResponse>;
+
+  manageSecondFactor(request: ManageSecondFactorRequest): Observable<ManageSecondFactorResponse>;
+
+  listSessions(request: ListSessionsRequest): Observable<ListSessionsResponse>;
+
+  revokeSession(request: RevokeSessionRequest): Observable<RevokeSessionResponse>;
 }
 
 export interface AuthServiceController {
@@ -67,11 +114,31 @@ export interface AuthServiceController {
   refresh(request: RefreshRequest): Promise<RefreshResponse> | Observable<RefreshResponse> | RefreshResponse;
 
   logout(request: LogoutRequest): Promise<LogoutResponse> | Observable<LogoutResponse> | LogoutResponse;
+
+  manageSecondFactor(
+    request: ManageSecondFactorRequest,
+  ): Promise<ManageSecondFactorResponse> | Observable<ManageSecondFactorResponse> | ManageSecondFactorResponse;
+
+  listSessions(
+    request: ListSessionsRequest,
+  ): Promise<ListSessionsResponse> | Observable<ListSessionsResponse> | ListSessionsResponse;
+
+  revokeSession(
+    request: RevokeSessionRequest,
+  ): Promise<RevokeSessionResponse> | Observable<RevokeSessionResponse> | RevokeSessionResponse;
 }
 
 export function AuthServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["sendOtp", "verifyOtp", "refresh", "logout"];
+    const grpcMethods: string[] = [
+      "sendOtp",
+      "verifyOtp",
+      "refresh",
+      "logout",
+      "manageSecondFactor",
+      "listSessions",
+      "revokeSession",
+    ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("AuthService", method)(constructor.prototype[method], method, descriptor);

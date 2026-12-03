@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { notifyChatsChanged } from '@/entities/chat';
 import { deleteMessage as requestDeleteMessage, listMessages, type DeleteMessageScope, type Message } from '@/entities/message';
+import { editMessage as requestEditMessage } from '@/entities/message/api/editMessage';
 import { useTranslation } from '@/shared/i18n';
 import { applyPeerReadAt } from './readReceipts';
+import { getExpiredMessageIds, nextMessageExpiry, removeMessages, scheduleExpiry } from './messageExpiry';
 
 interface UseMessageHistoryOptions {
     chatId: string;
@@ -36,17 +38,13 @@ export function useMessageHistory({
         const version = ++requestVersionRef.current;
         const next = await listMessages(chatId);
         if (version === requestVersionRef.current) {
-            setMessages(applyPeerReadAt(next, peerLastReadAtRef.current));
+            setMessages(applyPeerReadAt(removeMessages(next, getExpiredMessageIds(next)), peerLastReadAtRef.current));
         }
     }, [chatId, peerLastReadAtRef]);
 
     const handleMessageDeleted = useCallback((messageId: string) => {
         if (activeChatIdRef.current !== chatId) return;
-        setMessages((current) => current
-            .filter((message) => message.id !== messageId)
-            .map((message) => message.replyTo?.messageId === messageId
-                ? { ...message, replyTo: null }
-                : message));
+        setMessages((current) => removeMessages(current, new Set([messageId])));
         onMessageDeleted(messageId);
         void refreshMessages().catch(() => {
             // Keep the updated local history if refreshing it fails.
@@ -68,5 +66,22 @@ export function useMessageHistory({
         notifyChatsChanged();
     }, [chatId, handleMessageDeleted, setActionError, t]);
 
-    return { messages, setMessages, refreshMessages, handleMessageDeleted, deleteMessage };
+    useEffect(() => {
+        const next = nextMessageExpiry(messages);
+        if (next === null) return;
+        return scheduleExpiry(next, () => {
+            const expired = getExpiredMessageIds(messages);
+            setMessages((current) => removeMessages(current, expired));
+            expired.forEach(onMessageDeleted);
+            notifyChatsChanged();
+        });
+    }, [messages, onMessageDeleted]);
+
+    const editMessage = useCallback(async (message: Message, text: string) => {
+        await requestEditMessage(chatId, message.id, text);
+        void refreshMessages().catch(() => {});
+        notifyChatsChanged();
+    }, [chatId, refreshMessages]);
+
+    return { messages, setMessages, refreshMessages, handleMessageDeleted, editMessage, deleteMessage };
 }

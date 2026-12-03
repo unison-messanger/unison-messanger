@@ -6,8 +6,12 @@ import type {
 	DeleteProfileRequest,
 	DeleteProfileResponse,
 	GetUserRequest,
+	ListContactsRequest,
+	ListContactsResponse,
 	SearchUsersRequest,
 	SearchUsersResponse,
+	SetContactRequest,
+	SetContactResponse,
 	UpdateProfileRequest,
 	UserProfile
 } from '@unison-messanger/contracts/gen/users';
@@ -45,9 +49,7 @@ export class UsersController {
 	}
 
 	@GrpcMethod('UsersService', 'DeleteAvatar')
-	public async deleteAvatar(
-		data: DeleteAvatarRequest
-	): Promise<UserProfile> {
+	public async deleteAvatar(data: DeleteAvatarRequest): Promise<UserProfile> {
 		return await this.usersService.deleteAvatar(data);
 	}
 
@@ -56,5 +58,16 @@ export class UsersController {
 		data: SearchUsersRequest
 	): Promise<SearchUsersResponse> {
 		return await this.usersService.searchUsers(data);
+	}
+	@GrpcMethod('UsersService', 'ListContacts')
+	public listContacts(
+		data: ListContactsRequest
+	): Promise<ListContactsResponse> {
+		return this.usersService.listContacts(data);
+	}
+
+	@GrpcMethod('UsersService', 'SetContact')
+	public setContact(data: SetContactRequest): Promise<SetContactResponse> {
+		return this.usersService.setContact(data);
 	}
 }

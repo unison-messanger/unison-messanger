@@ -1,3 +1,6 @@
+import { EditMessageDialog } from '@/features/chat-tools/EditMessageDialog';
+import { HistorySearchDialog } from '@/features/chat-tools/HistorySearchDialog';
+import { RoomDetailsDialog } from '@/features/chat-tools/RoomDetailsDialog';
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
 import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
@@ -70,6 +73,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const loading = useAppSelector(selectChatLoading);
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
+    const [dialog, setDialog] = useState<'search' | 'details' | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [replyTo, setReplyTo] = useState<Message | null>(null);
     const [lastReadAt, setLastReadAt] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -93,7 +98,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         }
     }, []);
 
-    const { messages, setMessages, refreshMessages, handleMessageDeleted, deleteMessage } = useMessageHistory({
+    const { messages, setMessages, refreshMessages, handleMessageDeleted, editMessage, deleteMessage } = useMessageHistory({
         chatId,
         peerLastReadAtRef,
         onMessageDeleted: clearDeletedMessageTargets,
@@ -126,6 +131,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     useEffect(() => {
         void dispatch(fetchChat(chatId));
+        setDialog(null);
+        setEditingId(null);
         setActionError(null);
         setReplyTo(null);
         setLastReadAt(null);
@@ -225,9 +232,16 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                     return;
                 }
 
+                if (payload.data?.room_id === chatId &&
+                    (payload.type === 'room.updated' || payload.type === 'room.removed')) {
+                    void dispatch(fetchChat(chatId));
+                    if (payload.type === 'room.removed') setDialog(null);
+                    return;
+                }
+
                 if (
                     payload.type === 'ready' ||
-                    (payload.type === 'reply.updated' && payload.data?.room_id === chatId)
+                    ((payload.type === 'reply.updated' || payload.type === 'message.updated') && payload.data?.room_id === chatId)
                 ) {
                     void refreshMessages().catch(() => {
                         // Keep previous messages on refresh failure.
@@ -440,6 +454,9 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         ? (presenceByUserId[chat.peerUserId] ?? null)
         : null;
     const effectiveLastReadAt = maxReadAt(lastReadAt, chat.lastReadAt);
+    const editingMessage = messages.find(({ id }) => id === editingId);
+    const token = getAccessToken();
+    const viewerId = token ? getUserIdFromAccessToken(token) : null;
 
     const handleSend = async (
         text: string,
@@ -476,29 +493,14 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                                 durationMs: prepared.durationMs,
                             },
                         );
-                        groups[prepared.kind].push({
-                            kind: prepared.kind,
-                            mediaKey: uploaded.mediaKey,
-                            mimeType: uploaded.mimeType,
-                            sizeBytes: uploaded.sizeBytes,
-                            fileName: uploaded.fileName,
-                            width: uploaded.width,
-                            height: uploaded.height,
-                            durationMs: uploaded.durationMs,
-                        });
+                        groups[prepared.kind].push(uploaded);
                     } else {
                         const uploaded = await uploadChatMedia(
                             chatId,
                             item.file,
                             'file',
                         );
-                        groups.file.push({
-                            kind: 'file',
-                            mediaKey: uploaded.mediaKey,
-                            mimeType: uploaded.mimeType,
-                            sizeBytes: uploaded.sizeBytes,
-                            fileName: uploaded.fileName,
-                        });
+                        groups.file.push(uploaded);
                     }
                 }
 
@@ -510,7 +512,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                     }
                     const created = await sendMediaMessage(
                         chatId,
-                        kind,
                         items,
                         caption,
                     );
@@ -545,6 +546,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 title={chat.title}
                 avatarUrl={chat.avatarUrl}
                 presence={peerPresence}
+                onSearchHistory={() => setDialog('search')}
+                onOpenDetails={() => setDialog('details')}
             />}
             alert={actionError}
             composer={<MessageComposer
@@ -564,9 +567,19 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onIncomingFullyVisible={handleIncomingFullyVisible}
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
+                onEdit={({ id }) => setEditingId(id)}
+                showAuthor={chat.type === 'group'}
                 onDelete={deleteMessage}
                 deleteForEveryoneLabel={getDeleteForEveryoneLabel(chat, t)}
             />
+            {dialog === 'search' ? <HistorySearchDialog key={chatId} chatId={chatId}
+                onClose={() => setDialog(null)} /> : null}
+            {dialog === 'details' && viewerId ? <RoomDetailsDialog key={chatId}
+                chat={chat} viewerId={viewerId} onClose={() => setDialog(null)}
+                onRefresh={() => dispatch(fetchChat(chatId)).unwrap()}
+                onRefreshHistory={refreshMessages} /> : null}
+            {editingMessage ? <EditMessageDialog key={editingMessage.id} message={editingMessage}
+                onSave={editMessage} onClose={() => setEditingId(null)} /> : null}
         </DesktopChatPane>
     );
 };

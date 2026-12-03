@@ -1,87 +1,32 @@
-# Welcome to React Router!
+# Администрирование STREAM
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Панель использует вход по номеру телефона через API Gateway. Доступ получает
+только подтверждённая учётная запись, чей ID указан в `ADMIN_USER_IDS` в
+окружении auth-service-golang. Когда список пуст, доступ к панели закрыт для
+всех. Пользовательский ID можно узнать в ответе `GET /users/me` после входа в
+мессенджер.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Локальный запуск
 
-## Features
+1. Запустите сервисы STREAM и примените миграции командой
+   `make -C backend/auth-service-golang migrate` из корня репозитория.
+2. Укажите ID администратора в `ADMIN_USER_IDS` на сервисе аутентификации.
+   Добавьте `http://localhost:3011` к `HTTP_CORS` API Gateway.
+3. Выполните `npm install` и `npm run dev` в `frontend/admin`. Откройте
+   `http://localhost:3011`. Переменная `VITE_GATEWAY_URL` задаёт публичный URL
+   API. Значение по умолчанию — `http://localhost:8000`.
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+Для сборки используйте `npm run build`, для запуска собранной панели —
+`npm run start`. При развёртывании используйте HTTPS и укажите публичный
+Origin панели в `HTTP_CORS`.
 
-## Getting Started
+## Возможности
 
-### Installation
+- Поиск, просмотр, блокировка, разблокировка и удаление учётных записей.
+- Просмотр жалоб и регистрация результата модерации. Для жалоб хранятся
+  идентификаторы участников, категория и решение.
+- Журнал регистраций, входов, обновлений сеансов и действий модераторов.
+- Проверка доступности API Gateway, Auth, Chat, Media, Tanker и Layout.
 
-Install the dependencies:
-
-```bash
-npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+Блокировка и удаление прекращают доступ по существующим токенам. История чатов и привязанные к ней идентификаторы
+остаются доступны участникам этих чатов.

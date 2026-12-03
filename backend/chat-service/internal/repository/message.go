@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,109 +18,142 @@ func NewMessageRepository(db *database.Database) *MessageRepository {
 	return &MessageRepository{db: db}
 }
 
+const messageColumns = "id, room_id, sender_id, client_id, content, kind, created_at, edited_at, deleted_at, expires_at, encrypted_content"
+
+func scanMessage(row pgx.Row, message *models.Message) error {
+	return row.Scan(
+		&message.ID, &message.RoomID, &message.SenderID, &message.ClientID,
+		&message.Content, &message.Kind, &message.CreatedAt, &message.EditedAt, &message.DeletedAt,
+		&message.ExpiresAt, &message.EncryptedContent,
+	)
+}
+
 func (r *MessageRepository) Save(
 	ctx context.Context,
 	roomID, senderID string,
 	input models.SendMessageInput,
+	recipients models.EncryptionRecipients,
 ) (models.Message, error) {
-	message := models.Message{
-		ID:       uuid.NewString(),
-		RoomID:   roomID,
-		SenderID: senderID,
-		ClientID: input.ClientID,
-		Content:  input.Content,
-		Kind:     input.Kind,
-	}
+	var message models.Message
 	err := r.db.Transaction(ctx, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `
-            INSERT INTO chat_messages (id, room_id, sender_id, client_id, content, kind)
-            VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (room_id, sender_id, client_id) WHERE client_id IS NOT NULL
-            DO UPDATE SET client_id = EXCLUDED.client_id
-            WHERE chat_messages.deleted_at IS NULL
-              AND NOT EXISTS (
-                  SELECT 1 FROM chat_message_hides h
-                  WHERE h.message_id = chat_messages.id AND h.user_id = EXCLUDED.sender_id
-              )
-            RETURNING id, room_id, sender_id, client_id, content, kind, created_at, edited_at, deleted_at
-        `, message.ID, roomID, senderID, input.ClientID, input.Content, input.Kind).Scan(
-			&message.ID, &message.RoomID, &message.SenderID, &message.ClientID,
-			&message.Content, &message.Kind, &message.CreatedAt, &message.EditedAt, &message.DeletedAt,
-		); err != nil {
+		if _, _, err := lockRoomForMember(ctx, tx, roomID, senderID); err != nil {
 			return err
 		}
+		if input.ClientID != nil {
+			err := scanMessage(tx.QueryRow(ctx, `
+				SELECT `+messageColumns+` FROM chat_messages
+				WHERE room_id = $1 AND sender_id = $2 AND client_id = $3
+			`, roomID, senderID, *input.ClientID), &message)
+			if err == nil {
+				var visible bool
+				if err := tx.QueryRow(ctx, `
+					SELECT deleted_at IS NULL
+						AND (expires_at IS NULL OR expires_at > statement_timestamp())
+						AND NOT EXISTS (SELECT 1 FROM chat_message_hides WHERE message_id = $1 AND user_id = $2)
+					FROM chat_messages WHERE id = $1
+				`, message.ID, senderID).Scan(&visible); err != nil {
+					return err
+				}
+				if !visible || message.EncryptedContent == nil {
+					return pgx.ErrNoRows
+				}
+				attachments, err := loadAttachmentsTx(ctx, tx, []string{message.ID})
+				message.Attachments = attachments[message.ID]
+				return err
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
 
-		attachments := make([]models.MessageAttachment, 0, len(input.Attachments))
-		existingAttachments, err := loadAttachmentsTx(ctx, tx, []string{message.ID})
+		if err := verifyEncryptionRecipients(ctx, tx, roomID, senderID, recipients); err != nil {
+			return err
+		}
+		err := scanMessage(tx.QueryRow(ctx, `
+			INSERT INTO chat_messages (id, room_id, sender_id, client_id, content, kind, encrypted_content, sender_key_id, created_at, expires_at)
+			SELECT $1, id, $3, $4, '', $5, $6, $7, statement_timestamp(),
+				statement_timestamp() + NULLIF(message_ttl_seconds, 0) * INTERVAL '1 second'
+			FROM chat_rooms WHERE id = $2
+			RETURNING `+messageColumns,
+			uuid.NewString(), roomID, senderID, input.ClientID, input.Kind, input.EncryptedContent, recipients.SenderKeyID), &message)
 		if err != nil {
 			return err
 		}
-		if len(existingAttachments[message.ID]) > 0 {
-			message.Attachments = existingAttachments[message.ID]
-		} else {
-			for index, item := range input.Attachments {
-				attachment := models.MessageAttachment{
-					ID:         uuid.NewString(),
-					Kind:       item.Kind,
-					MediaKey:   item.MediaKey,
-					MimeType:   item.MimeType,
-					SizeBytes:  item.SizeBytes,
-					FileName:   item.FileName,
-					DurationMs: item.DurationMs,
-					Width:      item.Width,
-					Height:     item.Height,
-					SortOrder:  int16(index),
-				}
-				if _, err := tx.Exec(ctx, `
-                INSERT INTO chat_message_attachments (
-                    id, message_id, kind, media_key, mime_type, size_bytes,
-                    file_name, duration_ms, width, height, sort_order
-                ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-            `, attachment.ID, message.ID, attachment.Kind, attachment.MediaKey,
-					attachment.MimeType, attachment.SizeBytes, attachment.FileName,
-					attachment.DurationMs, attachment.Width, attachment.Height,
-					attachment.SortOrder,
-				); err != nil {
-					return err
-				}
-				attachments = append(attachments, attachment)
-			}
-			message.Attachments = attachments
-		}
 
-		reactions := make([]models.MessageReaction, 0, len(input.Reactions))
-		existingReactions, err := r.loadReactionsTx(ctx, tx, []string{message.ID})
-		if err != nil {
-			return err
-		}
-		if len(existingReactions[message.ID]) > 0 {
-			message.Reactions = existingReactions[message.ID]
-		} else {
-			for _, reaction := range input.Reactions {
-				reaction := models.MessageReaction{
-					UserID:    reaction.UserID,
-					Reaction:  reaction.Reaction,
-					CreatedAt: time.Now(),
-				}
-				_, err := tx.Exec(ctx, "INSERT INTO chat_message_reactions (message_id, user_id, reaction) VALUES ($1, $2, $3)", message.ID, reaction.UserID, reaction.Reaction)
-				if err != nil {
-					return err
-				}
-				reactions = append(reactions, reaction)
+		message.Attachments = make([]models.MessageAttachment, 0, len(input.Attachments))
+		for index, item := range input.Attachments {
+			var claimedKey string
+			err := tx.QueryRow(ctx, `
+				DELETE FROM chat_room_uploads WHERE media_key = $1 AND room_id = $2 AND owner_id = $3 AND size_bytes = $4
+				RETURNING media_key
+			`, item.MediaKey, roomID, senderID, item.SizeBytes).Scan(&claimedKey)
+			if err != nil {
+				return err
 			}
-			message.Reactions = reactions
+			attachment := models.MessageAttachment{
+				ID:        uuid.NewString(),
+				Kind:      item.Kind,
+				MediaKey:  item.MediaKey,
+				MimeType:  item.MimeType,
+				SizeBytes: item.SizeBytes,
+				FileName:  item.FileName,
+				SortOrder: int16(index),
+			}
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO chat_message_attachments (id, message_id, kind, media_key, mime_type, size_bytes, file_name, sort_order)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+			`, attachment.ID, message.ID, attachment.Kind, attachment.MediaKey, attachment.MimeType,
+				attachment.SizeBytes, attachment.FileName, attachment.SortOrder); err != nil {
+				return err
+			}
+			message.Attachments = append(message.Attachments, attachment)
 		}
-
-		_, err = tx.Exec(ctx, "UPDATE chat_rooms SET updated_at = $2 WHERE id = $1", roomID, message.CreatedAt)
+		_, err = tx.Exec(ctx, "UPDATE chat_rooms SET updated_at = GREATEST(updated_at, $2) WHERE id = $1", roomID, message.CreatedAt)
 		return err
-
 	})
 
 	if err != nil {
 		return models.Message{}, fmt.Errorf("save message: %w", err)
 	}
-
 	return message, nil
+}
+
+func (r *MessageRepository) Edit(
+	ctx context.Context,
+	roomID, senderID, messageID, encryptedContent string,
+	recipients models.EncryptionRecipients,
+) (models.Message, error) {
+	var message models.Message
+	err := r.db.Transaction(ctx, func(tx pgx.Tx) error {
+		if _, _, err := lockRoomForMember(ctx, tx, roomID, senderID); err != nil {
+			return err
+		}
+		var currentSender, kind string
+		err := tx.QueryRow(ctx, `
+			SELECT sender_id, kind FROM chat_messages message
+			WHERE room_id = $1 AND id = $2 AND deleted_at IS NULL
+			  AND (expires_at IS NULL OR expires_at > NOW())
+			  AND NOT EXISTS (
+				SELECT 1 FROM chat_message_hides h WHERE h.message_id = message.id AND h.user_id = $3
+			  )
+			FOR UPDATE
+		`, roomID, messageID, senderID).Scan(&currentSender, &kind)
+		if err != nil {
+			return err
+		}
+		if currentSender != senderID || kind != models.MessageKindText {
+			return ErrAccessDenied
+		}
+		if err := verifyEncryptionRecipients(ctx, tx, roomID, senderID, recipients); err != nil {
+			return err
+		}
+		return scanMessage(tx.QueryRow(ctx, `
+			UPDATE chat_messages SET content = '', encrypted_content = $3, sender_key_id = $4, edited_at = statement_timestamp()
+			WHERE room_id = $1 AND id = $2
+			RETURNING `+messageColumns,
+			roomID, messageID, encryptedContent, recipients.SenderKeyID), &message)
+	})
+	return message, err
 }
 
 func (r *MessageRepository) List(
@@ -130,10 +164,14 @@ func (r *MessageRepository) List(
 	beforeID *string,
 ) ([]models.Message, error) {
 	rows, err := r.db.Pool.Query(ctx, `
-        SELECT id, room_id, sender_id, client_id, content, kind, created_at, edited_at, deleted_at
+        SELECT `+messageColumns+`
         FROM chat_messages message
         WHERE room_id = $1 AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4::uuid))
           AND deleted_at IS NULL
+          AND (expires_at IS NULL OR expires_at > NOW())
+          AND EXISTS (
+              SELECT 1 FROM chat_room_members WHERE room_id = $1 AND user_id = $5
+          )
           AND NOT EXISTS (
               SELECT 1 FROM chat_message_hides h
               WHERE h.message_id = message.id AND h.user_id = $5
@@ -148,10 +186,7 @@ func (r *MessageRepository) List(
 	ids := make([]string, 0, limit)
 	for rows.Next() {
 		var message models.Message
-		if err := rows.Scan(
-			&message.ID, &message.RoomID, &message.SenderID, &message.ClientID,
-			&message.Content, &message.Kind, &message.CreatedAt, &message.EditedAt, &message.DeletedAt,
-		); err != nil {
+		if err := scanMessage(rows, &message); err != nil {
 			return nil, fmt.Errorf("scan message: %w", err)
 		}
 		result = append(result, message)
@@ -196,7 +231,10 @@ func (r *MessageRepository) Hide(ctx context.Context, roomID, userID, messageID 
 	var id string
 	return r.db.Pool.QueryRow(ctx, `
         WITH target AS (
-            SELECT id, deleted_at FROM chat_messages WHERE id = $1 AND room_id = $2
+            SELECT id, deleted_at FROM chat_messages
+            WHERE id = $1 AND room_id = $2
+              AND (expires_at IS NULL OR expires_at > NOW())
+              AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $2 AND user_id = $3)
         ), hidden AS (
             INSERT INTO chat_message_hides (message_id, user_id)
             SELECT id, $3 FROM target WHERE deleted_at IS NULL
@@ -206,13 +244,22 @@ func (r *MessageRepository) Hide(ctx context.Context, roomID, userID, messageID 
     `, messageID, roomID, userID).Scan(&id)
 }
 
-func (r *MessageRepository) DeleteForEveryone(ctx context.Context, roomID, messageID string) error {
-	var id string
-	return r.db.Pool.QueryRow(ctx, `
-        UPDATE chat_messages SET deleted_at = COALESCE(deleted_at, NOW()), content = ''
-        WHERE id = $1 AND room_id = $2
-        RETURNING id
-    `, messageID, roomID).Scan(&id)
+func (r *MessageRepository) DeleteForEveryone(ctx context.Context, roomID, userID, messageID string) error {
+	return r.db.Transaction(ctx, func(tx pgx.Tx) error {
+		if _, _, err := lockRoomForMember(ctx, tx, roomID, userID); err != nil {
+			return err
+		}
+		var senderID string
+		if err := tx.QueryRow(ctx, `
+			SELECT sender_id FROM chat_messages WHERE id = $1 AND room_id = $2 FOR UPDATE
+		`, messageID, roomID).Scan(&senderID); err != nil {
+			return err
+		}
+		if senderID != userID {
+			return ErrAccessDenied
+		}
+		return redactMessages(ctx, tx, []string{messageID})
+	})
 }
 
 func (r *MessageRepository) VisibleParticipants(ctx context.Context, roomID, messageID string) ([]string, error) {
@@ -221,6 +268,7 @@ func (r *MessageRepository) VisibleParticipants(ctx context.Context, roomID, mes
         FROM chat_messages message
         JOIN chat_room_members member ON member.room_id = message.room_id
         WHERE message.room_id = $1 AND message.id = $2 AND message.deleted_at IS NULL
+          AND (message.expires_at IS NULL OR message.expires_at > NOW())
           AND NOT EXISTS (
               SELECT 1 FROM chat_message_hides h
               WHERE h.message_id = message.id AND h.user_id = member.user_id
@@ -243,6 +291,8 @@ func (r *MessageRepository) AddReaction(
 			INSERT INTO chat_message_reactions (message_id, user_id, reaction)
 			SELECT message.id, $2, $3 FROM chat_messages message
 			WHERE message.id = $1 AND message.room_id = $4 AND message.deleted_at IS NULL
+			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
+			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $4 AND user_id = $2)
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h
 				WHERE h.message_id = message.id AND h.user_id = $2
@@ -270,6 +320,8 @@ func (r *MessageRepository) RemoveReaction(
 		WITH visible AS (
 			SELECT message.id FROM chat_messages message
 			WHERE message.id = $1 AND message.room_id = $4 AND message.deleted_at IS NULL
+			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
+			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $4 AND user_id = $2)
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h
 				WHERE h.message_id = message.id AND h.user_id = $2
@@ -293,6 +345,8 @@ func (r *MessageRepository) AddReply(
 		WHERE (
 			SELECT COUNT(*) FROM chat_messages message
 			WHERE message.id IN ($1, $2) AND message.room_id = $3 AND message.deleted_at IS NULL
+			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
+			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $3 AND user_id = $4)
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h
 				WHERE h.message_id = message.id AND h.user_id = $4
@@ -314,6 +368,8 @@ func (r *MessageRepository) GetAttachment(
         FROM chat_message_attachments a
         JOIN chat_messages m ON m.id = a.message_id
         WHERE a.id = $1 AND m.room_id = $2 AND m.deleted_at IS NULL
+          AND (m.expires_at IS NULL OR m.expires_at > NOW())
+          AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $2 AND user_id = $3)
           AND NOT EXISTS (
               SELECT 1 FROM chat_message_hides h
               WHERE h.message_id = m.id AND h.user_id = $3
@@ -336,6 +392,7 @@ func (r *MessageRepository) MarkRead(ctx context.Context, roomID, userID, messag
         FROM chat_messages message
         WHERE member.room_id=$1 AND member.user_id=$2 AND message.id=$3 AND message.room_id=member.room_id
           AND message.deleted_at IS NULL
+          AND (message.expires_at IS NULL OR message.expires_at > NOW())
           AND NOT EXISTS (
               SELECT 1 FROM chat_message_hides h
               WHERE h.message_id = message.id AND h.user_id = $2
@@ -421,10 +478,11 @@ func (r *MessageRepository) loadReplyTo(
 	messageIDs []string,
 ) (map[string]models.MessageReplyTo, error) {
 	rows, err := r.db.Pool.Query(ctx, `
-		SELECT r.reply_id, r.message_id, m.sender_id, m.content
+		SELECT r.reply_id, r.message_id, m.sender_id, m.content, m.encrypted_content, m.expires_at
 		FROM chat_message_replies r
 		JOIN chat_messages m ON m.id = r.message_id
 		WHERE r.reply_id = ANY($1::uuid[]) AND m.room_id = $2 AND m.deleted_at IS NULL
+		  AND (m.expires_at IS NULL OR m.expires_at > NOW())
 		  AND NOT EXISTS (
 			SELECT 1 FROM chat_message_hides h
 			WHERE h.message_id = m.id AND h.user_id = $3
@@ -440,7 +498,7 @@ func (r *MessageRepository) loadReplyTo(
 		var replyID string
 		var replyTo models.MessageReplyTo
 		if err := rows.Scan(
-			&replyID, &replyTo.MessageID, &replyTo.SenderID, &replyTo.Content,
+			&replyID, &replyTo.MessageID, &replyTo.SenderID, &replyTo.Content, &replyTo.EncryptedContent, &replyTo.ExpiresAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan reply_to: %w", err)
 		}
@@ -454,35 +512,6 @@ func (r *MessageRepository) loadReactions(
 	messageIDs []string,
 ) (map[string][]models.MessageReaction, error) {
 	rows, err := r.db.Pool.Query(ctx, `
-		SELECT message_id, user_id, reaction, created_at
-		FROM chat_message_reactions
-		WHERE message_id = ANY($1::uuid[])
-		ORDER BY created_at ASC
-	`, messageIDs)
-	if err != nil {
-		return nil, fmt.Errorf("list reactions: %w", err)
-	}
-	defer rows.Close()
-
-	result := make(map[string][]models.MessageReaction, len(messageIDs))
-	for rows.Next() {
-		var messageID string
-		var reaction models.MessageReaction
-		if err := rows.Scan(&messageID, &reaction.UserID, &reaction.Reaction, &reaction.CreatedAt); err != nil {
-			return nil, fmt.Errorf("scan reaction: %w", err)
-		}
-		reaction.MessageID = messageID
-		result[messageID] = append(result[messageID], reaction)
-	}
-	return result, rows.Err()
-}
-
-func (r *MessageRepository) loadReactionsTx(
-	ctx context.Context,
-	tx pgx.Tx,
-	messageIDs []string,
-) (map[string][]models.MessageReaction, error) {
-	rows, err := tx.Query(ctx, `
 		SELECT message_id, user_id, reaction, created_at
 		FROM chat_message_reactions
 		WHERE message_id = ANY($1::uuid[])

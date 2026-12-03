@@ -5,7 +5,7 @@ export function getDeleteForEveryoneLabel(
     chat: Chat,
     t: (key: TranslationKey) => string,
 ): string | undefined {
-    if (chat.type !== 'direct') return undefined;
+    if (chat.type !== 'direct') return t('messenger.deleteForAllParticipants');
 
     const name = chat.title.trim();
     return chat.peerUserId && name && name !== chat.peerUserId

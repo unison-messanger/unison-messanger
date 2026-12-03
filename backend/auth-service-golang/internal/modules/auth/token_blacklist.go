@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	jwt "github.com/golang-jwt/jwt/v5"
 	goredis "github.com/redis/go-redis/v9"
 )
 
@@ -37,7 +38,21 @@ func (s *TokenBlacklist) IsRevoked(ctx context.Context, raw string) (bool, error
 	if err != nil {
 		return false, fmt.Errorf("check token revocation: %w", err)
 	}
-	return exists != 0, nil
+	if exists != 0 {
+		return true, nil
+	}
+	// Callers validate the token signature before checking revocation. Older
+	// JWTs without a session ID use the token-specific blacklist only.
+	var claims struct {
+		UserID    string `json:"userId"`
+		SessionID string `json:"sid"`
+		jwt.RegisteredClaims
+	}
+	if _, _, err := jwt.NewParser().ParseUnverified(raw, &claims); err != nil || claims.SessionID == "" {
+		return false, nil
+	}
+	active, err := s.client.Exists(ctx, deviceSessionKey(claims.UserID, claims.SessionID)).Result()
+	return active == 0, err
 }
 
 func (s *TokenBlacklist) Revoke(ctx context.Context, raw string, expiresAt time.Time) error {

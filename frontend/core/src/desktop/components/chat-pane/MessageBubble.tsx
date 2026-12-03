@@ -16,10 +16,10 @@ import { ReactionMenu } from './ReactionMenu';
 
 const AttachmentContent: FC<{ chatId: string; attachment: Attachment }> = ({ chatId, attachment }) => {
     const { t } = useTranslation();
-    const src = useAuthenticatedMediaUrl(chatId, attachment.kind === 'image' || attachment.kind === 'video' ? attachment.id : undefined);
+    const src = useAuthenticatedMediaUrl(chatId, attachment.kind === 'image' || attachment.kind === 'video' ? attachment.id : undefined, attachment.encryption, attachment.mimeType);
     if (attachment.kind !== 'image' && attachment.kind !== 'video' && attachment.kind !== 'file') return null;
     const fileName = attachment.fileName || t('messenger.attachFile');
-    return <MessageAttachment kind={attachment.kind} src={src} fileName={fileName} mimeType={attachment.mimeType} secondaryText={`${formatBytes(attachment.sizeBytes)} · ${t('messenger.downloadFile')}`} onDownload={() => { void downloadAttachmentFile(chatId, attachment.id, fileName); }} />;
+    return <MessageAttachment kind={attachment.kind} src={src} fileName={fileName} mimeType={attachment.mimeType} secondaryText={`${formatBytes(attachment.sizeBytes)} · ${t('messenger.downloadFile')}`} onDownload={() => { void downloadAttachmentFile(chatId, attachment.id, fileName, attachment.encryption); }} />;
 };
 
 export const MessageBubble: FC<{
@@ -29,9 +29,11 @@ export const MessageBubble: FC<{
     userPreviews: Record<string, UserPreview>;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
     onReply?: (message: Message) => void;
+    onEdit?: (message: Message) => void;
+    showAuthor?: boolean;
     onDelete: (messageId: string, scope: DeleteMessageScope) => void;
     deleteForEveryoneLabel?: string;
-}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply, onDelete, deleteForEveryoneLabel }) => {
+}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply, onEdit, showAuthor, onDelete, deleteForEveryoneLabel }) => {
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
     const ownUserId = useMemo(() => {
@@ -146,11 +148,15 @@ export const MessageBubble: FC<{
     const bubble = <MessageBubbleView
         isMine={message.isMine}
         hasTail={hasTail}
-        content={message.content}
+        content={message.decryptionUnavailable ? t('messenger.encryptedMessageUnavailable') : message.content}
+        authorLabel={showAuthor && !message.isMine ? (userPreviews[message.senderId]?.name ?? message.senderId) : undefined}
+        editedLabel={message.editedAt ? t('messenger.editedMessage') : undefined}
+        expiresLabel={message.expiresAt ? t('messenger.disappearingMessage') : undefined}
         createdAt={message.createdAt}
         timeLabel={formatMessageTime(message.createdAt)}
         isRead={message.isRead}
-        replyTo={message.replyTo ? { author: userPreviews[message.replyTo.senderId]?.name || message.replyTo.senderId, content: message.replyTo.content || t('messenger.attachFile') } : undefined}
+        replyTo={message.replyTo ? { author: userPreviews[message.replyTo.senderId]?.name || message.replyTo.senderId, content: message.replyTo.decryptionUnavailable
+            ? t('messenger.encryptedMessageUnavailable') : (message.replyTo.content || t('messenger.attachFile')) } : undefined}
         attachments={message.attachments.map(attachment => <AttachmentContent key={attachment.id} chatId={chatId} attachment={attachment} />)}
         hasMedia={message.attachments.some(attachment => attachment.kind === 'image' || attachment.kind === 'video')}
         reactions={<MessageReactions items={reactions} onToggle={reaction => { void handleSelectReaction(reaction); }} />}
@@ -162,10 +168,14 @@ export const MessageBubble: FC<{
             position={menuPosition}
             isMine={message.isMine}
             onSelect={reaction => { void handleSelectReaction(reaction); }}
-            onReply={handleReply}
-            onCopy={handleCopy}
+            onReply={message.decryptionUnavailable ? undefined : handleReply}
+            onEdit={!message.decryptionUnavailable && message.isMine && message.kind === 'text' && onEdit ? () => {
+                closeMenu();
+                onEdit(message);
+            } : undefined}
+            onCopy={message.decryptionUnavailable ? undefined : handleCopy}
             onDeleteForMe={() => handleDelete('self')}
-            deleteForEveryone={deleteForEveryoneLabel ? {
+            deleteForEveryone={message.isMine && deleteForEveryoneLabel ? {
                 label: deleteForEveryoneLabel,
                 onSelect: () => handleDelete('everyone'),
             } : undefined}

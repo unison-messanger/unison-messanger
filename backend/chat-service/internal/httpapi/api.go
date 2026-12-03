@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	maxRequestBody = 64 * 1024
+	maxRequestBody = 512 * 1024
 	maxUploadBytes = models.MaxAttachmentBytes
 )
 
@@ -64,8 +64,17 @@ func (a *API) Routes(
 	protected := http.NewServeMux()
 	protected.HandleFunc("POST /v1/rooms", a.createRoom)
 	protected.HandleFunc("GET /v1/rooms", a.listRooms)
+	protected.HandleFunc("GET /v1/rooms/{roomID}", a.getRoom)
+	protected.HandleFunc("PATCH /v1/rooms/{roomID}/settings", a.setRoomSettings)
+	protected.HandleFunc("PUT /v1/rooms/{roomID}/members/{userID}", a.setRoomMember)
+	protected.HandleFunc("DELETE /v1/rooms/{roomID}/members/{userID}", a.removeRoomMember)
+	protected.HandleFunc("GET /v1/rooms/{roomID}/encryption-keys", a.getRoomEncryptionKeys)
+	protected.HandleFunc("GET /v1/encryption/keys", a.listOwnEncryptionKeys)
+	protected.HandleFunc("PUT /v1/encryption/keys/{keyID}", a.registerEncryptionKey)
+	protected.HandleFunc("DELETE /v1/encryption/keys/{keyID}", a.revokeEncryptionKey)
 	protected.HandleFunc("GET /v1/rooms/{roomID}/messages", a.listMessages)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/messages", a.sendMessage)
+	protected.HandleFunc("PATCH /v1/rooms/{roomID}/messages/{messageID}", a.editMessage)
 	protected.HandleFunc("DELETE /v1/rooms/{roomID}/messages/{messageID}", a.deleteMessage)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/media", a.uploadMedia)
 	protected.HandleFunc("GET /v1/rooms/{roomID}/attachments/{attachmentID}", a.downloadAttachment)
@@ -159,10 +168,11 @@ func (a *API) deleteMessage(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes+1024*1024)
-	if err := r.ParseMultipartForm(maxUploadBytes); err != nil {
+	if err := r.ParseMultipartForm(1 << 20); err != nil {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart form or file too large"})
 		return
 	}
+	defer r.MultipartForm.RemoveAll()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "file is required"})
@@ -183,10 +193,7 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		header.Filename,
 		contentType,
 		file,
-		header.Size,
-		optionalPositiveInt(r.FormValue("width")),
-		optionalPositiveInt(r.FormValue("height")),
-		optionalPositiveInt(r.FormValue("duration_ms")),
+		r.FormValue("encrypted") == "true",
 	)
 	if err != nil {
 		a.writeServiceError(w, err)
@@ -292,7 +299,7 @@ func (a *API) downloadAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disposition, filename))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("Cache-Control", "no-store")
 	if object.Size > 0 {
 		w.Header().Set("Content-Length", strconv.FormatInt(object.Size, 10))
 	} else if attachment.SizeBytes > 0 {
@@ -341,28 +348,20 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
-		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
-		return false
+	err := decoder.Decode(target)
+	if err == nil {
+		var extra json.RawMessage
+		if err = decoder.Decode(&extra); errors.Is(err, io.EOF) {
+			return true
+		}
 	}
-	return true
+	httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+	return false
 }
 
 func queryInt(r *http.Request, name string) int {
 	value, _ := strconv.Atoi(r.URL.Query().Get(name))
 	return value
-}
-
-func optionalPositiveInt(value string) *int {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return nil
-	}
-	parsed, err := strconv.Atoi(value)
-	if err != nil || parsed <= 0 {
-		return nil
-	}
-	return &parsed
 }
 
 func (a *API) writeServiceError(w http.ResponseWriter, err error) {
@@ -371,6 +370,8 @@ func (a *API) writeServiceError(w http.ResponseWriter, err error) {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, chat.ErrForbidden):
 		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "room access denied"})
+	case errors.Is(err, chat.ErrConflict):
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 	case errors.Is(err, chat.ErrNotFound):
 		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "resource not found"})
 	case errors.Is(err, context.DeadlineExceeded):
@@ -398,7 +399,7 @@ func recoverMiddleware(log logger.Logger, next http.Handler) http.Handler {
 func (a *API) cors(next http.Handler) http.Handler {
 	return httpx.CORS(httpx.CORSOptions{
 		AllowedOrigins:   a.allowedOrigins,
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Authorization", "Content-Type"},
 		ExposedHeaders:   []string{"Content-Disposition", "Content-Type", "Content-Length"},
 		AllowCredentials: true,

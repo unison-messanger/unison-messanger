@@ -30,7 +30,6 @@ export const MobileFriendsSearchView: FC<MobileFriendsSearchViewProps> = ({
             className={styles.searchInput}
             type="search"
             value={query}
-            autoFocus
             autoComplete="off"
             placeholder={placeholder}
             aria-label={placeholder}

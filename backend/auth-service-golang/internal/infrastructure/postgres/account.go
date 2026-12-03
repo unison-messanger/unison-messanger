@@ -59,7 +59,7 @@ func (r *AccountRepository) Create(ctx context.Context, account domain.Account) 
 func (r *AccountRepository) FindByPhone(ctx context.Context, phone string) (*domain.Account, error) {
 	const query = `
 		SELECT id, region, phone, is_phone_verified, created_at, updated_at
-		FROM accounts WHERE phone = $1
+		FROM accounts WHERE phone = $1 AND blocked_at IS NULL
 	`
 	account, err := scanAccount(r.db.QueryRow(ctx, query, phone))
 	if err != nil {
@@ -71,7 +71,7 @@ func (r *AccountRepository) FindByPhone(ctx context.Context, phone string) (*dom
 func (r *AccountRepository) VerifyPhone(ctx context.Context, phone string) (*domain.Account, error) {
 	const query = `
 		UPDATE accounts SET is_phone_verified = TRUE, updated_at = CURRENT_TIMESTAMP
-		WHERE phone = $1
+		WHERE phone = $1 AND blocked_at IS NULL
 		RETURNING id, region, phone, is_phone_verified, created_at, updated_at
 	`
 	account, err := scanAccount(r.db.QueryRow(ctx, query, phone))

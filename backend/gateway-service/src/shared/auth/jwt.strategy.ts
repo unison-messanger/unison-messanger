@@ -4,18 +4,19 @@ import { PassportStrategy } from '@nestjs/passport';
 import type { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
-import { TokenBlacklistService } from './token-blacklist.service';
+import { AccountAccessClient } from '../account-access/account-access.client';
 
 export interface JwtPayload {
 	userId: string;
 	phone: string;
+	admin?: boolean;
 }
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 	public constructor(
 		configService: ConfigService,
-		private readonly tokenBlacklistService: TokenBlacklistService
+		private readonly accounts: AccountAccessClient
 	) {
 		super({
 			jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -29,21 +30,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 		req: Request,
 		payload: JwtPayload
 	): Promise<JwtPayload> {
-		const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
+		const accessToken = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
 
-		if (!payload?.userId) {
+		if (!accessToken || !payload?.userId) {
 			throw new UnauthorizedException('Invalid token payload');
 		}
 
-		if (
-			await this.tokenBlacklistService.isBlacklisted(token ?? undefined)
-		) {
-			throw new UnauthorizedException('Token has been revoked');
+		const principal = await this.accounts.request(
+			this.accounts.service.checkAccess({ accessToken })
+		);
+		if (principal.userId !== payload.userId) {
+			throw new UnauthorizedException('Invalid account');
 		}
 
 		return {
 			userId: payload.userId,
-			phone: payload.phone
+			phone: payload.phone,
+			admin: principal.admin === true
 		};
 	}
 }

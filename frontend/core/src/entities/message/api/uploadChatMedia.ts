@@ -1,58 +1,41 @@
-import type { MessageKind } from '../model/types';
+import type { EncryptedAttachment } from '../lib/chatEncryption';
+import { encryptFile } from '../lib/encryptionProtocol';
 import { ApiError } from '@/shared/api';
 import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 
-export type UploadedMedia = {
-    mediaKey: string;
-    kind: Exclude<MessageKind, 'text'>;
-    mimeType: string;
-    sizeBytes: number;
-    fileName?: string;
-    width?: number;
-    height?: number;
-    durationMs?: number;
-};
+type UploadResponse = { media_key: string };
 
-type UploadResponse = {
-    media_key: string;
-    kind: string;
-    mime_type: string;
-    size_bytes: number;
-    file_name?: string | null;
-    width?: number | null;
-    height?: number | null;
-    duration_ms?: number | null;
-};
+const maxFileBytes = 32 * 1024 * 1024 - 16;
+const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']);
+const allowedVideoTypes = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 
 export async function uploadChatMedia(
     chatId: string,
     file: File,
-    kind: Exclude<MessageKind, 'text'>,
+    kind: EncryptedAttachment['kind'],
     meta?: { width?: number; height?: number; durationMs?: number },
-): Promise<UploadedMedia> {
+): Promise<EncryptedAttachment> {
+    if (!file.size || file.size > maxFileBytes) throw new Error('File size must be between 1 byte and 32 MiB');
+    if ((kind === 'image' && !allowedImageTypes.has(file.type)) ||
+        (kind === 'video' && !allowedVideoTypes.has(file.type))) {
+        throw new Error('Unsupported media format');
+    }
     const token = getAccessToken();
+    if (!token) throw new Error('Sign in again to upload files');
+    const { blob, encryption } = await encryptFile(chatId, file);
+    if (token !== getAccessToken()) throw new Error('The active session changed');
+
     const form = new FormData();
-    form.append('file', file, file.name);
-    form.append('kind', kind);
-    if (meta?.width) {
-        form.append('width', String(meta.width));
-    }
-    if (meta?.height) {
-        form.append('height', String(meta.height));
-    }
-    if (meta?.durationMs) {
-        form.append('duration_ms', String(meta.durationMs));
-    }
+    form.append('file', blob, 'encrypted.bin');
+    form.append('kind', 'file');
+    form.append('encrypted', 'true');
 
     const response = await fetch(
         `${getChatApiBaseUrl()}/v1/rooms/${encodeURIComponent(chatId)}/media`,
         {
             method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
+            headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
             body: form,
         },
     );
@@ -65,12 +48,13 @@ export async function uploadChatMedia(
     const payload = (await response.json()) as UploadResponse;
     return {
         mediaKey: payload.media_key,
-        kind: kind,
-        mimeType: payload.mime_type,
-        sizeBytes: payload.size_bytes,
-        fileName: payload.file_name ?? file.name,
-        width: payload.width ?? meta?.width,
-        height: payload.height ?? meta?.height,
-        durationMs: payload.duration_ms ?? meta?.durationMs,
+        kind,
+        mimeType: file.type || 'application/octet-stream',
+        sizeBytes: file.size,
+        fileName: file.name,
+        width: meta?.width,
+        height: meta?.height,
+        durationMs: meta?.durationMs,
+        encryption,
     };
 }

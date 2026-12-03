@@ -17,33 +17,35 @@ const (
 	writeWait      = 10 * time.Second
 	pongWait       = 60 * time.Second
 	pingPeriod     = (pongWait * 9) / 10
-	maxMessageSize = 32 * 1024
+	maxMessageSize = 512 * 1024
 	commandTimeout = 10 * time.Second
 )
 
 type Client struct {
-	Hub       *Hub
-	UserID    string
-	SessionID string
-	Conn      *websocket.Conn
-	Service   *chat.Service
-	Send      chan []byte
-	Done      chan struct{}
-	Log       logger.Logger
-	once      sync.Once
-	leaveOnce sync.Once
+	Hub          *Hub
+	UserID       string
+	SessionID    string
+	Conn         *websocket.Conn
+	Service      *chat.Service
+	Send         chan []byte
+	Done         chan struct{}
+	Log          logger.Logger
+	VerifyAccess func(context.Context) error
+	once         sync.Once
+	leaveOnce    sync.Once
 }
 
 type clientCommand struct {
-	Type        string                   `json:"type"`
-	RequestID   string                   `json:"request_id,omitempty"`
-	RoomID      string                   `json:"room_id"`
-	ClientID    *string                  `json:"client_id,omitempty"`
-	Content     string                   `json:"content,omitempty"`
-	Kind        string                   `json:"kind,omitempty"`
-	Attachments []models.AttachmentInput `json:"attachments,omitempty"`
-	MessageID   string                   `json:"message_id,omitempty"`
-	IsTyping    *bool                    `json:"is_typing,omitempty"`
+	Type             string                   `json:"type"`
+	RequestID        string                   `json:"request_id,omitempty"`
+	RoomID           string                   `json:"room_id"`
+	ClientID         *string                  `json:"client_id,omitempty"`
+	Content          string                   `json:"content,omitempty"`
+	EncryptedContent *string                  `json:"encrypted_content,omitempty"`
+	Kind             string                   `json:"kind,omitempty"`
+	Attachments      []models.AttachmentInput `json:"attachments,omitempty"`
+	MessageID        string                   `json:"message_id,omitempty"`
+	IsTyping         *bool                    `json:"is_typing,omitempty"`
 }
 
 func (c *Client) ReadPump() {
@@ -65,6 +67,9 @@ func (c *Client) ReadPump() {
 			}
 			return
 		}
+		if !c.accessAllowed() {
+			return
+		}
 		c.handleCommand(message)
 	}
 }
@@ -79,11 +84,17 @@ func (c *Client) WritePump() {
 	for {
 		select {
 		case message := <-c.Send:
+			if !c.accessAllowed() {
+				return
+			}
 			_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if err := c.Conn.WriteMessage(websocket.TextMessage, message); err != nil {
 				return
 			}
 		case <-ticker.C:
+			if !c.accessAllowed() {
+				return
+			}
 			_ = c.Conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if err := c.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
@@ -94,6 +105,15 @@ func (c *Client) WritePump() {
 			return
 		}
 	}
+}
+
+func (c *Client) accessAllowed() bool {
+	if c.VerifyAccess == nil {
+		return true
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return c.VerifyAccess(ctx) == nil
 }
 
 func (c *Client) handleCommand(raw []byte) {
@@ -110,10 +130,11 @@ func (c *Client) handleCommand(raw []byte) {
 	switch command.Type {
 	case "message.send":
 		_, err = c.Service.SendMessage(ctx, c.UserID, command.RoomID, models.SendMessageInput{
-			ClientID:    command.ClientID,
-			Content:     command.Content,
-			Kind:        command.Kind,
-			Attachments: command.Attachments,
+			ClientID:         command.ClientID,
+			Content:          command.Content,
+			EncryptedContent: command.EncryptedContent,
+			Kind:             command.Kind,
+			Attachments:      command.Attachments,
 		})
 	case "typing.set":
 		if command.IsTyping == nil {
@@ -185,6 +206,8 @@ func publicError(err error) (string, string) {
 		return "invalid_input", err.Error()
 	case errors.Is(err, chat.ErrForbidden):
 		return "forbidden", "room access denied"
+	case errors.Is(err, chat.ErrConflict):
+		return "conflict", err.Error()
 	case errors.Is(err, chat.ErrNotFound):
 		return "not_found", "resource not found"
 	case errors.Is(err, context.DeadlineExceeded):

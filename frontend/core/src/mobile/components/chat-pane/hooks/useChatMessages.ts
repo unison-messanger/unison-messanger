@@ -29,7 +29,7 @@ export const useChatMessages = ({ chatId, sendMessageRead, clearReply, setAction
         clearReply(messageId);
     }, [clearPendingMark, clearReply]);
 
-    const { messages, setMessages, refreshMessages, handleMessageDeleted, deleteMessage } = useMessageHistory({
+    const { messages, setMessages, refreshMessages, handleMessageDeleted, editMessage, deleteMessage } = useMessageHistory({
         chatId,
         peerLastReadAtRef,
         onMessageDeleted: clearDeletedMessageTargets,
@@ -116,6 +116,7 @@ export const useChatMessages = ({ chatId, sendMessageRead, clearReply, setAction
         lastReadAt,
         refreshMessages,
         handleMessageDeleted,
+        editMessage,
         deleteMessage,
         updateLastReadAt,
         updatePeerLastReadAt,

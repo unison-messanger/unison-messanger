@@ -14,6 +14,5 @@ export default z.object({
 
 	NOTISEND_BASE_URL: z.url().nonempty(),
 	NOTISEND_PROJECT_NAME: z.string().nonempty(),
-	NOTISEND_RECIPIENTS: z.string().nonempty(),
 	NOTISEND_API_KEY: z.string().nonempty()
 });

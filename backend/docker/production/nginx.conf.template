@@ -1,0 +1,122 @@
+map $http_upgrade $stream_connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+
+server {
+    listen 80;
+    server_name ${STREAM_DOMAIN} ${STREAM_ADMIN_DOMAIN};
+    return 308 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    server_name ${STREAM_DOMAIN};
+
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    resolver 127.0.0.11 ipv6=off valid=30s;
+    set $gateway http://gateway:4000;
+    set $chat http://chat:8080;
+    set $media http://media:8081;
+    set $web http://web:3000;
+
+    client_max_body_size 33m;
+    proxy_http_version 1.1;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $stream_connection_upgrade;
+
+    location = /ws {
+        proxy_pass $chat;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        proxy_buffering off;
+    }
+
+    location /v1/ {
+        proxy_pass $chat;
+        proxy_request_buffering off;
+        proxy_buffering off;
+    }
+
+    location /files/ {
+        proxy_pass $media;
+    }
+
+    location /files/bdui/ {
+        proxy_intercept_errors on;
+        error_page 404 = @seed_asset;
+        proxy_pass $media;
+    }
+
+    location @seed_asset {
+        root /srv;
+        try_files $uri =404;
+    }
+
+    location ^~ /microfrontends/ {
+        root /srv;
+        expires -1;
+        try_files $uri =404;
+    }
+
+    location ~ ^/(auth|users|bdui|tanker|reports|admin|docs)(/|$) {
+        proxy_pass $gateway;
+    }
+
+    location = /openapi.yaml {
+        proxy_pass $gateway;
+    }
+
+    location = /health {
+        proxy_pass $gateway;
+    }
+
+    location / {
+        proxy_pass $web;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${STREAM_ADMIN_DOMAIN};
+
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    resolver 127.0.0.11 ipv6=off valid=30s;
+    set $admin http://admin-web:3011;
+
+    location / {
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass $admin;
+    }
+}

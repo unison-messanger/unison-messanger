@@ -24,10 +24,12 @@ type OTPStore interface {
 type TokenPair struct {
 	AccessToken  string
 	RefreshToken string
+	Challenge    string
 }
 
 type TokenClaims struct {
 	UserID    string
+	SessionID string
 	Phone     string
 	ExpiresAt time.Time
 }
@@ -49,8 +51,9 @@ type OTPNotifier interface {
 }
 
 type Dependencies struct {
-	OTP      OTPStore
-	Tokens   Tokens
-	Sessions SessionStore
-	Notifier OTPNotifier
+	OTP           OTPStore
+	Tokens        Tokens
+	Sessions      SessionStore
+	Notifier      OTPNotifier
+	SecondFactors SecondFactors
 }

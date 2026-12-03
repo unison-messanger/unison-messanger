@@ -1,7 +1,8 @@
 # Chat service
 
-REST + WebSocket chat service. PostgreSQL stores rooms, membership and
-plaintext messages. Redis Pub/Sub fans out events between replicas.
+REST + WebSocket chat service. PostgreSQL stores rooms, membership, device
+public keys and encrypted message envelopes. Redis Pub/Sub fans out events
+between replicas.
 
 Chat serves `/v1/*` and `/ws` directly at `http://localhost:8080` by default
 and listens on `127.0.0.1:8080`. Set `PUBLIC_BASE_URL` to the browser-facing chat
@@ -22,28 +23,55 @@ Migrations run under a PostgreSQL advisory lock.
 
 Every `/v1/*` request requires `Authorization: Bearer <access-token>`.
 
-- `POST /v1/rooms`, `GET /v1/rooms`
+- `POST /v1/rooms`, `GET /v1/rooms`, `GET /v1/rooms/{id}`
+- `PUT /v1/rooms/{id}/members/{userID}` with `{"role":"member"}` or `{"role":"admin"}`
+- `DELETE /v1/rooms/{id}/members/{userID}`
+- `PATCH /v1/rooms/{id}/settings` with `{"message_ttl_seconds":3600}`
 - `GET /v1/rooms/{id}/messages?limit=50&cursor=...`
 - `POST /v1/rooms/{id}/messages`
+- `PATCH /v1/rooms/{id}/messages/{messageID}` edits the sender's text
+- `DELETE /v1/rooms/{id}/messages/{messageID}` with a `self` or `everyone` scope
 - `POST /v1/rooms/{id}/read`
 
-Send a plaintext message:
+Group owners manage administrator roles. Owners and administrators manage
+ordinary members and the TTL. Either member of a direct room can set the TTL.
+It applies when new messages are saved. A value of zero disables the timer.
+Expired messages and their attachments become unavailable, and a worker
+redacts stored content and removes the associated media objects.
 
-```json
-{
-  "client_id": "0190f5e5-transaction-id",
-  "content": "hello",
-  "kind": "text"
-}
-```
+### Encrypted messages and attachments
 
-`client_id` is idempotent per room and sender. History uses keyset pagination.
+Register a browser device using `PUT /v1/encryption/keys/{keyID}` with
+`{"public_key":"<base64url P-256 SPKI>"}`. The key ID is the base64url
+SHA-256 digest of that public key. Accounts can register up to four active devices.
+The browser stores the non-exportable private key in IndexedDB and pins the
+published fingerprints on first contact. On later contact the client asks the
+user to verify new device fingerprints. First-contact authenticity depends on
+comparing fingerprints through a separate trusted channel. A browser that has
+lost its local private key needs a new device registration for future messages. List active devices with
+`GET /v1/encryption/keys` and permanently revoke a device with
+`DELETE /v1/encryption/keys/{keyID}`. Revocation excludes the device from
+future messages. Its public key remains available to verify retained messages.
+
+`GET /v1/rooms/{id}/encryption-keys` returns active member IDs and device
+public keys. Historical sender keys are returned separately for verifying
+retained messages from former members. For new messages, the envelope must
+carry a wrapped message key for every active device and each member must
+have a device. A change to the key directory can make a send return HTTP 409.
+
+Send the version 1 base64url envelope in `encrypted_content`. For files, first
+upload ciphertext to `POST /v1/rooms/{id}/media` as `encrypted.bin` with
+`kind=file` and `encrypted=true`. Include the opaque media key with the message
+and keep the original file metadata inside the encrypted envelope. Existing
+plaintext messages can still be read. History uses keyset pagination and
+`client_id` is idempotent per room and sender.
 
 ## WebSocket and scaling
 
 Connect with `new WebSocket(url, ["bearer", accessToken])`. Replicas remain
 stateless, use shared PostgreSQL/Redis, and drop slow clients with bounded
-queues.
+queues. Room edits are announced with `room.updated` or `room.removed`. Message
+changes use `message.created`, `message.updated` and `message.deleted`.
 
 ### Presence
 

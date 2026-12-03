@@ -17,6 +17,7 @@ export interface MobileReactionMenuLabels {
     messageMenu: string;
     reply: string;
     copy: string;
+    edit?: string;
     delete: string;
 }
 export interface MobileReactionMenuProps {
@@ -24,8 +25,9 @@ export interface MobileReactionMenuProps {
     isMine: boolean;
     labels: MobileReactionMenuLabels;
     onSelect: (reaction: ReactionEmojiId) => void;
-    onReply: () => void;
-    onCopy: () => void;
+    onReply?: () => void;
+    onCopy?: () => void;
+    onEdit?: () => void;
     deleteForMe?: { label: string; onSelect: () => void };
     deleteForEveryone?: { label: string; onSelect: () => void };
     onClose: () => void;
@@ -46,6 +48,7 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
     onSelect,
     onReply,
     onCopy,
+    onEdit,
     deleteForMe,
     deleteForEveryone,
     onClose,
@@ -257,24 +260,33 @@ export const MobileReactionMenu: FC<MobileReactionMenuProps> = ({
                         </div>
                     ) : (
                         <>
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={styles.messageActionItem}
-                                onClick={onReply}
-                            >
-                                <Reply width={20} height={20} />
-                                <Text>{labels.reply}</Text>
-                            </button>
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={styles.messageActionItem}
-                                onClick={onCopy}
-                            >
-                                <Copy width={20} height={20} />
-                                <Text>{labels.copy}</Text>
-                            </button>
+                            {onReply ? (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.messageActionItem}
+                                    onClick={onReply}
+                                >
+                                    <Reply width={20} height={20} />
+                                    <Text>{labels.reply}</Text>
+                                </button>
+                            ) : null}
+                            {onCopy ? (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.messageActionItem}
+                                    onClick={onCopy}
+                                >
+                                    <Copy width={20} height={20} />
+                                    <Text>{labels.copy}</Text>
+                                </button>
+                            ) : null}
+                            {onEdit && labels.edit ? (
+                                <button type="button" role="menuitem" className={styles.messageActionItem} onClick={onEdit}>
+                                    <Text>{labels.edit}</Text>
+                                </button>
+                            ) : null}
                             {(deleteForMe || deleteForEveryone) && (
                                 <button
                                     type="button"

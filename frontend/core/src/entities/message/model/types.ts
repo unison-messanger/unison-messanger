@@ -1,3 +1,5 @@
+import type { FileEncryption } from '../lib/encryptionProtocol';
+
 export type MessageKind = 'text' | 'image' | 'video' | 'file' | 'voice';
 export type DeleteMessageScope = 'self' | 'everyone';
 
@@ -13,6 +15,7 @@ export interface MessageAttachment {
     width?: number;
     height?: number;
     sortOrder: number;
+    encryption?: FileEncryption;
 }
 
 export interface MessageReaction {
@@ -32,6 +35,8 @@ export interface MessageReplyTo {
     messageId: string;
     senderId: string;
     content: string;
+    decryptionUnavailable?: boolean;
+    expiresAt?: string;
 }
 
 export interface Message {
@@ -39,11 +44,14 @@ export interface Message {
     chatId: string;
     senderId: string;
     content: string;
+    decryptionUnavailable?: boolean;
     kind: MessageKind;
     attachments: MessageAttachment[];
     reactions: MessageReaction[];
     replyTo: MessageReplyTo | null;
     createdAt: string;
+    expiresAt?: string;
+    editedAt?: string;
     isMine: boolean;
     isRead: boolean;
 }

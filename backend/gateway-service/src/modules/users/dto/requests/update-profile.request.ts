@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+	IsBoolean,
+	IsOptional,
+	IsString,
+	MaxLength,
+	MinLength
+} from 'class-validator';
 
 export class UpdateProfileRequest {
 	@ApiPropertyOptional({ example: 'arseny' })
@@ -20,4 +26,20 @@ export class UpdateProfileRequest {
 	@IsString()
 	@MaxLength(500)
 	public bio?: string;
+
+	@ApiPropertyOptional({ example: 'Available' })
+	@IsOptional()
+	@IsString()
+	@MaxLength(80)
+	public status?: string;
+
+	@ApiPropertyOptional({ description: 'Include this profile in user search' })
+	@IsOptional()
+	@IsBoolean()
+	public discoverable?: boolean;
+
+	@ApiPropertyOptional({ description: 'Show status text to other users' })
+	@IsOptional()
+	@IsBoolean()
+	public showStatus?: boolean;
 }

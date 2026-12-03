@@ -1,0 +1,42 @@
+.section {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    border-top: 1px solid currentColor;
+    padding: 16px 0;
+}
+
+.actions {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 30rem);
+}
+
+.fingerprint {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 8px 20px;
+    padding-inline-start: 20px;
+}
+
+.sessions {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+    width: 100%;
+    min-width: 0;
+}
+
+.item {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

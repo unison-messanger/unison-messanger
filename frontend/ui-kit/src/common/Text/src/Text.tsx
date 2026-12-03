@@ -13,6 +13,7 @@ export type TextTag =
     | 'h5'
     | 'h6'
     | 'label'
+    | 'option'
     | 'strong'
     | 'em'
     | 'small'

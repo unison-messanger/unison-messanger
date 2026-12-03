@@ -89,6 +89,10 @@ func (s *WsServer) ServeWs(w http.ResponseWriter, r *http.Request) {
 		Send:      make(chan []byte, 256),
 		Done:      make(chan struct{}),
 		Log:       s.logger.With("user_id", claims.UserID),
+		VerifyAccess: func(ctx context.Context) error {
+			_, err := s.authenticator.Verify(ctx, token)
+			return err
+		},
 	}
 	s.hub.Register(client)
 

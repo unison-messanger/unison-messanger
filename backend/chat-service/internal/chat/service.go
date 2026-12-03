@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -26,6 +25,7 @@ var (
 	ErrInvalidInput = errors.New("invalid input")
 	ErrForbidden    = errors.New("room access denied")
 	ErrNotFound     = errors.New("resource not found")
+	ErrConflict     = errors.New("conflict")
 )
 
 type Delivery struct {
@@ -111,6 +111,8 @@ func (s *Service) CreateRoom(
 	if err != nil {
 		return models.Room{}, mapRepositoryError(err)
 	}
+	// The room is already persisted. A retry must not create another group on a publish failure.
+	_ = s.publishRoomEvent(ctx, room.ID, "room.updated", roomEvent(room.ID), userID)
 	return room, nil
 }
 
@@ -174,35 +176,30 @@ func (s *Service) SendMessage(
 		}
 		input.ClientID = &value
 	}
-	input.Content = strings.TrimSpace(input.Content)
+	encryptionRecipients, err := validateEncryptedContent(input.Content, input.EncryptedContent)
+	if err != nil {
+		return models.Message{}, err
+	}
+	if len(input.Reactions) != 0 {
+		return models.Message{}, fmt.Errorf("%w: reactions must be sent separately", ErrInvalidInput)
+	}
 	if input.Kind == "" {
 		input.Kind = models.MessageKindText
 	}
 	switch input.Kind {
-	case models.MessageKindText, models.MessageKindImage, models.MessageKindVideo,
-		models.MessageKindFile, models.MessageKindVoice:
-	default:
-		return models.Message{}, fmt.Errorf("%w: unsupported message kind", ErrInvalidInput)
-	}
-	if input.Kind == models.MessageKindText {
-		if input.Content == "" || len([]rune(input.Content)) > 4000 {
-			return models.Message{}, fmt.Errorf("%w: invalid content", ErrInvalidInput)
-		}
-		if len(input.Attachments) > 0 {
+	case models.MessageKindText:
+		if len(input.Attachments) != 0 {
 			return models.Message{}, fmt.Errorf("%w: text messages cannot have attachments", ErrInvalidInput)
 		}
-	} else {
-		if len([]rune(input.Content)) > 4000 {
-			return models.Message{}, fmt.Errorf("%w: invalid content", ErrInvalidInput)
-		}
-		attachments, err := s.normalizeAttachments(roomID, userID, input.Kind, input.Attachments)
-		if err != nil {
+	case models.MessageKindFile:
+		if err := validateEncryptedAttachments(roomID, userID, input.Attachments); err != nil {
 			return models.Message{}, err
 		}
-		input.Attachments = attachments
+	default:
+		return models.Message{}, fmt.Errorf("%w: unsupported encrypted message kind", ErrInvalidInput)
 	}
 
-	message, err := s.messages.Save(ctx, roomID, userID, input)
+	message, err := s.messages.Save(ctx, roomID, userID, input, encryptionRecipients)
 	if err != nil {
 		return models.Message{}, mapRepositoryError(err)
 	}
@@ -218,6 +215,26 @@ func (s *Service) SendMessage(
 		return message, fmt.Errorf("publish message: %w", err)
 	}
 	return message, nil
+}
+
+func (s *Service) EditMessage(ctx context.Context, userID, roomID, messageID, content string, encrypted *string) (models.Message, error) {
+	roomUUID, err := uuid.Parse(roomID)
+	if err != nil {
+		return models.Message{}, fmt.Errorf("%w: invalid room id", ErrInvalidInput)
+	}
+	messageUUID, err := uuid.Parse(messageID)
+	if err != nil {
+		return models.Message{}, fmt.Errorf("%w: invalid message id", ErrInvalidInput)
+	}
+	recipients, err := validateEncryptedContent(content, encrypted)
+	if err != nil {
+		return models.Message{}, err
+	}
+	message, err := s.messages.Edit(ctx, roomUUID.String(), userID, messageUUID.String(), *encrypted, recipients)
+	if err != nil {
+		return models.Message{}, mapRepositoryError(err)
+	}
+	return message, s.publishMessageEvent(ctx, message.RoomID, message.ID, "message.updated", message, "")
 }
 
 func (s *Service) DeleteMessage(ctx context.Context, userID, roomID, messageID, scope string) error {
@@ -245,14 +262,7 @@ func (s *Service) DeleteMessage(ctx context.Context, userID, roomID, messageID, 
 		}
 		return s.publishEvent(ctx, []string{userID}, "message.deleted", data)
 	}
-	roomType, err := s.rooms.GetType(ctx, roomID)
-	if err != nil {
-		return mapRepositoryError(err)
-	}
-	if roomType != models.RoomTypeDirect {
-		return ErrForbidden
-	}
-	if err := s.messages.DeleteForEveryone(ctx, roomID, messageID); err != nil {
+	if err := s.messages.DeleteForEveryone(ctx, roomID, userID, messageID); err != nil {
 		return mapRepositoryError(err)
 	}
 	return s.publishRoomEvent(ctx, roomID, "message.deleted", data, "")
@@ -341,12 +351,16 @@ func (s *Service) AddReply(
 	return reply, nil
 }
 
+const (
+	encryptedFileName = "encrypted.bin"
+	encryptedMIMEType = "application/octet-stream"
+)
+
 func (s *Service) UploadMedia(
 	ctx context.Context,
 	userID, roomID, kind, filename, contentType string,
 	body io.Reader,
-	_ int64,
-	width, height, durationMs *int,
+	encrypted bool,
 ) (models.UploadMediaResult, error) {
 	if err := s.requireMember(ctx, roomID, userID); err != nil {
 		return models.UploadMediaResult{}, err
@@ -354,58 +368,44 @@ func (s *Service) UploadMedia(
 	if !s.media.Enabled() {
 		return models.UploadMediaResult{}, fmt.Errorf("%w: media uploads are unavailable", ErrInvalidInput)
 	}
-	kind = strings.TrimSpace(kind)
-	switch kind {
-	case models.MessageKindImage, models.MessageKindVideo, models.MessageKindFile:
-	default:
-		return models.UploadMediaResult{}, fmt.Errorf("%w: unsupported media kind", ErrInvalidInput)
-	}
-	contentType = strings.TrimSpace(strings.Split(contentType, ";")[0])
-	if contentType == "" {
-		contentType = "application/octet-stream"
-	}
-	if err := validateMimeForKind(kind, contentType); err != nil {
-		return models.UploadMediaResult{}, err
+	if !encrypted || kind != models.MessageKindFile || filename != encryptedFileName || contentType != encryptedMIMEType {
+		return models.UploadMediaResult{}, fmt.Errorf("%w: encrypted attachment required", ErrInvalidInput)
 	}
 
 	payload, err := io.ReadAll(io.LimitReader(body, models.MaxAttachmentBytes+1))
 	if err != nil {
 		return models.UploadMediaResult{}, fmt.Errorf("read upload body: %w", err)
 	}
-	if len(payload) == 0 {
-		return models.UploadMediaResult{}, fmt.Errorf("%w: empty file", ErrInvalidInput)
-	}
-	if len(payload) > models.MaxAttachmentBytes {
-		return models.UploadMediaResult{}, fmt.Errorf("%w: invalid file size", ErrInvalidInput)
+	if len(payload) <= gcmOverhead || len(payload) > models.MaxAttachmentBytes {
+		return models.UploadMediaResult{}, fmt.Errorf("%w: invalid encrypted file size", ErrInvalidInput)
 	}
 	size := int64(len(payload))
-
-	filename = sanitizeFileName(filename)
-	ext := path.Ext(filename)
-	objectID := uuid.NewString()
-	key := fmt.Sprintf("chats/%s/%s/%s%s", roomID, userID, objectID, ext)
+	key := fmt.Sprintf("chats/%s/%s/%s", roomID, userID, uuid.NewString())
 
 	uploaded, err := s.media.Upload(ctx, userID, key, filename, contentType, bytes.NewReader(payload))
 	if err != nil {
 		return models.UploadMediaResult{}, fmt.Errorf("upload media: %w", err)
 	}
-	if uploaded.ContentType == "" {
-		uploaded.ContentType = contentType
+	if uploaded.Key != key || uploaded.Size != size {
+		return models.UploadMediaResult{}, errors.Join(errors.New("media upload metadata mismatch"), s.discardUpload(ctx, userID, key))
 	}
-	if uploaded.Size <= 0 {
-		uploaded.Size = size
+	if err := s.messages.RegisterUpload(ctx, roomID, userID, key, size); err != nil {
+		return models.UploadMediaResult{}, errors.Join(mapRepositoryError(err), s.discardUpload(ctx, userID, key))
 	}
 
 	return models.UploadMediaResult{
-		MediaKey:   uploaded.Key,
-		Kind:       kind,
-		MimeType:   uploaded.ContentType,
-		SizeBytes:  uploaded.Size,
-		FileName:   &filename,
-		Width:      width,
-		Height:     height,
-		DurationMs: durationMs,
+		MediaKey:  key,
+		Kind:      kind,
+		MimeType:  contentType,
+		SizeBytes: size,
+		FileName:  &filename,
 	}, nil
+}
+
+func (s *Service) discardUpload(ctx context.Context, userID, key string) error {
+	deleteCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	return s.media.Delete(deleteCtx, userID, key)
 }
 
 func (s *Service) OpenAttachment(
@@ -430,62 +430,31 @@ func (s *Service) OpenAttachment(
 	return attachment, object, nil
 }
 
-func (s *Service) normalizeAttachments(
-	roomID, userID, messageKind string,
-	input []models.AttachmentInput,
-) ([]models.AttachmentInput, error) {
-	if len(input) == 0 {
-		return nil, fmt.Errorf("%w: attachments required", ErrInvalidInput)
-	}
-	if len(input) > 10 {
-		return nil, fmt.Errorf("%w: too many attachments", ErrInvalidInput)
+func validateEncryptedAttachments(roomID, userID string, items []models.AttachmentInput) error {
+	if len(items) == 0 || len(items) > 10 {
+		return fmt.Errorf("%w: invalid attachment count", ErrInvalidInput)
 	}
 	prefix := fmt.Sprintf("chats/%s/%s/", roomID, userID)
-	result := make([]models.AttachmentInput, 0, len(input))
-	for _, item := range input {
-		item.Kind = strings.TrimSpace(item.Kind)
-		item.MediaKey = strings.TrimSpace(item.MediaKey)
-		item.MimeType = strings.TrimSpace(strings.Split(item.MimeType, ";")[0])
-		if item.Kind == "" {
-			item.Kind = messageKind
+	uniqueKeys := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		if !strings.HasPrefix(item.MediaKey, prefix) {
+			return fmt.Errorf("%w: invalid media key", ErrInvalidInput)
 		}
-		if item.Kind != messageKind {
-			return nil, fmt.Errorf("%w: attachment kind mismatch", ErrInvalidInput)
+		if _, err := uuid.Parse(strings.TrimPrefix(item.MediaKey, prefix)); err != nil {
+			return fmt.Errorf("%w: invalid media key", ErrInvalidInput)
 		}
-		switch item.Kind {
-		case models.MessageKindImage, models.MessageKindVideo, models.MessageKindFile, models.MessageKindVoice:
-		default:
-			return nil, fmt.Errorf("%w: unsupported attachment kind", ErrInvalidInput)
+		if _, exists := uniqueKeys[item.MediaKey]; exists {
+			return fmt.Errorf("%w: duplicate encrypted attachment", ErrInvalidInput)
 		}
-		if item.MediaKey == "" || strings.Contains(item.MediaKey, "..") ||
-			!strings.HasPrefix(item.MediaKey, prefix) {
-			return nil, fmt.Errorf("%w: invalid media key", ErrInvalidInput)
+		uniqueKeys[item.MediaKey] = struct{}{}
+		if item.Kind != models.MessageKindFile || item.MimeType != encryptedMIMEType ||
+			item.FileName == nil || *item.FileName != encryptedFileName ||
+			item.SizeBytes <= gcmOverhead || item.SizeBytes > models.MaxAttachmentBytes ||
+			item.Width != nil || item.Height != nil || item.DurationMs != nil {
+			return fmt.Errorf("%w: invalid encrypted attachment", ErrInvalidInput)
 		}
-		if item.MimeType == "" {
-			return nil, fmt.Errorf("%w: mime type required", ErrInvalidInput)
-		}
-		if err := validateMimeForKind(item.Kind, item.MimeType); err != nil {
-			return nil, err
-		}
-		if item.SizeBytes <= 0 || item.SizeBytes > models.MaxAttachmentBytes {
-			return nil, fmt.Errorf("%w: invalid attachment size", ErrInvalidInput)
-		}
-		if item.FileName != nil {
-			name := sanitizeFileName(*item.FileName)
-			item.FileName = &name
-		}
-		if item.DurationMs != nil && (*item.DurationMs <= 0 || *item.DurationMs > 600000) {
-			return nil, fmt.Errorf("%w: invalid duration", ErrInvalidInput)
-		}
-		if item.Width != nil && *item.Width <= 0 {
-			return nil, fmt.Errorf("%w: invalid width", ErrInvalidInput)
-		}
-		if item.Height != nil && *item.Height <= 0 {
-			return nil, fmt.Errorf("%w: invalid height", ErrInvalidInput)
-		}
-		result = append(result, item)
 	}
-	return result, nil
+	return nil
 }
 
 func (s *Service) enrichMessage(message *models.Message) {
@@ -502,39 +471,6 @@ func (s *Service) enrichAttachment(roomID string, attachment *models.MessageAtta
 		attachment.ID,
 	)
 	attachment.URL = &url
-}
-
-func validateMimeForKind(kind, mimeType string) error {
-	normalized := strings.ToLower(mimeType)
-	switch kind {
-	case models.MessageKindImage:
-		if !strings.HasPrefix(normalized, "image/") {
-			return fmt.Errorf("%w: image mime type required", ErrInvalidInput)
-		}
-	case models.MessageKindVideo:
-		if !strings.HasPrefix(normalized, "video/") {
-			return fmt.Errorf("%w: video mime type required", ErrInvalidInput)
-		}
-	case models.MessageKindVoice:
-		if !strings.HasPrefix(normalized, "audio/") {
-			return fmt.Errorf("%w: audio mime type required", ErrInvalidInput)
-		}
-	case models.MessageKindFile:
-		// Documents and any binary payload are allowed.
-	}
-	return nil
-}
-
-func sanitizeFileName(value string) string {
-	name := path.Base(strings.ReplaceAll(strings.TrimSpace(value), "\\", "/"))
-	if name == "" || name == "." || name == ".." {
-		return "file"
-	}
-	if len([]rune(name)) > 255 {
-		runes := []rune(name)
-		name = string(runes[:255])
-	}
-	return name
 }
 
 func (s *Service) HandleConnect(
@@ -738,14 +674,22 @@ func withoutValue(values []string, excluded string) []string {
 }
 
 func mapRepositoryError(err error) error {
-	if errors.Is(err, pgx.ErrNoRows) {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return ErrNotFound
+	case errors.Is(err, repository.ErrAccessDenied):
+		return ErrForbidden
+	case errors.Is(err, repository.ErrRoomFull):
+		return fmt.Errorf("%w: %s", ErrInvalidInput, err)
+	case errors.Is(err, repository.ErrKeysChanged), errors.Is(err, repository.ErrDeviceKeyLimit), errors.Is(err, repository.ErrKeyRevoked):
+		return fmt.Errorf("%w: %s", ErrConflict, err)
+	default:
+		return err
 	}
-	return err
 }
 
 func validUserID(value string) bool {
-	if value == "" || len(value) > 128 || strings.TrimSpace(value) != value {
+	if value == "" || len(value) > 128 || strings.TrimSpace(value) != value || strings.ContainsAny(value, "/\\:") {
 		return false
 	}
 	for _, character := range value {

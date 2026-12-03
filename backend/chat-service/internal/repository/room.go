@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -14,15 +15,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const memberCacheTTL = 5 * time.Minute
+var (
+	ErrAccessDenied = errors.New("access denied")
+	ErrRoomFull     = errors.New("room member limit reached")
+)
 
 type RoomRepository struct {
-	db    *database.Database
-	redis *myredis.RedisClient
+	db *database.Database
 }
 
-func NewRoomRepository(db *database.Database, redis *myredis.RedisClient) *RoomRepository {
-	return &RoomRepository{db: db, redis: redis}
+func NewRoomRepository(db *database.Database, _ *myredis.RedisClient) *RoomRepository {
+	return &RoomRepository{db: db}
 }
 
 func (r *RoomRepository) Create(
@@ -63,9 +66,9 @@ func (r *RoomRepository) Create(
 		}
 
 		for _, memberID := range memberIDs {
-			role := "member"
+			role := models.RoomRoleMember
 			if memberID == creatorID {
-				role = "owner"
+				role = models.RoomRoleOwner
 			}
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO chat_room_members (room_id, user_id, role)
@@ -80,7 +83,6 @@ func (r *RoomRepository) Create(
 	if err != nil {
 		return models.Room{}, fmt.Errorf("create room: %w", err)
 	}
-	_ = r.redis.Del(ctx, memberCacheKey(roomID)).Err()
 	return r.Get(ctx, roomID, creatorID)
 }
 
@@ -126,9 +128,11 @@ func (r *RoomRepository) list(
 				LIMIT 1
 			) AS peer_last_read_at,
 			ARRAY_AGG(m.user_id::text ORDER BY m.user_id),
+			JSONB_AGG(JSONB_BUILD_OBJECT('user_id', m.user_id, 'role', m.role) ORDER BY m.user_id),
+			r.message_ttl_seconds,
 			last_msg.id, last_msg.sender_id, last_msg.client_id,
 			last_msg.content, last_msg.kind, last_msg.created_at,
-			last_msg.edited_at, last_msg.deleted_at,
+			last_msg.edited_at, last_msg.deleted_at, last_msg.expires_at, last_msg.encrypted_content,
 			(
 				SELECT COUNT(*)
 				FROM chat_messages unread
@@ -136,6 +140,7 @@ func (r *RoomRepository) list(
 				  AND unread.created_at > mine.last_read_at
 				  AND unread.sender_id <> $1
 				  AND unread.deleted_at IS NULL
+				  AND (unread.expires_at IS NULL OR unread.expires_at > NOW())
 				  AND NOT EXISTS (
 					SELECT 1 FROM chat_message_hides h
 					WHERE h.message_id = unread.id AND h.user_id = $1
@@ -146,9 +151,10 @@ func (r *RoomRepository) list(
 		JOIN chat_room_members m ON m.room_id = r.id
 		LEFT JOIN LATERAL (
 			SELECT id, sender_id, client_id, content, kind,
-				created_at, edited_at, deleted_at
+				created_at, edited_at, deleted_at, expires_at, encrypted_content
 			FROM chat_messages message
 			WHERE message.room_id = r.id AND message.deleted_at IS NULL
+			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h
 				WHERE h.message_id = message.id AND h.user_id = $1
@@ -159,7 +165,8 @@ func (r *RoomRepository) list(
 		WHERE ($3::uuid IS NULL OR r.id = $3)
 		GROUP BY r.id, mine.last_read_at, last_msg.id, last_msg.sender_id,
 			last_msg.client_id, last_msg.content, last_msg.kind,
-			last_msg.created_at, last_msg.edited_at, last_msg.deleted_at
+			last_msg.created_at, last_msg.edited_at, last_msg.deleted_at,
+			last_msg.expires_at, last_msg.encrypted_content
 		ORDER BY COALESCE(last_msg.created_at, r.created_at) DESC
 		LIMIT $2
 	`, userID, limit, nullableUUID(roomID))
@@ -172,27 +179,30 @@ func (r *RoomRepository) list(
 	for rows.Next() {
 		var room models.Room
 		var lastID, lastSender, lastClient, lastContent, lastKind *string
-		var lastCreated, lastEdited, lastDeleted *time.Time
+		var lastCreated, lastEdited, lastDeleted, lastExpires *time.Time
+		var lastEncrypted *string
 		if err := rows.Scan(
 			&room.ID, &room.Type, &room.Name, &room.CreatedBy,
 			&room.CreatedAt, &room.UpdatedAt, &room.LastReadAt, &room.PeerLastReadAt,
-			&room.MemberIDs, &lastID, &lastSender, &lastClient,
-			&lastContent, &lastKind, &lastCreated, &lastEdited, &lastDeleted,
+			&room.MemberIDs, &room.Members, &room.MessageTTLSeconds, &lastID, &lastSender, &lastClient,
+			&lastContent, &lastKind, &lastCreated, &lastEdited, &lastDeleted, &lastExpires, &lastEncrypted,
 			&room.UnreadCount,
 		); err != nil {
 			return nil, fmt.Errorf("scan room: %w", err)
 		}
 		if lastID != nil {
 			room.LastMessage = &models.Message{
-				ID:        *lastID,
-				RoomID:    room.ID,
-				SenderID:  valueOrEmpty(lastSender),
-				ClientID:  lastClient,
-				Content:   valueOrEmpty(lastContent),
-				Kind:      valueOrEmpty(lastKind),
-				CreatedAt: valueOrZero(lastCreated),
-				EditedAt:  lastEdited,
-				DeletedAt: lastDeleted,
+				ID:               *lastID,
+				RoomID:           room.ID,
+				SenderID:         valueOrEmpty(lastSender),
+				ClientID:         lastClient,
+				Content:          valueOrEmpty(lastContent),
+				Kind:             valueOrEmpty(lastKind),
+				CreatedAt:        valueOrZero(lastCreated),
+				EditedAt:         lastEdited,
+				DeletedAt:        lastDeleted,
+				ExpiresAt:        lastExpires,
+				EncryptedContent: lastEncrypted,
 			}
 		}
 		result = append(result, room)
@@ -203,23 +213,84 @@ func (r *RoomRepository) list(
 	return result, nil
 }
 
-func (r *RoomRepository) GetType(ctx context.Context, roomID string) (string, error) {
-	var roomType string
-	err := r.db.Pool.QueryRow(ctx, "SELECT type FROM chat_rooms WHERE id = $1", roomID).Scan(&roomType)
-	return roomType, err
+func (r *RoomRepository) IsMember(ctx context.Context, roomID, userID string) (bool, error) {
+	var member bool
+	err := r.db.Pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $1 AND user_id = $2)
+	`, roomID, userID).Scan(&member)
+	return member, err
 }
 
-func (r *RoomRepository) IsMember(ctx context.Context, roomID, userID string) (bool, error) {
-	members, err := r.GetRoomParticipants(ctx, roomID)
-	if err != nil {
-		return false, err
-	}
-	for _, memberID := range members {
-		if memberID == userID {
-			return true, nil
+func (r *RoomRepository) UpdateMember(ctx context.Context, roomID, actorID, targetID, role string) error {
+	return r.db.Transaction(ctx, func(tx pgx.Tx) error {
+		roomType, actorRole, err := lockRoomForMember(ctx, tx, roomID, actorID)
+		if err != nil {
+			return err
 		}
+		if roomType != models.RoomTypeGroup ||
+			(actorRole != models.RoomRoleOwner && actorRole != models.RoomRoleAdmin) {
+			return ErrAccessDenied
+		}
+
+		var targetRole string
+		err = tx.QueryRow(ctx, `
+			SELECT role FROM chat_room_members WHERE room_id = $1 AND user_id = $2
+		`, roomID, targetID).Scan(&targetRole)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if targetRole == models.RoomRoleOwner ||
+			(actorRole == models.RoomRoleAdmin && (targetRole == models.RoomRoleAdmin || role == models.RoomRoleAdmin)) {
+			return ErrAccessDenied
+		}
+		if role == "" {
+			_, err := tx.Exec(ctx, `DELETE FROM chat_room_members WHERE room_id = $1 AND user_id = $2`, roomID, targetID)
+			return err
+		}
+
+		if targetRole == "" {
+			var count int
+			if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM chat_room_members WHERE room_id = $1`, roomID).Scan(&count); err != nil {
+				return err
+			}
+			if count >= 256 {
+				return ErrRoomFull
+			}
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO chat_room_members (room_id, user_id, role) VALUES ($1, $2, $3)
+			ON CONFLICT (room_id, user_id) DO UPDATE SET role = EXCLUDED.role
+		`, roomID, targetID, role)
+		return err
+	})
+}
+
+func (r *RoomRepository) UpdateTTL(ctx context.Context, roomID, userID string, seconds int) error {
+	return r.db.Transaction(ctx, func(tx pgx.Tx) error {
+		roomType, role, err := lockRoomForMember(ctx, tx, roomID, userID)
+		if err != nil {
+			return err
+		}
+		if roomType == models.RoomTypeGroup && role == models.RoomRoleMember {
+			return ErrAccessDenied
+		}
+		_, err = tx.Exec(ctx, `UPDATE chat_rooms SET message_ttl_seconds = $2 WHERE id = $1`, roomID, seconds)
+		return err
+	})
+}
+
+// Lock the room first so access checks see any preceding membership changes.
+func lockRoomForMember(ctx context.Context, tx pgx.Tx, roomID, userID string) (string, string, error) {
+	var roomType, role string
+	err := tx.QueryRow(ctx, `SELECT type FROM chat_rooms WHERE id = $1 FOR UPDATE`, roomID).Scan(&roomType)
+	if err != nil {
+		return "", "", err
 	}
-	return false, nil
+	err = tx.QueryRow(ctx, `SELECT role FROM chat_room_members WHERE room_id = $1 AND user_id = $2`, roomID, userID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = ErrAccessDenied
+	}
+	return roomType, role, err
 }
 
 func (r *RoomRepository) ListContactIDs(ctx context.Context, userID string) ([]string, error) {
@@ -252,42 +323,14 @@ func (r *RoomRepository) GetRoomParticipants(
 	ctx context.Context,
 	roomID string,
 ) ([]string, error) {
-	key := memberCacheKey(roomID)
-	if cached, err := r.redis.SMembers(ctx, key).Result(); err == nil && len(cached) > 0 {
-		return cached, nil
-	}
-
 	rows, err := r.db.Pool.Query(ctx,
-		"SELECT user_id::text FROM chat_room_members WHERE room_id = $1",
+		"SELECT user_id FROM chat_room_members WHERE room_id = $1",
 		roomID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("get room participants: %w", err)
 	}
-	defer rows.Close()
-
-	var result []string
-	for rows.Next() {
-		var userID string
-		if err := rows.Scan(&userID); err != nil {
-			return nil, err
-		}
-		result = append(result, userID)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if len(result) > 0 {
-		values := make([]any, len(result))
-		for index := range result {
-			values[index] = result[index]
-		}
-		pipeline := r.redis.Pipeline()
-		pipeline.SAdd(ctx, key, values...)
-		pipeline.Expire(ctx, key, memberCacheTTL)
-		_, _ = pipeline.Exec(ctx)
-	}
-	return result, nil
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func uniqueStrings(values []string) []string {
@@ -322,8 +365,4 @@ func valueOrZero(value *time.Time) time.Time {
 		return time.Time{}
 	}
 	return *value
-}
-
-func memberCacheKey(roomID string) string {
-	return "chat:room:" + roomID + ":members"
 }

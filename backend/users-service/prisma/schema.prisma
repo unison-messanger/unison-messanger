@@ -9,14 +9,19 @@ datasource db {
 }
 
 model User {
-  id          String   @id
-  username    String?  @unique
-  displayName String?  @map("display_name")
-  avatar      String?
-  bio         String?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  avatars     Avatar[]
+  id           String    @id
+  username     String?   @unique
+  displayName  String?   @map("display_name")
+  avatar       String?
+  bio          String?
+  status       String?   @db.VarChar(80)
+  discoverable Boolean   @default(true)
+  showStatus   Boolean   @default(true) @map("show_status")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  avatars      Avatar[]
+  contacts     Contact[] @relation("ContactOwner")
+  savedBy      Contact[] @relation("ContactTarget")
 
   @@map("users")
 }
@@ -31,4 +36,15 @@ model Avatar {
 
   @@index([userId, createdAt])
   @@map("avatars")
+}
+
+model Contact {
+  ownerId   String @map("owner_id")
+  contactId String @map("contact_id")
+  owner     User   @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  contact   User   @relation("ContactTarget", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, contactId])
+  @@index([contactId])
+  @@map("contacts")
 }

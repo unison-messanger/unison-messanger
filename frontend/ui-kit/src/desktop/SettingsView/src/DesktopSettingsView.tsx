@@ -1,4 +1,4 @@
-import { useId, type FC } from 'react';
+import { useId, type FC, type ReactNode } from 'react';
 import { Button } from '../../../common/Button/src';
 import { ChevronLeft } from '../../../common/ChevronLeft/src';
 import { Text } from '../../../common/Text/src';
@@ -12,6 +12,7 @@ export interface DesktopSettingsViewProps {
     languageOptions: { value: string; label: string }[];
     languageChangePending?: boolean;
     languageChangeError?: string;
+    extraSections?: ReactNode;
     locale: string;
     onLocaleChange: (locale: string) => void;
     onBack: () => void;
@@ -19,7 +20,7 @@ export interface DesktopSettingsViewProps {
 
 export const DesktopSettingsView: FC<DesktopSettingsViewProps> = ({
     title, backLabel, languageLabel, languageHint, languageOptions,
-    languageChangePending, languageChangeError, locale, onLocaleChange, onBack,
+    languageChangePending, languageChangeError, locale, onLocaleChange, onBack, extraSections,
 }) => {
     const id = useId();
 
@@ -59,6 +60,7 @@ export const DesktopSettingsView: FC<DesktopSettingsViewProps> = ({
                         <Text as="p" role="alert" className={styles.hint}>{languageChangeError}</Text>
                     )}
                 </fieldset>
+                {extraSections}
             </div>
         </div>
     );

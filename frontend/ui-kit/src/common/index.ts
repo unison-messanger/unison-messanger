@@ -4,6 +4,7 @@ export * from './AvatarPicker/src';
 export * from './Bookmark/src';
 export * from './BrandHeader/src';
 export * from './Button/src';
+export * from './ChatDialog/src';
 export * from './ChatPreviewText/src';
 export * from './ChatTime/src';
 export * from './ChatTitle/src';

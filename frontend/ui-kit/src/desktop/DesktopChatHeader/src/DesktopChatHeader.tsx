@@ -1,4 +1,7 @@
 import type { FC, ReactNode } from 'react';
+import { Button } from '../../../common/Button/src';
+import { Menu } from '../../../common/Menu/src';
+import { Search } from '../../../common/Search/src';
 import { Avatar } from '../../../common/Avatar/src';
 import { Text } from '../../../common/Text/src';
 import styles from './DesktopChatHeader.module.css';
@@ -7,14 +10,22 @@ export interface DesktopChatHeaderProps {
     title: string;
     avatarUrl?: string | null;
     indicator?: ReactNode;
+    onSearchHistory?: () => void;
+    searchHistoryLabel?: string;
+    onOpenDetails?: () => void;
+    detailsLabel?: string;
 }
 
-export const DesktopChatHeader: FC<DesktopChatHeaderProps> = ({ title, avatarUrl, indicator }) => (
+export const DesktopChatHeader: FC<DesktopChatHeaderProps> = ({ title, avatarUrl, indicator, onSearchHistory, searchHistoryLabel, onOpenDetails, detailsLabel }) => (
     <header className={styles.header} data-chat-header="">
         <Avatar src={avatarUrl} name={title} size={40} />
         <div className={styles.headerMeta}>
             <Text as="h2" rows={1} className={styles.headerTitle}>{title}</Text>
             {indicator}
         </div>
+        {onSearchHistory ? <Button variant="icon" className={styles.headerAction}
+            aria-label={searchHistoryLabel} title={searchHistoryLabel} onClick={onSearchHistory}><Search width={20} height={20} /></Button> : null}
+        {onOpenDetails ? <Button variant="icon" className={styles.headerAction}
+            aria-label={detailsLabel} title={detailsLabel} onClick={onOpenDetails}><Menu width={20} height={20} /></Button> : null}
     </header>
 );

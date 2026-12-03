@@ -138,7 +138,7 @@ export const MobileMessageComposer = forwardRef<
         }, TYPING_IDLE_MS);
     };
 
-    const addFiles = (files: FileList, mode: MobileComposerAttachMode) => {
+    const addFiles = (files: File[], mode: MobileComposerAttachMode) => {
         if (disabled || sending) {
             return;
         }
@@ -149,7 +149,7 @@ export const MobileMessageComposer = forwardRef<
                 return prev;
             }
 
-            const next = Array.from(files)
+            const next = files
                 .slice(0, room)
                 .map((file) => ({
                     id: crypto.randomUUID(),
@@ -178,8 +178,8 @@ export const MobileMessageComposer = forwardRef<
     const handleFileInputChange =
         (mode: MobileComposerAttachMode) =>
         (event: ChangeEvent<HTMLInputElement>) => {
-            const files = event.target.files;
-            if (files && files.length > 0) {
+            const files = Array.from(event.target.files ?? []);
+            if (files.length > 0) {
                 addFiles(files, mode);
             }
             event.target.value = '';

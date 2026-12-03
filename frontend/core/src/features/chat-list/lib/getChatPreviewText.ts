@@ -1,6 +1,7 @@
 import type { ChatPreview } from '@/entities/chat';
 
 export type ChatPreviewMessageKey =
+    | 'messenger.encryptedMessageUnavailable'
     | 'messenger.previewPhoto'
     | 'messenger.previewVideo'
     | 'messenger.previewFile';
@@ -9,6 +10,8 @@ export function getChatPreviewText(
     chat: ChatPreview,
     t: (key: ChatPreviewMessageKey) => string,
 ): string {
+    if (chat.lastMessageExpiresAt && Date.parse(chat.lastMessageExpiresAt) <= Date.now()) return '';
+    if (chat.lastMessageDecryptionUnavailable) return t('messenger.encryptedMessageUnavailable');
     if (chat.lastMessage.trim()) {
         return chat.lastMessage;
     }

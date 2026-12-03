@@ -4,6 +4,7 @@ import type { AuthLayoutMessages } from '../../../../../../contracts/auth';
 import { getCountryDialCode } from '../../../entities/country';
 import { clearAuthSession } from '../../../features/auth/model/authSession';
 import { getAuthErrorMessageKey } from '../../../features/auth/model/getAuthErrorMessageKey';
+import { SecondFactorForm } from '../../../features/auth/model/SecondFactorForm';
 import { useAuthFlow } from '../../../features/auth/model/useAuthFlow';
 import { useAuthStepLayout } from '../../../features/auth/model/useAuthStepLayout';
 import { clearAccessToken, setAccessToken } from '../../../session/accessToken';
@@ -26,7 +27,7 @@ interface LoginFormProps {
 }
 
 export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
-    const { client, translations, resolveAuthenticatedLandingPath } = useAuthRuntime();
+    const { client, translations, locale, resolveAuthenticatedLandingPath } = useAuthRuntime();
     const navigate = useNavigate();
     const {
         isReady,
@@ -51,6 +52,7 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
     const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
     const [phoneError, setPhoneError] = useState<keyof AuthLayoutMessages | null>(null);
     const [codeError, setCodeError] = useState<keyof AuthLayoutMessages | null>(null);
+    const [challenge, setChallenge] = useState<string | null>(null);
     const isVerifyingRef = useRef(false);
 
     useEffect(() => {
@@ -115,12 +117,16 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
         setCodeError(null);
 
         try {
-            const { accessToken } = await client.verifyOtp({
-                phone: getE164Phone(),
-                code: nextCode,
-            });
-
-            setAccessToken(accessToken);
+            const result = await client.verifyOtp(challenge
+                ? { challenge, secondFactorCode: nextCode }
+                : { phone: getE164Phone(), code: nextCode });
+            if (result.secondFactorChallenge) {
+                setChallenge(result.secondFactorChallenge);
+                setCode('');
+                return;
+            }
+            if (!result.accessToken) throw new Error('Missing access token');
+            setAccessToken(result.accessToken);
 
             const landingPath = await resolveAuthenticatedLandingPath();
 
@@ -174,7 +180,7 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
             step={step}
             shouldAnimate={shouldAnimate}
             phoneHint={phoneLayout?.phone.hint ?? ''}
-            codeHint={otpLayout?.code.hint ?? ''}
+            codeHint={challenge ? '' : otpLayout?.code.hint ?? ''}
             phoneStep={phoneLayout ? (
                 <PhoneStep
                     layout={phoneLayout}
@@ -187,7 +193,15 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
                     onSubmit={handlePhoneSubmit}
                 />
             ) : step === 1 ? loadingStep : null}
-            codeStep={otpLayout ? (
+            codeStep={challenge ? (
+                <SecondFactorForm
+                    locale={locale}
+                    pending={isVerifyingOtp}
+                    error={codeError && otpLayout ? otpLayout.messages[codeError] : null}
+                    onSubmit={handleCodeSubmit}
+                    onBack={() => { setChallenge(null); setCodeError(null); }}
+                />
+            ) : otpLayout ? (
                 <CodeStep
                     layout={otpLayout.code}
                     countryCode={countryCode}

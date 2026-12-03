@@ -1,10 +1,13 @@
+import { EditMessageDialog } from '@/features/chat-tools/EditMessageDialog';
+import { HistorySearchDialog } from '@/features/chat-tools/HistorySearchDialog';
+import { RoomDetailsDialog } from '@/features/chat-tools/RoomDetailsDialog';
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
 import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
 import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/entities/chat/store/chatStore';
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
-import { useEffect, useMemo, type FC } from 'react';
+import { useEffect, useMemo, useState, type FC } from 'react';
 import { MobileChatPane } from '@unison-messanger/ui-kit';
 import { ChatHeader } from './components/ChatHeader/ChatHeader';
 import { MessageComposer } from './MessageComposer';
@@ -27,6 +30,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const loading = useAppSelector(selectChatLoading);
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
+    const [dialog, setDialog] = useState<'search' | 'details' | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
     const {
         presenceByUserId,
@@ -43,6 +48,10 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     const { sendTypingSet, sendMessageRead } = useChatSocket({
         chatId,
+        onRoomChanged: (removed) => {
+            void dispatch(fetchChat(chatId));
+            if (removed) setDialog(null);
+        },
         onHistoryChanged: () => {
             void refreshMessages().catch(() => {});
         },
@@ -63,7 +72,9 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 }
             }
         },
-        onReactionUpdated: () => {},
+        onReactionUpdated: (messageId, userId, reaction, createdAt) => {
+            handleReactionChange(messageId, { messageId, userId, reaction: reaction ?? '', createdAt });
+        },
         onPresenceUpdated: updatePresence,
         onTypingUpdated: (userId, isTyping) => {
             if (isTyping) {
@@ -79,6 +90,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
         lastReadAt,
         refreshMessages,
         handleMessageDeleted,
+        editMessage,
         deleteMessage,
         updateLastReadAt,
         updatePeerLastReadAt,
@@ -101,6 +113,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     useEffect(() => {
         void dispatch(fetchChat(chatId));
+        setDialog(null);
+        setEditingId(null);
         setActionError(null);
         resetMessages();
         clearReply();
@@ -133,10 +147,14 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     const peerPresence = chat.peerUserId ? (presenceByUserId[chat.peerUserId] ?? null) : null;
     const effectiveLastReadAt = maxReadAt(lastReadAt, chat.lastReadAt);
+    const editingMessage = messages.find(({ id }) => id === editingId);
+    const token = getAccessToken();
+    const viewerId = token ? getUserIdFromAccessToken(token) : null;
 
     return (
         <MobileChatPane onContextMenu={event => event.preventDefault()}
-            header={<ChatHeader title={chat.title} avatarUrl={chat.avatarUrl} presence={peerPresence} />}
+            header={<ChatHeader title={chat.title} avatarUrl={chat.avatarUrl} presence={peerPresence}
+                onSearchHistory={() => setDialog('search')} onOpenDetails={() => setDialog('details')} />}
             alert={actionError}
             composer={<MessageComposer
                 ref={composerRef}
@@ -155,9 +173,19 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onIncomingFullyVisible={(message) => handleIncomingFullyVisible(message, chat?.lastReadAt)}
                 onReactionChange={handleReactionChange}
                 onReply={handleReply}
+                onEdit={({ id }) => setEditingId(id)}
+                showAuthor={chat.type === 'group'}
                 onDelete={deleteMessage}
                 deleteForEveryoneLabel={getDeleteForEveryoneLabel(chat, t)}
             />
+            {dialog === 'search' ? <HistorySearchDialog key={chatId} chatId={chatId}
+                onClose={() => setDialog(null)} /> : null}
+            {dialog === 'details' && viewerId ? <RoomDetailsDialog key={chatId}
+                chat={chat} viewerId={viewerId} onClose={() => setDialog(null)}
+                onRefresh={() => dispatch(fetchChat(chatId)).unwrap()}
+                onRefreshHistory={refreshMessages} /> : null}
+            {editingMessage ? <EditMessageDialog key={editingMessage.id} message={editingMessage}
+                onSave={editMessage} onClose={() => setEditingId(null)} /> : null}
         </MobileChatPane>
     );
 };

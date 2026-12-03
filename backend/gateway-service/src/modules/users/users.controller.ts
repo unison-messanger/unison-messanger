@@ -9,6 +9,7 @@ import {
 	Param,
 	Patch,
 	Post,
+	Put,
 	Query,
 	UploadedFile,
 	UseGuards,
@@ -43,7 +44,7 @@ export class UsersController {
 	@ApiOperation({
 		summary: 'Search users',
 		description:
-			'Finds user profiles by username or display name. Excludes the current user'
+			'Finds discoverable profiles by user ID, username or display name. Excludes the current user'
 	})
 	@ApiQuery({ name: 'q', required: true, description: 'Search query' })
 	@ApiQuery({
@@ -77,7 +78,58 @@ export class UsersController {
 	@Get('me')
 	@HttpCode(HttpStatus.OK)
 	public async getMe(@CurrentUser() user: JwtPayload) {
-		return lastValueFrom(this.client.getUser({ userId: user.userId }));
+		return lastValueFrom(
+			this.client.getUser({
+				userId: user.userId,
+				viewerUserId: user.userId
+			})
+		);
+	}
+
+	@Get('me/contacts')
+	public async listContacts(
+		@CurrentUser() user: JwtPayload,
+		@Query('cursor') cursor = ''
+	) {
+		if (typeof cursor !== 'string' || cursor.length > 128) {
+			throw new BadRequestException('Invalid contact cursor');
+		}
+		const response = await lastValueFrom(
+			this.client.listContacts({ userId: user.userId, cursor })
+		);
+		return {
+			items: response.items ?? [],
+			nextCursor: response.nextCursor ?? ''
+		};
+	}
+
+	@Put('me/contacts/:id')
+	public async saveContact(
+		@CurrentUser() user: JwtPayload,
+		@Param('id') contactUserId: string
+	) {
+		return lastValueFrom(
+			this.client.setContact({
+				userId: user.userId,
+				contactUserId,
+				saved: true
+			})
+		);
+	}
+
+	@Delete('me/contacts/:id')
+	@HttpCode(HttpStatus.NO_CONTENT)
+	public async removeContact(
+		@CurrentUser() user: JwtPayload,
+		@Param('id') contactUserId: string
+	) {
+		await lastValueFrom(
+			this.client.setContact({
+				userId: user.userId,
+				contactUserId,
+				saved: false
+			})
+		);
 	}
 
 	@ApiOperation({
@@ -87,8 +139,13 @@ export class UsersController {
 	})
 	@Get(':id')
 	@HttpCode(HttpStatus.OK)
-	public async getUser(@Param('id') id: string) {
-		return lastValueFrom(this.client.getUser({ userId: id }));
+	public async getUser(
+		@CurrentUser() user: JwtPayload,
+		@Param('id') id: string
+	) {
+		return lastValueFrom(
+			this.client.getUser({ userId: id, viewerUserId: user.userId })
+		);
 	}
 
 	@ApiOperation({
@@ -143,7 +200,10 @@ export class UsersController {
 				userId: user.userId,
 				username: dto.username,
 				displayName: dto.displayName,
-				bio: dto.bio
+				bio: dto.bio,
+				status: dto.status,
+				discoverable: dto.discoverable,
+				showStatus: dto.showStatus
 			})
 		);
 	}

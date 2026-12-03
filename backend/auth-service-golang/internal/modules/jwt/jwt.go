@@ -31,6 +31,7 @@ type claims struct {
 	UserID    string `json:"userId"`
 	Phone     string `json:"phone"`
 	TokenType string `json:"tokenType"`
+	SessionID string `json:"sid,omitempty"`
 	jwtlib.RegisteredClaims
 }
 
@@ -61,15 +62,19 @@ func New(secret, accessExpiresIn, refreshExpiresIn string) (*Manager, error) {
 }
 
 func (m *Manager) Issue(account domain.Account) (auth.TokenPair, error) {
+	return m.IssueForSession(account, "")
+}
+
+func (m *Manager) IssueForSession(account domain.Account, sessionID string) (auth.TokenPair, error) {
 	if strings.TrimSpace(account.ID) == "" || strings.TrimSpace(account.Phone) == "" {
 		return auth.TokenPair{}, domain.ErrInvalidCredentials
 	}
 	now := m.now()
-	accessToken, err := m.sign(account, "access", now, m.accessLifetime)
+	accessToken, err := m.sign(account, "access", sessionID, now, m.accessLifetime)
 	if err != nil {
 		return auth.TokenPair{}, err
 	}
-	refreshToken, err := m.sign(account, "refresh", now, m.refreshLifetime)
+	refreshToken, err := m.sign(account, "refresh", sessionID, now, m.refreshLifetime)
 	if err != nil {
 		return auth.TokenPair{}, err
 	}
@@ -97,14 +102,15 @@ func (m *Manager) VerifyForRevocation(raw string) (auth.TokenClaims, error) {
 	if !legacy && !access {
 		return auth.TokenClaims{}, domain.ErrInvalidCredentials
 	}
-	return auth.TokenClaims{UserID: value.UserID, Phone: value.Phone, ExpiresAt: value.ExpiresAt.Time}, nil
+	return auth.TokenClaims{UserID: value.UserID, SessionID: value.SessionID, Phone: value.Phone, ExpiresAt: value.ExpiresAt.Time}, nil
 }
 
-func (m *Manager) sign(account domain.Account, kind string, now time.Time, lifetime time.Duration) (string, error) {
+func (m *Manager) sign(account domain.Account, kind, sessionID string, now time.Time, lifetime time.Duration) (string, error) {
 	value := claims{
 		UserID:    account.ID,
 		Phone:     account.Phone,
 		TokenType: kind,
+		SessionID: sessionID,
 		RegisteredClaims: jwtlib.RegisteredClaims{
 			IssuedAt:  jwtlib.NewNumericDate(now),
 			ExpiresAt: jwtlib.NewNumericDate(now.Add(lifetime)),
@@ -134,7 +140,7 @@ func (m *Manager) verify(raw, kind string) (auth.TokenClaims, error) {
 	if value.TokenType != kind || uuid.Validate(value.ID) != nil {
 		return auth.TokenClaims{}, domain.ErrInvalidCredentials
 	}
-	return auth.TokenClaims{UserID: value.UserID, Phone: value.Phone, ExpiresAt: value.ExpiresAt.Time}, nil
+	return auth.TokenClaims{UserID: value.UserID, SessionID: value.SessionID, Phone: value.Phone, ExpiresAt: value.ExpiresAt.Time}, nil
 }
 
 func (m *Manager) verifyClaims(raw string, secret []byte) (claims, error) {

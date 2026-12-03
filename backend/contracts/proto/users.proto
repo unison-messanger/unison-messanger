@@ -9,10 +9,13 @@ service UsersService {
   rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
   rpc DeleteAvatar(DeleteAvatarRequest) returns (UserProfile);
   rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse);
+  rpc ListContacts(ListContactsRequest) returns (ListContactsResponse);
+  rpc SetContact(SetContactRequest) returns (SetContactResponse);
 }
 
 message GetUserRequest {
   string user_id = 1;
+  optional string viewer_user_id = 2;
 }
 
 message CreateProfileRequest {
@@ -40,6 +43,9 @@ message UpdateProfileRequest {
   optional string username = 2;
   optional string display_name = 3;
   optional string bio = 4;
+  optional string status = 5;
+  optional bool discoverable = 6;
+  optional bool show_status = 7;
 }
 
 message SearchUsersRequest {
@@ -50,6 +56,26 @@ message SearchUsersRequest {
 
 message SearchUsersResponse {
   repeated UserProfile items = 1;
+}
+
+message ListContactsRequest {
+  string user_id = 1;
+  string cursor = 2;
+}
+
+message ListContactsResponse {
+  repeated UserProfile items = 1;
+  string next_cursor = 2;
+}
+
+message SetContactRequest {
+  string user_id = 1;
+  string contact_user_id = 2;
+  bool saved = 3;
+}
+
+message SetContactResponse {
+  UserProfile contact = 1;
 }
 
 message Avatar {
@@ -67,4 +93,7 @@ message UserProfile {
   string created_at = 6;
   string updated_at = 7;
   repeated Avatar avatars = 8;
+  optional string status = 9;
+  optional bool discoverable = 10;
+  optional bool show_status = 11;
 }

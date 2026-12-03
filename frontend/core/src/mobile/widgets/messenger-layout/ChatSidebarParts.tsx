@@ -6,6 +6,7 @@ import { MobileChatSidebarHeader, MessengerEmptyState } from '@unison-messanger/
 interface ChatSidebarHeaderProps {
     profile: UserProfile;
     onOpenProfile: () => void;
+    onCreateGroup: () => void;
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
 }
@@ -13,6 +14,14 @@ interface ChatSidebarHeaderProps {
 export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = (props) => {
     const { t } = useTranslation();
     return <MobileChatSidebarHeader
+        profile={{
+            name: props.profile.displayName,
+            avatarSrc: props.profile.avatar,
+            label: t('messenger.profile'),
+            onOpen: props.onOpenProfile,
+        }}
+        createGroupLabel={t('messenger.createGroup')}
+        onCreateGroup={props.onCreateGroup}
         searchPlaceholder={t('messenger.chatSearchPlaceholder')}
         searchQuery={props.searchQuery}
         onSearchQueryChange={props.onSearchQueryChange}

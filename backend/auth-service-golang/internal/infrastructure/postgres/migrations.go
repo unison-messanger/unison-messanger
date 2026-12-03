@@ -12,6 +12,12 @@ import (
 //go:embed migrations/0001_create_accounts.sql
 var createAccountsSQL string
 
+//go:embed migrations/0002_account_moderation.sql
+var accountModerationSQL string
+
+//go:embed migrations/0003_second_factor.sql
+var secondFactorSQL string
+
 // MigrationDatabase is implemented by both pgxpool.Pool and pgx.Conn.
 type MigrationDatabase interface {
 	Begin(context.Context) (pgx.Tx, error)
@@ -52,7 +58,11 @@ func ApplyMigrations(ctx context.Context, database MigrationDatabase) error {
 		version int64
 		name    string
 		sql     string
-	}{{1, "0001_create_accounts", createAccountsSQL}} {
+	}{
+		{1, "0001_create_accounts", createAccountsSQL},
+		{2, "0002_account_moderation", accountModerationSQL},
+		{3, "0003_second_factor", secondFactorSQL},
+	} {
 		var applied bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (
 			SELECT 1 FROM auth_schema_migrations WHERE version = $1

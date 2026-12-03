@@ -5,6 +5,11 @@ import "time"
 const (
 	RoomTypeDirect = "direct"
 	RoomTypeGroup  = "group"
+	RoomRoleOwner  = "owner"
+	RoomRoleAdmin  = "admin"
+	RoomRoleMember = "member"
+
+	MaxMessageTTLSeconds = 30 * 24 * 60 * 60
 
 	MessageKindText  = "text"
 	MessageKindImage = "image"
@@ -44,19 +49,21 @@ type AttachmentInput struct {
 }
 
 type Message struct {
-	ID          string              `json:"id"`
-	RoomID      string              `json:"room_id"`
-	SenderID    string              `json:"sender_id"`
-	ClientID    *string             `json:"client_id,omitempty"`
-	Content     string              `json:"content"`
-	Kind        string              `json:"kind"`
-	Attachments []MessageAttachment `json:"attachments,omitempty"`
-	Reactions   []MessageReaction   `json:"reactions,omitempty"`
-	Replies     []MessageReply      `json:"replies,omitempty"`
-	ReplyTo     *MessageReplyTo     `json:"reply_to,omitempty"`
-	CreatedAt   time.Time           `json:"created_at"`
-	EditedAt    *time.Time          `json:"edited_at,omitempty"`
-	DeletedAt   *time.Time          `json:"deleted_at,omitempty"`
+	ID               string              `json:"id"`
+	RoomID           string              `json:"room_id"`
+	SenderID         string              `json:"sender_id"`
+	ClientID         *string             `json:"client_id,omitempty"`
+	Content          string              `json:"content"`
+	EncryptedContent *string             `json:"encrypted_content,omitempty"`
+	Kind             string              `json:"kind"`
+	Attachments      []MessageAttachment `json:"attachments,omitempty"`
+	Reactions        []MessageReaction   `json:"reactions,omitempty"`
+	Replies          []MessageReply      `json:"replies,omitempty"`
+	ReplyTo          *MessageReplyTo     `json:"reply_to,omitempty"`
+	CreatedAt        time.Time           `json:"created_at"`
+	EditedAt         *time.Time          `json:"edited_at,omitempty"`
+	DeletedAt        *time.Time          `json:"deleted_at,omitempty"`
+	ExpiresAt        *time.Time          `json:"expires_at,omitempty"`
 }
 
 type MessageReply struct {
@@ -66,9 +73,11 @@ type MessageReply struct {
 }
 
 type MessageReplyTo struct {
-	MessageID string `json:"message_id"`
-	SenderID  string `json:"sender_id"`
-	Content   string `json:"content"`
+	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
+	MessageID        string     `json:"message_id"`
+	SenderID         string     `json:"sender_id"`
+	Content          string     `json:"content"`
+	EncryptedContent *string    `json:"encrypted_content,omitempty"`
 }
 
 type MessageReaction struct {
@@ -79,11 +88,12 @@ type MessageReaction struct {
 }
 
 type SendMessageInput struct {
-	ClientID    *string           `json:"client_id,omitempty"`
-	Content     string            `json:"content"`
-	Kind        string            `json:"kind"`
-	Attachments []AttachmentInput `json:"attachments,omitempty"`
-	Reactions   []MessageReaction `json:"reactions,omitempty"`
+	ClientID         *string           `json:"client_id,omitempty"`
+	Content          string            `json:"content"`
+	EncryptedContent *string           `json:"encrypted_content,omitempty"`
+	Kind             string            `json:"kind"`
+	Attachments      []AttachmentInput `json:"attachments,omitempty"`
+	Reactions        []MessageReaction `json:"reactions,omitempty"`
 }
 
 type UploadMediaResult struct {
@@ -98,18 +108,43 @@ type UploadMediaResult struct {
 	DurationMs *int    `json:"duration_ms,omitempty"`
 }
 
+type EncryptionKey struct {
+	UserID    string    `json:"user_id"`
+	KeyID     string    `json:"key_id"`
+	PublicKey string    `json:"public_key"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type EncryptionDirectory struct {
+	MemberIDs      []string        `json:"member_ids"`
+	Keys           []EncryptionKey `json:"keys"`
+	HistoricalKeys []EncryptionKey `json:"historical_keys"`
+}
+
+type EncryptionRecipients struct {
+	SenderKeyID string
+	KeyIDs      map[string]struct{}
+}
+
+type RoomMember struct {
+	UserID string `json:"user_id"`
+	Role   string `json:"role"`
+}
+
 type Room struct {
-	ID             string     `json:"id"`
-	Type           string     `json:"type"`
-	Name           *string    `json:"name,omitempty"`
-	CreatedBy      string     `json:"created_by"`
-	MemberIDs      []string   `json:"member_ids"`
-	LastMessage    *Message   `json:"last_message,omitempty"`
-	UnreadCount    int64      `json:"unread_count"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
-	LastReadAt     *time.Time `json:"last_read_at,omitempty"`
-	PeerLastReadAt *time.Time `json:"peer_last_read_at,omitempty"`
+	ID                string       `json:"id"`
+	Type              string       `json:"type"`
+	Name              *string      `json:"name,omitempty"`
+	CreatedBy         string       `json:"created_by"`
+	MemberIDs         []string     `json:"member_ids"`
+	Members           []RoomMember `json:"members"`
+	MessageTTLSeconds int          `json:"message_ttl_seconds"`
+	LastMessage       *Message     `json:"last_message,omitempty"`
+	UnreadCount       int64        `json:"unread_count"`
+	CreatedAt         time.Time    `json:"created_at"`
+	UpdatedAt         time.Time    `json:"updated_at"`
+	LastReadAt        *time.Time   `json:"last_read_at,omitempty"`
+	PeerLastReadAt    *time.Time   `json:"peer_last_read_at,omitempty"`
 }
 
 type CreateRoomInput struct {

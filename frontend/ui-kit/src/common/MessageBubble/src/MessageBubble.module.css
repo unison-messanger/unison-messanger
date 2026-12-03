@@ -151,3 +151,9 @@
     font-size: 12px;
     opacity: 0.75;
 }
+
+.author {
+    margin: 0 0 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}

@@ -26,7 +26,6 @@ export const DesktopFriendsSearchView: FC<DesktopFriendsSearchViewProps> = ({
             className={styles.searchInput}
             type="search"
             value={query}
-            autoFocus
             autoComplete="off"
             placeholder={placeholder}
             aria-label={placeholder}

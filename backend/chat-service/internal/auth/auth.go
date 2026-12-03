@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"
@@ -21,19 +22,37 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
+type AccessChecker func(context.Context, string) (string, error)
+
 type Authenticator struct {
-	secret []byte
-	redis  *redis.Client
+	secret      []byte
+	redis       *redis.Client
+	checkAccess AccessChecker
 }
 
 func New(secret string, redisClient *redis.Client) *Authenticator {
 	return &Authenticator{secret: []byte(secret), redis: redisClient}
 }
 
+func (a *Authenticator) WithAccountAccess(check AccessChecker) *Authenticator {
+	a.checkAccess = check
+	return a
+}
+
 func (a *Authenticator) Verify(ctx context.Context, rawToken string) (Claims, error) {
 	var claims Claims
 	if err := token.Verify(rawToken, a.secret, &claims); err != nil || claims.UserID == "" {
 		return Claims{}, errors.New("invalid access token")
+	}
+
+	if a.checkAccess != nil {
+		checkCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		userID, err := a.checkAccess(checkCtx, rawToken)
+		if err != nil || userID != claims.UserID {
+			return Claims{}, errors.New("account access denied")
+		}
+		return claims, nil
 	}
 
 	hash := sha256.Sum256([]byte(rawToken))

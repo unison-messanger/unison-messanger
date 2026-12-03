@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 interface ChatSidebarHeaderProps {
     profile: UserProfile;
     onOpenProfile: () => void;
+    onCreateGroup: () => void;
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
 }
@@ -22,6 +23,8 @@ export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = (props) => {
         favoriteMessagesLabel={t('messenger.favoriteMessages')}
         settingsLabel={t('messenger.settings')}
         onOpenSettings={() => navigate('/settings')}
+        createGroupLabel={t('messenger.createGroup')}
+        onCreateGroup={props.onCreateGroup}
         searchPlaceholder={t('messenger.chatSearchPlaceholder')}
         searchQuery={props.searchQuery}
         onSearchQueryChange={props.onSearchQueryChange}

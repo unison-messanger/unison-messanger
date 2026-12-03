@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
+import type { FileEncryption } from '@/entities/message/lib/encryptionProtocol';
 import { fetchAttachmentBlob } from '@/entities/message/api/fetchAttachment';
 
 export function useAuthenticatedMediaUrl(
     roomId: string,
     attachmentId: string | undefined,
+    encryption?: FileEncryption,
+    mimeType?: string,
 ): string | null {
     const [url, setUrl] = useState<string | null>(null);
 
+    const key = encryption?.key;
+    const iv = encryption?.iv;
+
     useEffect(() => {
-        if (!attachmentId) {
-            setUrl(null);
-            return;
-        }
+        setUrl(null);
+        if (!attachmentId) return;
 
         let cancelled = false;
         let objectUrl: string | null = null;
 
-        void fetchAttachmentBlob(roomId, attachmentId)
+        void fetchAttachmentBlob(roomId, attachmentId, false, key && iv ? { key, iv } : undefined, mimeType)
             .then((blob) => {
                 if (cancelled) {
                     return;
@@ -36,7 +40,7 @@ export function useAuthenticatedMediaUrl(
                 URL.revokeObjectURL(objectUrl);
             }
         };
-    }, [roomId, attachmentId]);
+    }, [roomId, attachmentId, key, iv, mimeType]);
 
     return url;
 }

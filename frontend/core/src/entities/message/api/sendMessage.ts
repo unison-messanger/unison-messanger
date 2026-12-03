@@ -1,32 +1,20 @@
-import type { MessageKind } from '../model/types';
+import { activeEncryptionUser, encryptChatContent, type EncryptedAttachment } from '../lib/chatEncryption';
 import { chatRequest } from '@/shared/api';
 
-export type SendAttachmentInput = {
-    kind: Exclude<MessageKind, 'text'>;
-    mediaKey: string;
-    mimeType: string;
-    sizeBytes: number;
-    fileName?: string;
-    durationMs?: number;
-    width?: number;
-    height?: number;
-};
+export type SendAttachmentInput = EncryptedAttachment;
 
-type ApiCreatedMessage = {
-    id: string;
-};
+type ApiCreatedMessage = { id: string };
 
-export async function sendMessage(
-    chatId: string,
-    content: string,
-): Promise<{ id: string }> {
+export async function sendMessage(chatId: string, content: string): Promise<{ id: string }> {
+    const encryptedContent = await encryptChatContent(chatId, activeEncryptionUser(), content);
     const result = await chatRequest<ApiCreatedMessage>(
         `/v1/rooms/${encodeURIComponent(chatId)}/messages`,
         {
             method: 'POST',
             body: {
                 client_id: crypto.randomUUID(),
-                content,
+                content: '',
+                encrypted_content: encryptedContent,
                 kind: 'text',
             },
         },
@@ -36,27 +24,25 @@ export async function sendMessage(
 
 export async function sendMediaMessage(
     chatId: string,
-    kind: Exclude<MessageKind, 'text'>,
     attachments: SendAttachmentInput[],
     content = '',
 ): Promise<{ id: string }> {
+    const encryptedContent = await encryptChatContent(chatId, activeEncryptionUser(), content, attachments);
     const result = await chatRequest<ApiCreatedMessage>(
         `/v1/rooms/${encodeURIComponent(chatId)}/messages`,
         {
             method: 'POST',
             body: {
                 client_id: crypto.randomUUID(),
-                content,
-                kind,
-                attachments: attachments.map((attachment) => ({
-                    kind: attachment.kind,
+                content: '',
+                encrypted_content: encryptedContent,
+                kind: 'file',
+                attachments: attachments.map(attachment => ({
+                    kind: 'file',
                     media_key: attachment.mediaKey,
-                    mime_type: attachment.mimeType,
-                    size_bytes: attachment.sizeBytes,
-                    file_name: attachment.fileName,
-                    duration_ms: attachment.durationMs,
-                    width: attachment.width,
-                    height: attachment.height,
+                    mime_type: 'application/octet-stream',
+                    size_bytes: attachment.sizeBytes + 16,
+                    file_name: 'encrypted.bin',
                 })),
             },
         },

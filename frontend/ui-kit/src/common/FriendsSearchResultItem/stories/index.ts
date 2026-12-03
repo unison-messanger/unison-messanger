@@ -23,3 +23,6 @@ export const NewChat: Story = { args: { actionLabel: 'Start chat' } };
 export const Opening: Story = { args: { isOpening: true, disabled: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const LongText: Story = { args: { name: 'Alexandra Alexandra Alexandra Alexandra Alexandra', username: 'very_long_username_very_long_username' } };
+export const WithContactAction: Story = {
+    args: { contactAction: { label: 'Save contact', onSelect: fn() } },
+};

@@ -12,6 +12,7 @@ export const protobufPackage = "users.v1";
 
 export interface GetUserRequest {
   userId: string;
+  viewerUserId?: string | undefined;
 }
 
 export interface CreateProfileRequest {
@@ -39,6 +40,9 @@ export interface UpdateProfileRequest {
   username?: string | undefined;
   displayName?: string | undefined;
   bio?: string | undefined;
+  status?: string | undefined;
+  discoverable?: boolean | undefined;
+  showStatus?: boolean | undefined;
 }
 
 export interface SearchUsersRequest {
@@ -49,6 +53,26 @@ export interface SearchUsersRequest {
 
 export interface SearchUsersResponse {
   items: UserProfile[];
+}
+
+export interface ListContactsRequest {
+  userId: string;
+  cursor: string;
+}
+
+export interface ListContactsResponse {
+  items: UserProfile[];
+  nextCursor: string;
+}
+
+export interface SetContactRequest {
+  userId: string;
+  contactUserId: string;
+  saved: boolean;
+}
+
+export interface SetContactResponse {
+  contact: UserProfile | undefined;
 }
 
 export interface Avatar {
@@ -66,6 +90,9 @@ export interface UserProfile {
   createdAt: string;
   updatedAt: string;
   avatars: Avatar[];
+  status?: string | undefined;
+  discoverable?: boolean | undefined;
+  showStatus?: boolean | undefined;
 }
 
 export const USERS_V1_PACKAGE_NAME = "users.v1";
@@ -82,6 +109,10 @@ export interface UsersServiceClient {
   deleteAvatar(request: DeleteAvatarRequest): Observable<UserProfile>;
 
   searchUsers(request: SearchUsersRequest): Observable<SearchUsersResponse>;
+
+  listContacts(request: ListContactsRequest): Observable<ListContactsResponse>;
+
+  setContact(request: SetContactRequest): Observable<SetContactResponse>;
 }
 
 export interface UsersServiceController {
@@ -100,6 +131,14 @@ export interface UsersServiceController {
   searchUsers(
     request: SearchUsersRequest,
   ): Promise<SearchUsersResponse> | Observable<SearchUsersResponse> | SearchUsersResponse;
+
+  listContacts(
+    request: ListContactsRequest,
+  ): Promise<ListContactsResponse> | Observable<ListContactsResponse> | ListContactsResponse;
+
+  setContact(
+    request: SetContactRequest,
+  ): Promise<SetContactResponse> | Observable<SetContactResponse> | SetContactResponse;
 }
 
 export function UsersServiceControllerMethods() {
@@ -111,6 +150,8 @@ export function UsersServiceControllerMethods() {
       "deleteProfile",
       "deleteAvatar",
       "searchUsers",
+      "listContacts",
+      "setContact",
     ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);

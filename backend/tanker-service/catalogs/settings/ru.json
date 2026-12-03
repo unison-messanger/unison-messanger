@@ -3,5 +3,12 @@
     "back": "К чатам",
     "language": "Язык интерфейса",
     "languageHint": "Изменения применяются сразу и сохраняются на этом устройстве.",
-    "localeChangeError": "Не удалось загрузить переводы. Попробуйте ещё раз."
+    "localeChangeError": "Не удалось загрузить переводы. Попробуйте ещё раз.",
+    "settings.notifications.browserAlerts": "Уведомлять, когда вкладка в фоне",
+    "settings.notifications.hint": "Эти настройки действуют в этом браузере.",
+    "settings.notifications.permissionDenied": "Разрешите уведомления в настройках браузера.",
+    "settings.notifications.saveFailed": "Не удалось сохранить настройки уведомлений.",
+    "settings.notifications.title": "Уведомления",
+    "settings.notifications.unavailable": "Уведомления в этом браузере для сайта недоступны.",
+    "settings.notifications.unreadBadges": "Показывать счётчики непрочитанных"
 }

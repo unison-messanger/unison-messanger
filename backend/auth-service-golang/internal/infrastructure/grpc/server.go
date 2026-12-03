@@ -9,6 +9,7 @@ import (
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/modules/auth"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 	authv1 "github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/auth/v1"
+	moderationv1 "github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/moderation/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -33,6 +34,10 @@ func NewGRPCServer(address string, service auth.Application, options ...grpc.Ser
 	authv1.RegisterAuthServiceServer(server, auth.NewController(service, log))
 	reflection.Register(server)
 	return &GRPCServer{server: server, listener: listener, logger: log}, nil
+}
+
+func (s *GRPCServer) RegisterModeration(controller moderationv1.ModerationServiceServer) {
+	moderationv1.RegisterModerationServiceServer(s.server, controller)
 }
 
 func (s *GRPCServer) Start() error {

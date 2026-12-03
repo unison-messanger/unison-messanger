@@ -44,9 +44,10 @@ export class UsersRepository {
 			where: {
 				AND: [
 					{ id: { not: params.excludeUserId } },
-					{ username: { not: null } },
+					{ discoverable: true },
 					{
 						OR: [
+							{ id: { equals: query, mode: 'insensitive' } },
 							{
 								username: {
 									contains: query,
@@ -68,7 +69,7 @@ export class UsersRepository {
 					orderBy: { createdAt: 'desc' }
 				}
 			},
-			orderBy: { username: 'asc' },
+			orderBy: [{ username: 'asc' }, { id: 'asc' }],
 			take: params.limit
 		});
 	}
@@ -107,6 +108,34 @@ export class UsersRepository {
 	public async delete(id: string): Promise<User> {
 		return await this.prismaService.user.delete({
 			where: { id }
+		});
+	}
+
+	public async listContacts(ownerId: string, cursor: string, take: number) {
+		return this.prismaService.contact.findMany({
+			where: { ownerId, contactId: { gt: cursor } },
+			select: { contact: true },
+			orderBy: { contactId: 'asc' },
+			take
+		});
+	}
+
+	public async saveContact(ownerId: string, contactId: string) {
+		await this.prismaService.contact.createMany({
+			data: { ownerId, contactId },
+			skipDuplicates: true
+		});
+		return this.prismaService.user.findUniqueOrThrow({
+			where: { id: contactId }
+		});
+	}
+
+	public async removeContact(
+		ownerId: string,
+		contactId: string
+	): Promise<void> {
+		await this.prismaService.contact.deleteMany({
+			where: { ownerId, contactId }
 		});
 	}
 

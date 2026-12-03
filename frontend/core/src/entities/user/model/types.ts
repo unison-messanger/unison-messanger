@@ -10,6 +10,9 @@ export interface UserProfile {
     displayName: string;
     avatar: string;
     bio: string;
+    status?: string;
+    discoverable?: boolean;
+    showStatus?: boolean;
     createdAt: string;
     updatedAt: string;
     avatars: UserAvatar[];

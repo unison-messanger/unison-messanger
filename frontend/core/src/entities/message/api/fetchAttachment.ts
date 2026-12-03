@@ -1,3 +1,4 @@
+import { decryptFile, type FileEncryption } from '../lib/encryptionProtocol';
 import { getAccessToken } from 'auth/client';
 import { getChatApiBaseUrl } from '@/shared/config';
 
@@ -5,6 +6,8 @@ export async function fetchAttachmentBlob(
     roomId: string,
     attachmentId: string,
     download = false,
+    encryption?: FileEncryption,
+    mimeType = 'application/octet-stream',
 ): Promise<Blob> {
     const token = getAccessToken();
     const query = download ? '?download=1' : '';
@@ -19,15 +22,17 @@ export async function fetchAttachmentBlob(
     if (!response.ok) {
         throw new Error('Failed to load attachment');
     }
-    return response.blob();
+    const blob = await response.blob();
+    return encryption ? decryptFile(roomId, blob, encryption, mimeType) : blob;
 }
 
 export async function downloadAttachmentFile(
     roomId: string,
     attachmentId: string,
     fileName: string,
+    encryption?: FileEncryption,
 ): Promise<void> {
-    const blob = await fetchAttachmentBlob(roomId, attachmentId, true);
+    const blob = await fetchAttachmentBlob(roomId, attachmentId, true, encryption);
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = objectUrl;

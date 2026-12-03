@@ -12,6 +12,9 @@ export interface DesktopProfilePaneProps {
     avatarSrc?: string;
     usernameLabel?: string;
     bio?: string;
+    status?: string;
+    editLabel?: string;
+    onEdit?: () => void;
     title: string;
     closeLabel: string;
     open: boolean;
@@ -23,6 +26,9 @@ export const DesktopProfilePane: FC<DesktopProfilePaneProps> = ({
     avatarSrc,
     usernameLabel,
     bio,
+    status,
+    editLabel,
+    onEdit,
     title,
     closeLabel,
     open,
@@ -103,7 +109,9 @@ export const DesktopProfilePane: FC<DesktopProfilePaneProps> = ({
                     {usernameLabel ? (
                         <Text as="p" className={styles.username}>{usernameLabel}</Text>
                     ) : null}
+                    {status ? <Text as="p" className={styles.status}>{status}</Text> : null}
                     {bio ? <Text as="p" className={styles.bio}>{bio}</Text> : null}
+                    {onEdit && editLabel ? <Button onClick={onEdit} variant="secondary"><Text>{editLabel}</Text></Button> : null}
                 </div>
             </div>
         </section>

@@ -7,6 +7,9 @@ service AuthService {
   rpc VerifyOtp(VerifyOtpRequest) returns (VerifyOtpResponse);
   rpc Refresh(RefreshRequest) returns (RefreshResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc ManageSecondFactor(ManageSecondFactorRequest) returns (ManageSecondFactorResponse);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
 }
 
 message SendOtpRequest {
@@ -21,11 +24,15 @@ message SendOtpResponse {
 message VerifyOtpRequest {
   string phone = 1;
   string code = 2;
+  optional string challenge = 3;
+  optional string second_factor_code = 4;
+  optional string user_agent = 5;
 }
 
 message VerifyOtpResponse {
   string access_token = 1;
   string refresh_token = 2;
+  optional string second_factor_challenge = 3;
 }
 
 message RefreshRequest {
@@ -43,5 +50,42 @@ message LogoutRequest {
 }
 
 message LogoutResponse {
+  bool ok = 1;
+}
+
+message ManageSecondFactorRequest {
+  string access_token = 1;
+  string action = 2;
+  string code = 3;
+}
+
+message ManageSecondFactorResponse {
+  bool enabled = 1;
+  string setup_secret = 2;
+  repeated string recovery_codes = 3;
+}
+
+message ListSessionsRequest {
+  string access_token = 1;
+}
+
+message Session {
+  string id = 1;
+  string user_agent = 2;
+  string created_at = 3;
+  string last_seen_at = 4;
+  bool current = 5;
+}
+
+message ListSessionsResponse {
+  repeated Session sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string access_token = 1;
+  string session_id = 2;
+}
+
+message RevokeSessionResponse {
   bool ok = 1;
 }

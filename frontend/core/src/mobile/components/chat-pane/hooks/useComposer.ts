@@ -59,25 +59,10 @@ export function useComposer() {
                                     durationMs: prepared.durationMs,
                                 },
                             );
-                            groups[prepared.kind].push({
-                                kind: prepared.kind,
-                                mediaKey: uploaded.mediaKey,
-                                mimeType: uploaded.mimeType,
-                                sizeBytes: uploaded.sizeBytes,
-                                fileName: uploaded.fileName,
-                                width: uploaded.width,
-                                height: uploaded.height,
-                                durationMs: uploaded.durationMs,
-                            });
+                            groups[prepared.kind].push(uploaded);
                         } else {
                             const uploaded = await uploadChatMedia(chatId, item.file, 'file');
-                            groups.file.push({
-                                kind: 'file',
-                                mediaKey: uploaded.mediaKey,
-                                mimeType: uploaded.mimeType,
-                                sizeBytes: uploaded.sizeBytes,
-                                fileName: uploaded.fileName,
-                            });
+                            groups.file.push(uploaded);
                         }
                     }
 
@@ -87,7 +72,7 @@ export function useComposer() {
                         if (items.length === 0) {
                             continue;
                         }
-                        const created = await sendMediaMessage(chatId, kind, items, caption);
+                        const created = await sendMediaMessage(chatId, items, caption);
                         if (!createdMessageId) {
                             createdMessageId = created.id;
                         }

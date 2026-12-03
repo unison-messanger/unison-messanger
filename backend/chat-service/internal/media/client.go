@@ -191,3 +191,23 @@ func randomHex(n int) string {
 func escapeQuotes(value string) string {
 	return strings.ReplaceAll(value, `"`, `\"`)
 }
+
+func (c *Client) Delete(ctx context.Context, userID, key string) error {
+	if !c.Enabled() {
+		return fmt.Errorf("media client is not configured")
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.baseURL+"/files/"+strings.TrimLeft(key, "/"), nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Authorization", "Bearer "+c.issueServiceTicket(userID))
+	response, err := c.httpClient.Do(request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusNotFound && (response.StatusCode < 200 || response.StatusCode >= 300) {
+		return fmt.Errorf("media-service delete failed: %s", response.Status)
+	}
+	return nil
+}

@@ -12,6 +12,11 @@ export interface FriendsSearchResultItemProps {
     disabled?: boolean;
     isOpening?: boolean;
     onSelect: () => void;
+    contactAction?: {
+        label: string;
+        disabled?: boolean;
+        onSelect: () => void;
+    };
 }
 
 export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = ({
@@ -23,8 +28,9 @@ export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = ({
     disabled = false,
     isOpening = false,
     onSelect,
+    contactAction,
 }) => {
-    return (
+    const item = (
         <button
             type="button"
             className={styles.item}
@@ -41,4 +47,18 @@ export const FriendsSearchResultItem: FC<FriendsSearchResultItemProps> = ({
             </Text>
         </button>
     );
+
+    return contactAction ? (
+        <div className={styles.itemGroup}>
+            {item}
+            <button
+                type="button"
+                className={styles.contactAction}
+                disabled={contactAction.disabled}
+                onClick={contactAction.onSelect}
+            >
+                <Text>{contactAction.label}</Text>
+            </button>
+        </div>
+    ) : item;
 }

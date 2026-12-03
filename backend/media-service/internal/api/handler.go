@@ -45,7 +45,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /health", h.health)
 	mux.Handle("POST /files", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.upload)))
 	// Avatars and BDUI assets are public so <img src> works without Authorization.
-	// Other objects still require a valid JWT.
+	// Chat attachments are served only through the room membership check in chat-service.
 	mux.Handle("GET /files/{key...}", h.optionalAuthForNonAvatars(http.HandlerFunc(h.download)))
 	mux.Handle("DELETE /files/{key...}", h.requireAuth([]string{"media:service"}, http.HandlerFunc(h.delete)))
 	return h.cors(mux)
@@ -56,7 +56,7 @@ func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, MAX_UPLOAD_SIZE)
+	r.Body = http.MaxBytesReader(w, r.Body, MAX_UPLOAD_SIZE+1024*1024)
 	contentType := strings.TrimSpace(strings.Split(r.Header.Get("Content-Type"), ";")[0])
 	if !strings.HasPrefix(contentType, "multipart/") {
 		writeError(w, http.StatusUnsupportedMediaType, "multipart form required")
@@ -78,6 +78,10 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+	if header.Size > MAX_UPLOAD_SIZE {
+		writeError(w, http.StatusRequestEntityTooLarge, "file too large")
+		return
+	}
 
 	filename := storage.SanitizeKey(header.Filename)
 	key := strings.TrimSpace(r.FormValue("key"))
@@ -147,7 +151,11 @@ func (h *Handler) optionalAuthForNonAvatars(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		h.requireAuth(nil, next).ServeHTTP(w, r)
+		var scopes []string
+		if strings.HasPrefix(key, "chats/") {
+			scopes = []string{"media:service"}
+		}
+		h.requireAuth(scopes, next).ServeHTTP(w, r)
 	})
 }
 

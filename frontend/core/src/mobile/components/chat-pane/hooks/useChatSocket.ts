@@ -14,6 +14,7 @@ const PEER_TYPING_TIMEOUT_MS = 5000;
 interface UseChatSocketProps {
     chatId: string;
     onHistoryChanged: () => void;
+    onRoomChanged: (removed: boolean) => void;
     onMessageDeleted: (messageId: string) => void;
     onMessageRead: (readerId: string, readAt: string, messageId?: string) => void;
     onReactionUpdated: (messageId: string, userId: string, reaction: string | null, createdAt: string) => void;
@@ -24,6 +25,7 @@ interface UseChatSocketProps {
 export function useChatSocket({
     chatId,
     onHistoryChanged,
+    onRoomChanged,
     onMessageDeleted,
     onMessageRead,
     onReactionUpdated,
@@ -35,6 +37,7 @@ export function useChatSocket({
 
     // Event callbacks stay current without reconnecting on every render.
     const handleHistoryChanged = useEffectEvent(onHistoryChanged);
+    const handleRoomChanged = useEffectEvent(onRoomChanged);
     const handleMessageDeleted = useEffectEvent(onMessageDeleted);
     const handleMessageRead = useEffectEvent(onMessageRead);
     const handleReactionUpdated = useEffectEvent(onReactionUpdated);
@@ -91,9 +94,15 @@ export function useChatSocket({
                     return;
                 }
 
+                if (payload.data?.room_id === chatId &&
+                    (payload.type === 'room.updated' || payload.type === 'room.removed')) {
+                    handleRoomChanged(payload.type === 'room.removed');
+                    return;
+                }
+
                 if (
                     payload.type === 'ready' ||
-                    (payload.type === 'reply.updated' && payload.data?.room_id === chatId)
+                    ((payload.type === 'reply.updated' || payload.type === 'message.updated') && payload.data?.room_id === chatId)
                 ) {
                     handleHistoryChanged();
                     return;
