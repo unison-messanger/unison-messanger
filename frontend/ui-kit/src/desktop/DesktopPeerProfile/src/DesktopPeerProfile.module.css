@@ -1,0 +1,25 @@
+.dialog, .dialog * { box-sizing: border-box; }
+.dialog { position: fixed; inset: 0 0 0 auto; width: min(420px, 100vw); height: 100%; max-height: none; max-width: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--background); color: var(--foreground); font-family: var(--font-sans); box-shadow: -20px 0 70px rgb(0 0 0 / .18); }
+.dialog::backdrop { background: rgb(0 0 0 / .25); }
+.scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+.toolbar { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; height: 70px; margin-bottom: -70px; padding: 14px; pointer-events: none; }
+.roundButton { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid rgb(255 255 255 / .12); border-radius: 50%; background: color-mix(in srgb, var(--background) 65%, transparent); color: var(--foreground); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); cursor: pointer; pointer-events: auto; }
+.hero { position: relative; padding-top: 76px; transition: padding 440ms cubic-bezier(.22, 1, .36, 1); }
+.photo { width: 112px; height: 112px; margin: 0 auto; border-radius: 50%; overflow: hidden; transition: width 440ms cubic-bezier(.22, 1, .36, 1), height 440ms cubic-bezier(.22, 1, .36, 1), border-radius 440ms cubic-bezier(.22, 1, .36, 1); }
+.identity { max-height: 180px; transition: max-height 440ms cubic-bezier(.22, 1, .36, 1), padding 440ms cubic-bezier(.22, 1, .36, 1), opacity 180ms ease; padding: 18px 24px 24px; text-align: center; overflow: hidden; }
+.name { margin: 0; font-size: 27px; font-weight: 650; line-height: 1.2; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.presence { margin: 5px 0 0; font-size: 14px; line-height: 1.4; opacity: .7; }
+.actions { position: relative; z-index: 1; padding: 0 16px 20px; }
+.hero[data-expanded] { padding-top: 0; }
+.hero[data-expanded] .photo { width: 100%; height: 440px; border-radius: 0; }
+.hero[data-expanded] .identity { max-height: 0; padding: 0; opacity: 0; }
+.hero[data-expanded] .actions { --profile-icon-filter: brightness(0) invert(1); margin-top: -86px; color: white; }
+.information { display: grid; gap: 12px; padding: 16px 16px 20px; }
+.feedback { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; padding: 8px; text-align: center; font-size: 14px; color: var(--field-label); }
+.feedback button { min-height: 40px; padding: 8px 18px; border: 0; border-radius: 20px; color: var(--foreground); background: var(--button-ghost-hover); font: inherit; cursor: pointer; }
+.roundButton:focus-visible { outline: 2px solid #4c6fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .hero, .photo, .identity { transition: none; } }
+
+.dialog[data-expanded] .toolbar { padding-top: 30px; }
+.dialog[data-expanded] .roundButton { --icon-color: white; color: white; background: rgb(0 0 0 / .28); }
+.dialog[data-expanded] .roundButton > :first-child { filter: brightness(0) invert(1); }

@@ -1,0 +1,184 @@
+/* ─── Базовая панель ─────────────────────────────────────────────── */
+.sheet {
+  --drag-y: 0px;
+  --backdrop-k: 1;
+
+  position: fixed;
+  inset: auto 8px 8px;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  max-width: 480px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 18px 20px max(24px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  border-radius: 36px;
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow: 0 16px 60px rgb(0 0 0 / 25%);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
+}
+
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet[data-size='half'] { height: 50dvh; }
+.sheet[data-size='full'] {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: 100dvh;
+  border: none;
+  border-radius: 0;
+  padding-top: max(18px, env(safe-area-inset-top));
+}
+
+.body::-webkit-scrollbar { width: 8px; }
+.body::-webkit-scrollbar-track { background: transparent; }
+.body::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+.body::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--foreground) 32%, transparent);
+}
+
+.sheet::backdrop {
+  background-color: rgb(0 0 0 / calc(0.45 * var(--backdrop-k, 1)));
+}
+
+/* ─── Фазы жизненного цикла ──────────────────────────────────────── */
+.sheet.opening { animation: open 240ms cubic-bezier(.2, .8, .2, 1); }
+.sheet.opening::backdrop { animation: backdrop-open 240ms ease; }
+
+.sheet.dragging {
+  animation: none;
+  transition: none;
+  transform: translateY(var(--drag-y));
+}
+.sheet.dragging::backdrop { animation: none; transition: none; }
+
+.sheet.settling {
+  animation: none;
+  transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+  transform: translateY(0);
+}
+.sheet.settling::backdrop {
+  animation: none;
+  transition: background-color 240ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.sheet.closing { animation: close 200ms cubic-bezier(.4, 0, .6, 1) forwards; }
+.sheet.closing::backdrop { animation: backdrop-close 200ms ease forwards; }
+
+.sheet.closingDrag { animation: close-drag 240ms cubic-bezier(.3, .7, .4, 1) forwards; }
+.sheet.closingDrag::backdrop { animation: backdrop-close 240ms ease forwards; }
+
+/* ─── Составные части ────────────────────────────────────────────── */
+.handle {
+  width: 42px;
+  height: 5px;
+  margin: 2px auto 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.handle:active { cursor: grabbing; }
+
+.header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  flex-shrink: 0;
+}
+.headerSide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.headerCenter { min-width: 0; }
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.description {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--field-label);
+  font-size: 14px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: inherit;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.close:hover { background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.close:active { transform: scale(.92); }
+.close svg { display: block; }
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
+}
+
+.footer {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  flex-shrink: 0;
+}
+
+/* ─── Анимации ───────────────────────────────────────────────────── */
+@keyframes open {
+  from { opacity: 0; transform: translateY(calc(100% + 24px)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes close {
+  from { opacity: 1; transform: translateY(var(--drag-y)); }
+  to   { opacity: 0; transform: translateY(calc(100% + 24px)); }
+}
+@keyframes close-drag {
+  from { opacity: 1; transform: translateY(var(--drag-y)); }
+  to   { opacity: .4; transform: translateY(calc(100% + 24px)); }
+}
+@keyframes backdrop-open {
+  from { background-color: rgb(0 0 0 / 0); }
+  to   { background-color: rgb(0 0 0 / calc(0.45 * var(--backdrop-k, 1))); }
+}
+@keyframes backdrop-close {
+  from { background-color: rgb(0 0 0 / calc(0.45 * var(--backdrop-k, 1))); }
+  to   { background-color: rgb(0 0 0 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

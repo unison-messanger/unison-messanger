@@ -1,0 +1,11 @@
+import { createElement } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Text } from '../../Text/src';
+import { ProfileAttachments } from '../src';
+const meta = { title: 'Profile/ProfileAttachments', component: ProfileAttachments, args: { media: Array.from({ length: 9 }, (_, i) => ({ id: String(i), content: createElement('div', { style: { height: '100%', background: `hsl(${i * 34} 30% 50%)` } }) })), files: [{ id: 'file', content: createElement(Text, { children: 'Project.pdf' }) }], mediaLabel: 'Медиа', filesLabel: 'Файлы', emptyLabel: 'Вложений пока нет', loadingLabel: 'Загрузка…', errorLabel: 'Не удалось загрузить', moreLabel: 'Загрузить ещё', onLoadMore: () => {} } } satisfies Meta<typeof ProfileAttachments>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+export const Default: Story = {};
+export const Empty: Story = { args: { media: [], files: [] } };
+export const Failed: Story = { args: { media: [], error: true } };
+export const Loading: Story = { args: { media: [], loading: true } };

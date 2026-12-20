@@ -5,6 +5,7 @@ import { Search } from '../../../common/Search/src';
 import { Avatar } from '../../../common/Avatar/src';
 import { Text } from '../../../common/Text/src';
 import styles from './DesktopChatHeader.module.css';
+import type { ProfileOrigin } from '../../../common/lib/profileTransition';
 
 export interface DesktopChatHeaderProps {
     title: string;
@@ -14,11 +15,16 @@ export interface DesktopChatHeaderProps {
     searchHistoryLabel?: string;
     onOpenDetails?: () => void;
     detailsLabel?: string;
+    onOpenProfile?: (origin: ProfileOrigin) => void;
+    profileLabel?: string;
 }
 
-export const DesktopChatHeader: FC<DesktopChatHeaderProps> = ({ title, avatarUrl, indicator, onSearchHistory, searchHistoryLabel, onOpenDetails, detailsLabel }) => (
+export const DesktopChatHeader: FC<DesktopChatHeaderProps> = ({ title, avatarUrl, indicator, onSearchHistory, searchHistoryLabel, onOpenDetails, detailsLabel, onOpenProfile, profileLabel }) => (
     <header className={styles.header} data-chat-header="">
-        <Avatar src={avatarUrl} name={title} size={40} />
+        {onOpenProfile ? <button type="button" className={styles.avatarButton} aria-label={profileLabel ?? title}
+            onClick={event => onOpenProfile(event.currentTarget.getBoundingClientRect())}>
+            <Avatar src={avatarUrl} name={title} size={40} />
+        </button> : <Avatar src={avatarUrl} name={title} size={40} />}
         <div className={styles.headerMeta}>
             <Text as="h2" rows={1} className={styles.headerTitle}>{title}</Text>
             {indicator}

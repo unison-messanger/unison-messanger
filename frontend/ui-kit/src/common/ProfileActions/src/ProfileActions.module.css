@@ -1,0 +1,11 @@
+.actions { display: flex; gap: 8px; }
+.action { --icon-color: currentColor; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 66px; padding: 10px 4px; gap: 6px; border: 1px solid color-mix(in srgb, currentColor 5%, transparent); border-radius: 20px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; font: inherit; cursor: pointer; transition: background 160ms ease, transform 160ms ease; }
+.action > span { max-width: 100%; font-size: 12px; }
+.action svg { flex-shrink: 0; }
+.action > :first-child { filter: var(--profile-icon-filter, none); }
+.action:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.action:active { transform: scale(.95); }
+.action:disabled { opacity: .45; cursor: wait; }
+.action[aria-pressed='true'] { background: color-mix(in srgb, #4c6fff 22%, transparent); }
+.action:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .action { transition: none; } }

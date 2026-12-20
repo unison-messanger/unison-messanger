@@ -29,11 +29,8 @@ export function MobileChatSearchToolbar({
     canPrevious, canNext, onPrevious, onNext, onToggleList, onReturnLatest, calendar,
 }: MobileChatSearchToolbarProps) {
     const [showCalendar, setShowCalendar] = useState(false);
-    if (!searching) return onReturnLatest ? <Button variant="icon" className={`${styles.latest} liquidglass`}
-        aria-label={latestLabel} onClick={onReturnLatest}><ChevronLeft className={styles.down} width={25} height={25} /></Button> : null;
-
     return <>
-        <aside className={styles.toolbar}>
+        {searching ? <aside className={styles.toolbar}>
             {!listMode && counterLabel ? <div className={styles.arrows}>
                 <Button variant="icon" className={`${styles.arrow} liquidglass`} aria-label={previousLabel} disabled={!canPrevious} onClick={onPrevious}>
                     <ChevronLeft className={styles.down} width={25} height={25} />
@@ -43,7 +40,7 @@ export function MobileChatSearchToolbar({
                 </Button>
             </div> : null}
             <Button variant="ghost" className={`${styles.counter} liquidglass`} aria-label={calendar.title}
-                onClick={() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); setShowCalendar(true); }}>
+                onClick={() => setShowCalendar(true)}>
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                     <rect x="3" y="4" width="17" height="17" rx="4" /><path d="M7 2v5M16 2v5M3 10h17" />
                     <circle cx="14" cy="15" r="3" /><path d="m16.5 17.5 3.5 3.5" />
@@ -51,7 +48,8 @@ export function MobileChatSearchToolbar({
                 {counterLabel ? <Text className={styles.count} role="status" aria-busy={busy} title={busy ? busyLabel : undefined}>{counterLabel}</Text> : null}
             </Button>
             {onToggleList && counterLabel ? <Button variant="ghost" className={`${styles.toggle} liquidglass`} onClick={onToggleList}>{toggleLabel}</Button> : null}
-        </aside>
+        </aside> : onReturnLatest ? <Button variant="icon" className={`${styles.latest} liquidglass`}
+            aria-label={latestLabel} onClick={onReturnLatest}><ChevronLeft className={styles.down} width={25} height={25} /></Button> : null}
         {showCalendar ? <MobileChatSearchCalendar {...calendar} onClose={() => setShowCalendar(false)} /> : null}
     </>;
 }

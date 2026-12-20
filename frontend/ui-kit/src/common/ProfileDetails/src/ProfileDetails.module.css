@@ -1,0 +1,10 @@
+.details { margin: 0; padding: 0 18px; border-radius: 26px; background: color-mix(in srgb, var(--foreground) 5%, var(--background)); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 16px 0; }
+.row + .row { border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent); }
+.text { flex: 1; min-width: 0; }
+.label { margin: 0 0 5px; font-size: 13px; }
+.value, .link { margin: 0; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.link { color: #4c6fff; }
+.copy { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: #4c6fff; background: transparent; cursor: pointer; }
+.copy:hover { background: color-mix(in srgb, #4c6fff 10%, transparent); }
+.copy:focus-visible { outline: 2px solid currentColor; }

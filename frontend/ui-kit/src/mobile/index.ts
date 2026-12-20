@@ -17,6 +17,7 @@ export * from './MobileMessageComposer/src';
 export * from './MobileMessageList/src';
 export * from './MobileMessengerFrame/src';
 export * from './MobileProfilePane/src';
+export * from './MobilePeerProfile/src';
 export * from './MobileReactionMenu/src';
 export * from './OnboardingFormView/src';
 export * from './PhoneStep/src';

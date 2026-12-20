@@ -11,6 +11,7 @@ import { Avatar } from '../../../common/Avatar/src';
 import { ChevronLeft } from '../../../common/ChevronLeft/src';
 import { Text } from '../../../common/Text/src';
 import styles from './MobileChatHeader.module.css';
+import type { ProfileOrigin } from '../../../common/lib/profileTransition';
 
 const SEARCH_HOLD_MS = 500;
 const HOLD_MOVE_TOLERANCE = 10;
@@ -29,6 +30,8 @@ export interface MobileChatHeaderProps {
     onSearchChange?: (value: string) => void;
     onCloseSearch?: () => void;
     onOpenDetails?: () => void;
+    onOpenProfile?: (origin: ProfileOrigin) => void;
+    profileLabel?: string;
     detailsLabel?: string;
     backLabel: string;
     onBack?: () => void;
@@ -39,7 +42,7 @@ export const MobileChatHeader: FC<MobileChatHeaderProps> = ({
     title, avatarUrl, indicator, backLabel, onBack, backLink,
     onSearchHistory, searchHistoryLabel, isSearching = false, searchValue = '',
     searchPlaceholder = searchHistoryLabel, closeSearchLabel = backLabel,
-    onSearchChange, onCloseSearch, onOpenDetails, detailsLabel, clearSearchLabel = closeSearchLabel,
+    onSearchChange, onCloseSearch, onOpenDetails, onOpenProfile, profileLabel, detailsLabel, clearSearchLabel = closeSearchLabel,
 }) => {
     const [isHolding, setIsHolding] = useState(false);
     const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -129,8 +132,12 @@ export const MobileChatHeader: FC<MobileChatHeaderProps> = ({
                     {indicator}
                 </button>
                 <button type="button" className={`${styles.headerAvatar} liquidglass`}
-                    aria-label={detailsLabel ?? title} onClick={onOpenDetails} disabled={!onOpenDetails}>
-                    <Avatar src={avatarUrl} name={title} size={50} />
+                    aria-label={onOpenProfile ? profileLabel ?? title : detailsLabel ?? title}
+                    onClick={event => {
+                        if (onOpenProfile) onOpenProfile(event.currentTarget.getBoundingClientRect());
+                        else onOpenDetails?.();
+                    }} disabled={!onOpenProfile && !onOpenDetails}>
+                    <Avatar src={avatarUrl} name={title} size={42} />
                 </button>
             </div>
             <div className={styles.searchControls} inert={!isSearching} aria-hidden={!isSearching}
