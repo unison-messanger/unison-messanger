@@ -37,6 +37,7 @@ type AuditEvent = {
 type StatusOverview = {
   checkedAt: string;
   uptimeSeconds: number;
+  gateway?: { rssBytes: number; eventLoopUtilization: number; eventLoopWindowMs?: number };
   services: Array<{ service: string; status: "ok" | "unavailable"; durationMs?: number }>;
 };
 
@@ -138,7 +139,7 @@ function AccountsPanel({ client, revision, onSessionEnd, initialQuery }: PanelPr
   }
 
   async function change(account: Account, action: "block" | "unblock" | "delete") {
-    if (action === "delete" && !window.confirm(`Удалить учётную запись ${account.phone}?`)) return;
+    if (action === "delete" && !window.confirm(`Удалить учётную запись ${account.phone} вместе с профилем, контактами и аватарами? Отменить удаление нельзя.`)) return;
     setActionError("");
     setBusy(true);
     try {
@@ -146,10 +147,14 @@ function AccountsPanel({ client, revision, onSessionEnd, initialQuery }: PanelPr
       await client.request(path, action === "delete"
         ? { method: "DELETE" }
         : { method: "PATCH", body: { action } });
-      setUpdated((value) => value + 1);
     } catch (error) {
-      setActionError(errorText(error));
+      const interrupted = action === "delete" && (!(error instanceof ApiError) || error.status >= 500);
+      setActionError(interrupted
+        ? "Удаление не подтверждено. Проверьте статус аккаунта в списке. Если аккаунт заблокирован, повторите удаление после восстановления сервиса."
+        : errorText(error));
     } finally {
+      // Profile cleanup can fail after the account has already been blocked.
+      setUpdated((value) => value + 1);
       setBusy(false);
     }
   }
@@ -295,6 +300,14 @@ function HealthPanel({ client, revision, onSessionEnd }: PanelProps) {
       {!data ? <Loading error={error} /> : (
         <>
           <p>Последняя проверка {date(data.checkedAt)}. Шлюз работает {data.uptimeSeconds} с.</p>
+          {data.gateway && (
+            <p>
+              Память шлюза (RSS) {(data.gateway.rssBytes / 1024 ** 2).toLocaleString("ru", { maximumFractionDigits: 1 })} МиБ.
+              {" "}Занятость цикла событий {data.gateway.eventLoopWindowMs
+                ? `за последние ${(data.gateway.eventLoopWindowMs / 1000).toLocaleString("ru", { maximumFractionDigits: 1 })} с`
+                : "с запуска"} {data.gateway.eventLoopUtilization.toLocaleString("ru", { style: "percent", maximumFractionDigits: 2 })}.
+            </p>
+          )}
           <div className="table-scroll">
             <table>
               <thead><tr><th>Компонент</th><th>Состояние</th><th>Время ответа</th></tr></thead>

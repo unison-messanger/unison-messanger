@@ -41,25 +41,26 @@ export function useMessengerChats(viewerId?: string) {
     });
 
     useEffect(() => {
-        let active = true;
-        let latestRequest = 0;
+        let current: AbortController | undefined;
         const refresh = () => {
-            const request = ++latestRequest;
-            void listChats()
+            current?.abort();
+            current = new AbortController();
+            const { signal } = current;
+            void listChats(signal)
                 .then((items) => {
-                    if (active && request === latestRequest) setChats(items);
+                    if (!signal.aborted) setChats(items);
                 })
                 .catch(() => {
-                    if (active && request === latestRequest) setChats([]);
+                    if (!signal.aborted) setChats([]);
                 });
         };
         refresh();
         window.addEventListener(CHATS_CHANGED_EVENT, refresh);
         return () => {
-            active = false;
+            current?.abort();
             window.removeEventListener(CHATS_CHANGED_EVENT, refresh);
         };
-    }, []);
+    }, [viewerId]);
 
     useEffect(() => {
         const token = getAccessToken();

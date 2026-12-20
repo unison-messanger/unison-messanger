@@ -19,8 +19,9 @@ export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = (props) => {
         displayName={props.profile.displayName}
         avatarSrc={props.profile.avatar}
         onOpenProfile={props.onOpenProfile}
-        menuLabel={t('messenger.profile')}
-        favoriteMessagesLabel={t('messenger.favoriteMessages')}
+        menuLabel={t('messenger.navigation')}
+        contactsLabel={t('messenger.contacts')}
+        onOpenContacts={() => navigate('/contacts')}
         settingsLabel={t('messenger.settings')}
         onOpenSettings={() => navigate('/settings')}
         createGroupLabel={t('messenger.createGroup')}

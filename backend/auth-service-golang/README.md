@@ -41,6 +41,7 @@ make start
 | `POSTGRES_URI` | Если задан, имеет приоритет над всеми `DATABASE_*`; поддерживает параметры подключения, например `sslmode` |
 | `REDIS_USER`, `REDIS_PASSWORD` | По умолчанию пустые |
 | `REDIS_HOST`, `REDIS_PORT` | `localhost`, `6379` |
+| `REDIS_DB` | Индекс базы Redis для OTP и отозванных токенов, по умолчанию `0` |
 | `GRPC_HOST`, `GRPC_PORT` | `localhost`, `50051` |
 | `RMQ_URL`, `RMQ_QUEUE` | `amqp://guest:guest@localhost:5672`, `notifications_queue` |
 | `JWT_SECRET` | Обязателен, должен совпадать с gateway и остальными сервисами |

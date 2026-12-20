@@ -4,11 +4,11 @@ import { UnisonLogo } from '../src';
 import { Text } from '../../Text/src';
 
 const meta = {
-    title: 'Identity/UnisonLogo',
+    title: 'Identity/STREAM Logo',
     component: UnisonLogo,
     args: {
         size: 80,
-        title: 'Unison'
+        title: 'STREAM'
     },
     argTypes: {
         size: {

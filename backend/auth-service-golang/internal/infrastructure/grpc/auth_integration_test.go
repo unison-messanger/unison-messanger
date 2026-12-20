@@ -44,6 +44,7 @@ func TestAuthFlowIntegration(t *testing.T) {
 		id TEXT PRIMARY KEY, region TEXT NOT NULL,
 		phone TEXT NOT NULL CONSTRAINT accounts_phone_key UNIQUE,
 		is_phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+		blocked_at TIMESTAMPTZ,
 		created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP(3) NOT NULL
 	)`)

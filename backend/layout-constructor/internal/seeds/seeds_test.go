@@ -21,6 +21,10 @@ func TestDocumentsContainAllPublicationsWithConfiguredMediaURLs(t *testing.T) {
 		switch {
 		case document.GetAuth() != nil:
 			screen = "auth"
+			if brand := document.GetAuth().GetBrand(); brand.GetTitle() != "STREAM" || brand.GetAlt() != "STREAM" ||
+				!strings.Contains(document.GetAuth().GetPageTitle(), "STREAM") {
+				t.Fatal("login screen must use the STREAM name")
+			}
 			image := document.GetAuth().GetBrand().GetImage()
 			if image.Light != "https://cdn.example.test/assets/files/bdui/logo/unison-logo-light.svg" ||
 				image.Dark != "https://cdn.example.test/assets/files/bdui/logo/unison-logo-dark.svg" {
@@ -29,8 +33,8 @@ func TestDocumentsContainAllPublicationsWithConfiguredMediaURLs(t *testing.T) {
 		case document.GetHome() != nil:
 			screen = "home"
 			items := document.GetHome().GetBottomNavigation().GetItems()
-			if len(items) != 4 {
-				t.Fatalf("got %d initial navigation items, want 4", len(items))
+			if len(items) != 3 || items[0].Link != "/contacts" || items[1].Link != "/" || items[2].Link != "/settings" {
+				t.Fatalf("unexpected initial navigation: %v", items)
 			}
 			for _, item := range items {
 				image := item.GetImage()
@@ -76,10 +80,10 @@ func TestDocumentsAreIndependent(t *testing.T) {
 	}
 	first[0].GetAuth().Brand.Title = "Edited"
 	first[0].GetAuth().Brand.Image.Light = "https://edited.example.test/image.svg"
-	if second[0].GetAuth().Brand.Title != "Unison" {
+	if second[0].GetAuth().Brand.Title != "STREAM" {
 		t.Fatal("mutation affected another Documents call")
 	}
-	if first[2].GetAuth().Brand.Title != "Unison" {
+	if first[2].GetAuth().Brand.Title != "STREAM" {
 		t.Fatal("mutation affected another publication in the same result")
 	}
 	if got := second[0].GetAuth().Brand.Image.Light; got != "https://second.example.test/prefix/files/bdui/logo/unison-logo-light.svg" {

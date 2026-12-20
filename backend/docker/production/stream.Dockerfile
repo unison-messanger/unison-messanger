@@ -88,6 +88,9 @@ RUN test -n "$STREAM_DOMAIN" && npm ci \
     && test -f microfonts/auth/dist/remoteEntry.js \
     && test -f microfonts/settings/dist/remoteEntry.js
 
+COPY backend/docker/production/build-icons.cjs /tmp/build-icons.cjs
+RUN node /tmp/build-icons.cjs ui-kit/src/common/RemoteIcon/src/iconPaths.json /srv/files/bdui/icons
+
 FROM node-base AS web-runtime
 WORKDIR /srv/frontend/core
 COPY --from=web-build /srv/frontend/core/dist dist
@@ -118,7 +121,10 @@ FROM nginx:1.28-alpine AS edge
 COPY backend/docker/production/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=web-build /srv/frontend/microfonts/auth/dist/ /srv/microfrontends/auth/
 COPY --from=web-build /srv/frontend/microfonts/settings/dist/ /srv/microfrontends/settings/
+COPY --from=web-build /srv/files/bdui/icons/ /srv/files/bdui/icons/
 COPY frontend/ui-kit/src/common/assets/logo/ /srv/files/bdui/logo/
+COPY frontend/core/public/favicon-*.svg /srv/files/bdui/favicon/
+COPY frontend/core/public/wallpapers/ /srv/files/bdui/wallpapers/
 COPY frontend/ui-kit/src/common/assets/icons/ /tmp/stream-icons/
 RUN set -eu; \
     mkdir -p /srv/files/bdui/bottom-sheet; \

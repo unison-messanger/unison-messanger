@@ -23,15 +23,48 @@ Migrations run under a PostgreSQL advisory lock.
 
 Every `/v1/*` request requires `Authorization: Bearer <access-token>`.
 
-- `POST /v1/rooms`, `GET /v1/rooms`, `GET /v1/rooms/{id}`
+- `POST /v1/rooms`, `GET /v1/rooms?limit=50&cursor=...`, `GET /v1/rooms/{id}`
 - `PUT /v1/rooms/{id}/members/{userID}` with `{"role":"member"}` or `{"role":"admin"}`
 - `DELETE /v1/rooms/{id}/members/{userID}`
 - `PATCH /v1/rooms/{id}/settings` with `{"message_ttl_seconds":3600}`
 - `GET /v1/rooms/{id}/messages?limit=50&cursor=...`
+- `GET /v1/rooms/{id}/messages/stats` returns the visible message count and date bounds.
+- `GET /v1/rooms/{id}/messages/context?message_id=<uuid>` returns at most 100 messages around a visible message.
+- `GET /v1/rooms/{id}/messages/context?at=<RFC3339 timestamp>` finds the first visible message at/after the timestamp, falling back to the latest earlier message.
 - `POST /v1/rooms/{id}/messages`
 - `PATCH /v1/rooms/{id}/messages/{messageID}` edits the sender's text
 - `DELETE /v1/rooms/{id}/messages/{messageID}` with a `self` or `everyone` scope
 - `POST /v1/rooms/{id}/read`
+
+Send `{"scope":"self"}` to hide a message only for the current member.
+With `{"scope":"everyone"}`, either member of a direct chat may delete
+either person's messages. In groups, only the original group creator
+(`created_by`) may delete other people's messages. All other members,
+including group administrators, may delete only their own messages for
+everyone. Only the original sender may edit a text message in any room.
+
+Deletion uses HTTP. After a successful deletion the server publishes
+`message.deleted` with `room_id` and `message_id` over WebSocket to the
+affected user for `self`, or to every current room member for `everyone`.
+Deleting for everyone also removes attachment links and reactions in the
+same transaction. Unreferenced media objects are deleted asynchronously.
+
+Room and message lists return `next_cursor` while more results are available.
+Pass it as `cursor` on the next request. Rooms are sorted by the latest
+visible message time or the room creation time when there are no visible messages.
+
+Search statistics use a transactionally maintained room counter, initialized once
+by migration 15. They do not recount the room's complete history on each request.
+Indexed corrections exclude unprocessed expirations and the requesting member's
+hidden messages. Both search endpoints check current membership in direct and
+group rooms. Date/message jumps use indexed anchors and a bounded context window,
+without offsets or transferring the full conversation. The date timestamp comes
+from the client's local midnight, preserving timezone boundaries.
+
+Text search stays on the client for encrypted messages. The mobile UI scans
+history in cancellable, bounded pages and marks its match count as partial until
+the scan finishes. A whitespace query uses the server total without scanning the
+entire conversation. Result lists render a bounded batch and load more on demand.
 
 Group owners manage administrator roles. Owners and administrators manage
 ordinary members and the TTL. Either member of a direct room can set the TTL.

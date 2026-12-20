@@ -27,7 +27,7 @@ const meta = {
                         fontWeight: 'bold',
                         margin: 0
                     },
-                    children: 'Welcome to Unison'
+                    children: 'Welcome to STREAM'
                 }),
                 createElement(Text<'p'>, {
                     as: 'p',

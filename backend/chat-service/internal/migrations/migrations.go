@@ -64,6 +64,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool) error {
 		{version: 12, sql: mustSQL("012_message_hides.sql")},
 		{version: 13, sql: mustSQL("013_room_settings.sql")},
 		{version: 14, sql: mustSQL("014_encrypted_messages.sql")},
+		{version: 15, sql: mustSQL("015_message_search.sql")},
 	}
 	for _, item := range all {
 		var applied bool

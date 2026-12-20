@@ -64,7 +64,7 @@ npm run publish:auth -- --release v1
 
 Both commands build auth first. The publisher reads `backend/media-service/.env`; environment variables take precedence. Go 1.24 or newer must be available on `PATH` or at `/usr/local/go/bin/go`. The dry run prints the complete upload plan without contacting S3. Omitting `--release` creates a name from the UTC timestamp and artifact content hash.
 
-Publication uses a new `bdui/microfrontends/auth/releases/<release>/` prefix, rejects existing releases, preserves previous releases and uploads `remoteEntry.js` after its assets. After every release object passes verification, the publisher atomically replaces `bdui/microfrontends/auth/latest.json` with its versioned release manifest. Asset upload or verification failures leave the previous pointer active. The JSON result includes both the release's media proxy `remoteUrl` and `latestManifestUrl`. The bucket's existing private access policy stays in place. Source maps remain local unless `--include-source-maps` is explicitly supplied.
+Publication uses a new `bdui/microfrontends/auth/releases/<release>/` prefix, rejects existing releases, preserves previous releases and uploads `remoteEntry.js` after its assets. After every release object passes verification, the publisher atomically replaces `bdui/microfrontends/auth/latest.json` with its versioned release manifest. Asset upload or verification failures leave the previous pointer active. The JSON result includes both the release's media proxy `remoteUrl` and `latestManifestUrl`. The bucket's existing private access policy stays in place. Source maps are published by default alongside their JavaScript and CSS so the build's `sourceMappingURL` links resolve through the media service. Use `--include-source-maps=false` to omit them explicitly.
 
 To activate an already uploaded release without uploading or changing any release objects, use a matching local `dist` and an explicit release name from the media service directory:
 
@@ -74,7 +74,7 @@ go run ./cmd/publish-auth \
   --release existing-release-name --promote-existing
 ```
 
-This verifies every existing object's size, content type, cache policy and SHA-256 metadata against the local build before updating `latest.json`. A missing or mismatched object stops activation. Add `--dry-run` to inspect the plan and manifest without contacting S3.
+This verifies every existing object's size, content type, cache policy and SHA-256 metadata against the local build before updating `latest.json`. A missing or mismatched object stops activation. Add `--dry-run` to inspect the plan and manifest without contacting S3. For an older release published without source maps, also pass `--include-source-maps=false`. Existing releases are not backfilled; publish a new release to make source maps available.
 
 The deployed release is recorded in [`deployment.json`](./deployment.json). This checkout's `frontend/core/.env.local` uses `AUTH_REMOTE_MODE=auto` without a fixed release pin. Run the backend media service as usual, then run only `npm run dev` for the frontend. When no local auth server is available, core resolves `latest.json` and the media service serves that complete version from S3 under `/files/bdui/microfrontends/auth/releases/`.
 

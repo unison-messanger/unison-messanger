@@ -2,6 +2,7 @@ import { useId, useState, type FC } from 'react';
 import { useAppDispatch } from '@/app/store';
 import { setProfile, type UserProfile } from '@/entities/user';
 import { deleteAvatar, updateProfile, uploadAvatar } from '@/entities/user/api/manageProfile';
+import { isValidAvatar } from '@/entities/user/api/avatarFile';
 import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
 import { fileToAvatarDataUrl } from '@/features/onboarding/lib/fileToAvatarDataUrl';
 import { useTranslation } from '@/shared/i18n';
@@ -12,21 +13,19 @@ interface EditProfileDialogProps {
     onClose: () => void;
 }
 
-const MAX_FILE_BYTES = 32 * 1024 * 1024;
-
 export const EditProfileDialog: FC<EditProfileDialogProps> = ({ profile, onClose }) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const fieldId = useId();
     const [displayName, setDisplayName] = useState(profile.displayName);
-    const [bio, setBio] = useState(profile.bio);
+    const [bio, setBio] = useState(profile.bio ?? '');
     const [status, setStatus] = useState(profile.status ?? '');
     const [discoverable, setDiscoverable] = useState(profile.discoverable ?? true);
     const [showStatus, setShowStatus] = useState(profile.showStatus ?? true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const initials = displayName.trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0]).join('').toUpperCase();
-    const avatarId = profile.avatars.find(({ url }) => url === profile.avatar)?.id;
+    const avatarId = profile.avatars?.find(({ url }) => url === profile.avatar)?.id;
 
     const apply = async (save: () => Promise<UserProfile>, closeOnSuccess = false) => {
         if (pending) return;
@@ -45,7 +44,7 @@ export const EditProfileDialog: FC<EditProfileDialogProps> = ({ profile, onClose
     };
 
     const changeAvatar = (file: File) => {
-        if (!file.type.startsWith('image/') || file.size === 0 || file.size > MAX_FILE_BYTES) {
+        if (!isValidAvatar(file)) {
             setError('messenger.profileInvalidAvatar');
             return;
         }

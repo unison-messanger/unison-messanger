@@ -41,7 +41,7 @@ export async function getAuthStepLayout(
                 countrySelect.searchPlaceholder, countrySelect.emptyMessage,
                 countrySelect.openLabel, countrySelect.closeLabel,
             )) {
-            return layout;
+            return withCurrentBrand(layout);
         }
     } else {
         const { code } = layout;
@@ -49,9 +49,19 @@ export async function getAuthStepLayout(
             code.resend?.key === 'resendCode' && hasText(
                 code.label, code.hint, code.back.label, code.resend.label, code.resend.countdownLabel,
             ) && code.resend.countdownLabel.includes('{seconds}')) {
-            return layout;
+            return withCurrentBrand(layout);
         }
     }
 
     throw new Error('Incomplete auth step layout');
+}
+
+// Keep custom branding intact when using publications from before the rename.
+function withCurrentBrand(layout: AuthStepLayout): AuthStepLayout {
+    if (layout.brand.title !== 'Unison') return layout;
+    return {
+        ...layout,
+        pageTitle: layout.pageTitle.replace(/\bUnison\b/g, 'STREAM'),
+        brand: { ...layout.brand, title: 'STREAM', alt: 'STREAM' },
+    };
 }

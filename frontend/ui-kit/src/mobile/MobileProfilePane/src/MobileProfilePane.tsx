@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { Avatar } from '../../../common/Avatar/src';
 import { Button } from '../../../common/Button/src';
 import { Cross } from '../../../common/Cross/src';
@@ -36,6 +36,14 @@ export const MobileProfilePane: FC<MobileProfilePaneProps> = ({
 }) => {
     const [rendered, setRendered] = useState(open);
     const [entered, setEntered] = useState(open);
+    const pane = useRef<HTMLDialogElement>(null);
+
+    useEffect(() => {
+        const dialog = pane.current;
+        if (!dialog || !entered) return;
+        dialog.showModal();
+        return () => dialog.close();
+    }, [entered]);
 
     if (open && !rendered) {
         setRendered(true);
@@ -71,7 +79,12 @@ export const MobileProfilePane: FC<MobileProfilePaneProps> = ({
     }
 
     return (
-        <section
+        <dialog
+            ref={pane}
+            onCancel={event => {
+                event.preventDefault();
+                onClose();
+            }}
             className={[
                 styles.pane,
                 styles.overlay,
@@ -114,6 +127,6 @@ export const MobileProfilePane: FC<MobileProfilePaneProps> = ({
                     {onEdit && editLabel ? <Button onClick={onEdit} variant="secondary"><Text>{editLabel}</Text></Button> : null}
                 </div>
             </div>
-        </section>
+        </dialog>
     );
 };

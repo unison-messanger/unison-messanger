@@ -25,6 +25,19 @@ export class AccountAccessClient implements OnModuleInit {
 		);
 	}
 
+	public async activeAccountIds(accessToken: string, userIds: string[]) {
+		if (!userIds.length) return new Set<string>();
+		const result = await this.request(
+			this.service.checkAccess({ accessToken, candidates: { userIds } })
+		);
+		// During a rolling upgrade older Auth instances omit this field.
+		// Never expose unchecked profiles as a fallback.
+		if (!result.activeAccounts) {
+			throw new ServiceUnavailableException('Account status unavailable');
+		}
+		return new Set(result.activeAccounts.userIds ?? []);
+	}
+
 	public request<Response>(
 		response: Observable<Response>
 	): Promise<Response> {

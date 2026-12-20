@@ -18,7 +18,8 @@ Gateway вызывает auth, users, layout-constructor и [tanker-service](tan
 Подготовьте `.env`, базы и зависимости сервисов согласно их README;
 контракты и запуск gateway описаны в [gateway-service/README.md](gateway-service/README.md).
 
-Из корня репозитория:
+На macOS при использовании Colima сначала выполните `colima start`.
+Затем из корня репозитория выполните команды
 
 ```sh
 yarn --cwd backend docker:up

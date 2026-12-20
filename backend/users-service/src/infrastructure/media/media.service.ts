@@ -1,9 +1,8 @@
-import { createHmac, randomUUID } from 'node:crypto';
-
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
 import { RpcStatus } from '@unison-messanger/common';
+import { createHmac, randomUUID } from 'node:crypto';
 
 import type { AllConfigs } from '@/config';
 
@@ -22,7 +21,9 @@ export class MediaService {
 		key: string,
 		file: Express.Multer.File
 	): Promise<MediaUploadResult> {
-		const baseUrl = this.configService.get('media.baseUrl', { infer: true });
+		const baseUrl = this.configService.get('media.baseUrl', {
+			infer: true
+		});
 		const form = new FormData();
 
 		form.append(
@@ -67,13 +68,16 @@ export class MediaService {
 	}
 
 	public async delete(userId: string, key: string): Promise<void> {
-		const baseUrl = this.configService.get('media.baseUrl', { infer: true });
+		const baseUrl = this.configService.get('media.baseUrl', {
+			infer: true
+		});
 
 		let response: Response;
 
 		try {
 			response = await fetch(`${baseUrl}/files/${key}`, {
 				method: 'DELETE',
+				signal: AbortSignal.timeout(10_000),
 				headers: {
 					Authorization: `Bearer ${this.issueServiceTicket(userId)}`
 				}
@@ -99,7 +103,9 @@ export class MediaService {
 	}
 
 	private issueServiceTicket(userId: string): string {
-		const secret = this.configService.get('media.jwtSecret', { infer: true });
+		const secret = this.configService.get('media.jwtSecret', {
+			infer: true
+		});
 		const now = Math.floor(Date.now() / 1000);
 		const header = base64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
 		const payload = base64Url(

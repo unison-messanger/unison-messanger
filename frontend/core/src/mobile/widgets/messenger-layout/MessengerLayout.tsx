@@ -32,7 +32,7 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
     const [isGroupDialogOpened, setGroupDialogOpened] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const isSearchActive = searchQuery.trim().length > 0;
-    const isFriendsSearch = pathname.startsWith('/friends');
+    const isFriendsSearch = pathname.startsWith('/friends') || pathname === '/contacts';
     const showPane = Boolean(activeChatId) || isFriendsSearch || pathname === '/settings';
 
     return (

@@ -42,6 +42,7 @@ func TestAccountRepositoryPostgres(t *testing.T) {
 		region TEXT NOT NULL,
 		phone TEXT NOT NULL CONSTRAINT accounts_phone_key UNIQUE,
 		is_phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+		blocked_at TIMESTAMPTZ,
 		created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP(3) NOT NULL
 	)`)
@@ -141,6 +142,17 @@ func TestAccountRepositoryPostgres(t *testing.T) {
 		}
 		if !reflect.DeepEqual(stored, verified) {
 			t.Fatalf("persisted account = %#v, want %#v", stored, verified)
+		}
+	})
+
+	t.Run("blocked account", func(t *testing.T) {
+		if _, err := conn.Exec(ctx, "UPDATE accounts SET blocked_at = NOW() WHERE id = $1", created.ID); err != nil {
+			t.Fatal(err)
+		}
+		for _, operation := range []func(context.Context, string) (*domain.Account, error){repository.FindByPhone, repository.VerifyPhone} {
+			if account, err := operation(ctx, created.Phone); account != nil || !errors.Is(err, domain.ErrAccountNotFound) {
+				t.Fatalf("blocked account = %#v, %v; want nil, ErrAccountNotFound", account, err)
+			}
 		}
 	})
 

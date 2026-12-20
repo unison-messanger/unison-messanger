@@ -1,64 +1,48 @@
-import { BadRequestException } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
-import { RpcStatus } from '@unison-messanger/common';
-import { extname } from 'path';
-import type { Request } from 'express';
+import { BadRequestException, FileTypeValidator } from '@nestjs/common';
+import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+import { extname } from 'node:path';
 
-const ALLOWED_MIME_TYPES = new Set([
-	'image/jpeg',
-	'image/png',
-	'image/webp',
-	'image/gif'
+const MAX_AVATAR_BYTES = 32 * 1024 * 1024;
+const MIME_BY_EXTENSION = new Map([
+	['.jpg', 'image/jpeg'],
+	['.jpeg', 'image/jpeg'],
+	['.png', 'image/png'],
+	['.webp', 'image/webp'],
+	['.gif', 'image/gif']
 ]);
 
-const ALLOWED_EXTENSIONS = new Set([
-	'.jpg',
-	'.jpeg',
-	'.png',
-	'.webp',
-	'.gif'
-]);
-
-export function isAvatarImage(file: Express.Multer.File): boolean {
-	const extension = extname(file.originalname).toLowerCase();
-
-	return (
-		ALLOWED_MIME_TYPES.has(file.mimetype) &&
-		ALLOWED_EXTENSIONS.has(extension)
+function avatarMimeType(
+	file: Pick<Express.Multer.File, 'originalname' | 'mimetype'>
+) {
+	const mime = MIME_BY_EXTENSION.get(
+		extname(file.originalname).toLowerCase()
 	);
+	return mime === file.mimetype ? mime : undefined;
 }
 
-export function assertAvatarImage(file: Express.Multer.File): void {
-	if (!isAvatarImage(file)) {
-		throw new RpcException({
-			code: RpcStatus.INVALID_ARGUMENT,
-			message: 'Only JPEG, PNG, WebP and GIF images are allowed'
-		});
+export const avatarUploadOptions: MulterOptions = {
+	// Busboy emits its limit event when the file reaches the configured size.
+	limits: { files: 1, fileSize: MAX_AVATAR_BYTES + 1 },
+	fileFilter(_request, file, callback) {
+		if (!avatarMimeType(file)) {
+			callback(new BadRequestException('Invalid avatar format'), false);
+			return;
+		}
+		callback(null, true);
 	}
-}
+};
 
-export function assertAvatarImageHttp(file: Express.Multer.File): void {
-	if (!isAvatarImage(file)) {
-		throw new BadRequestException(
-			'Only JPEG, PNG, WebP and GIF images are allowed'
-		);
-	}
-}
-
-export function avatarFileFilter(
-	_req: Request,
-	file: Express.Multer.File,
-	callback: (error: Error | null, acceptFile: boolean) => void
-): void {
-	if (!isAvatarImage(file)) {
-		callback(
-			new BadRequestException(
-				'Only JPEG, PNG, WebP and GIF images are allowed'
-			),
-			false
-		);
-		return;
+export async function assertAvatarImage(file: Express.Multer.File) {
+	const mime = avatarMimeType(file);
+	if (!mime || !file.size || file.size > MAX_AVATAR_BYTES) {
+		throw new BadRequestException('Invalid avatar format or size');
 	}
 
-	callback(null, true);
+	// Multer checks the headers. Verify the actual bytes as well.
+	const validator = new FileTypeValidator({
+		fileType: new RegExp(`^${mime}$`)
+	});
+	if (!(await validator.isValid(file))) {
+		throw new BadRequestException('Invalid avatar image');
+	}
 }

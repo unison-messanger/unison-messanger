@@ -13,7 +13,7 @@ export function isFriendsSearchQueryReady(query: string): boolean {
 }
 
 export function chatMatchesFriendsSearchQuery(
-    chat: Pick<Chat, 'title' | 'peerUsername'>,
+    chat: Pick<Chat, 'title' | 'peerUsername' | 'peerUserId'>,
     query: string,
 ): boolean {
     const normalized = normalizeFriendsSearchQuery(query);
@@ -25,7 +25,7 @@ export function chatMatchesFriendsSearchQuery(
     const title = chat.title.toLowerCase();
     const username = (chat.peerUsername ?? '').toLowerCase();
 
-    return title.includes(normalized) || username.includes(normalized);
+    return chat.peerUserId.toLowerCase() === normalized || title.includes(normalized) || username.includes(normalized);
 }
 
 export function filterChatsByFriendsSearchQuery(chats: Chat[], query: string): Chat[] {

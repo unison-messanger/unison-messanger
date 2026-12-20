@@ -51,7 +51,7 @@ export const WithCounter: Story = {
 
 export const AtCharacterLimit: Story = {
     args: {
-        value: 'Hello, Unison!',
+        value: 'Hello, STREAM!',
         maxLength: 14,
         showCounter: true
     }

@@ -1,9 +1,8 @@
-import { useEffect, useId, useRef, useState, type FC } from 'react';
-import { listMessagePage } from '@/entities/message/api/listMessages';
-import { getExpiredMessageIds, nextMessageExpiry, removeMessages, scheduleExpiry } from '@/entities/chat-pane/lib/messageExpiry';
-import type { Message } from '@/entities/message';
+import { useId, useState, type FC } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { Button, ChatDialog, ChatDialogRow, Field, Text } from '@unison-messanger/ui-kit';
+import { searchHistory } from './historySearch';
+import { useChatHistorySearch } from './useChatHistorySearch';
 
 interface HistorySearchDialogProps {
     chatId: string;
@@ -14,66 +13,10 @@ export const HistorySearchDialog: FC<HistorySearchDialogProps> = ({ chatId, onCl
     const { t, locale } = useTranslation();
     const inputId = useId();
     const [query, setQuery] = useState('');
-    const [history, setHistory] = useState<Message[]>([]);
-    const [cursor, setCursor] = useState<string | null>(null);
-    const [loaded, setLoaded] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
-    const request = useRef(0);
+    const { history, cursor, loaded, loading, error, loadMore } = useChatHistorySearch(chatId);
 
-    useEffect(() => {
-        const version = ++request.current;
-        void listMessagePage(chatId).then(
-            ({ messages, nextCursor }) => {
-                if (request.current !== version) return;
-                setHistory(removeMessages(messages, getExpiredMessageIds(messages)));
-                setCursor(nextCursor);
-                setLoaded(true);
-                setLoading(false);
-            },
-            () => {
-                if (request.current !== version) return;
-                setError(true);
-                setLoading(false);
-            },
-        );
-        return () => { request.current += 1; };
-    }, [chatId]);
-
-    useEffect(() => {
-        const next = nextMessageExpiry(history);
-        if (next === null) return;
-        return scheduleExpiry(next, () => setHistory((items) =>
-            removeMessages(items, getExpiredMessageIds(items)),
-        ));
-    }, [history]);
-
-    const loadMore = async () => {
-        if (loading || (loaded && !cursor)) return;
-        const version = ++request.current;
-        setLoading(true);
-        setError(false);
-        try {
-            const { messages, nextCursor } = await listMessagePage(chatId, cursor ?? undefined);
-            if (request.current !== version) return;
-            setHistory((items) => {
-                const merged = [...messages, ...items];
-                return removeMessages(merged, getExpiredMessageIds(merged));
-            });
-            setCursor(nextCursor);
-            setLoaded(true);
-        } catch {
-            if (request.current === version) setError(true);
-        } finally {
-            if (request.current === version) setLoading(false);
-        }
-    };
-
-    const normalized = query.trim().toLocaleLowerCase(locale);
-    const matches = normalized ? history.filter(({ content, attachments, expiresAt, decryptionUnavailable }) =>
-        !decryptionUnavailable && (!expiresAt || Date.parse(expiresAt) > Date.now()) &&
-        (content.toLocaleLowerCase(locale).includes(normalized) ||
-            attachments.some(({ fileName }) => fileName?.toLocaleLowerCase(locale).includes(normalized)))) : [];
+    const normalized = query.trim();
+    const matches = searchHistory(history, normalized, locale);
     const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
     return (

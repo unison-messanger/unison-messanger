@@ -73,6 +73,8 @@ func (a *API) Routes(
 	protected.HandleFunc("PUT /v1/encryption/keys/{keyID}", a.registerEncryptionKey)
 	protected.HandleFunc("DELETE /v1/encryption/keys/{keyID}", a.revokeEncryptionKey)
 	protected.HandleFunc("GET /v1/rooms/{roomID}/messages", a.listMessages)
+	protected.HandleFunc("GET /v1/rooms/{roomID}/messages/stats", a.messageSearchStats)
+	protected.HandleFunc("GET /v1/rooms/{roomID}/messages/context", a.messageContext)
 	protected.HandleFunc("POST /v1/rooms/{roomID}/messages", a.sendMessage)
 	protected.HandleFunc("PATCH /v1/rooms/{roomID}/messages/{messageID}", a.editMessage)
 	protected.HandleFunc("DELETE /v1/rooms/{roomID}/messages/{messageID}", a.deleteMessage)
@@ -105,6 +107,7 @@ func (a *API) listRooms(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		auth.UserID(r.Context()),
 		queryInt(r, "limit"),
+		r.URL.Query().Get("cursor"),
 	)
 	if err != nil {
 		a.writeServiceError(w, err)
@@ -126,6 +129,25 @@ func (a *API) listMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+func (a *API) messageSearchStats(w http.ResponseWriter, r *http.Request) {
+	result, err := a.service.MessageSearchStats(r.Context(), auth.UserID(r.Context()), r.PathValue("roomID"))
+	if err != nil {
+		a.writeServiceError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, result)
+}
+
+func (a *API) messageContext(w http.ResponseWriter, r *http.Request) {
+	result, err := a.service.MessageContext(r.Context(), auth.UserID(r.Context()), r.PathValue("roomID"),
+		r.URL.Query().Get("message_id"), r.URL.Query().Get("at"))
+	if err != nil {
+		a.writeServiceError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, result)
 }
 
 func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
@@ -254,12 +276,17 @@ func (a *API) addReply(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &input) {
 		return
 	}
+	parentID := r.PathValue("messageID")
+	if input.MessageID != "" && input.MessageID != parentID {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "message id does not match request path"})
+		return
+	}
 
 	reply, err := a.service.AddReply(
 		r.Context(),
 		auth.UserID(r.Context()),
 		r.PathValue("roomID"),
-		input.MessageID,
+		parentID,
 		input.ReplyID,
 	)
 	if err != nil {

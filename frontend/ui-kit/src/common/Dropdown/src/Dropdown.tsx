@@ -21,6 +21,9 @@ type DropdownSide = 'bottom' | 'top';
 const VIEWPORT_PADDING = 8;
 const PANEL_GAP = 8;
 
+const enabledItems = (panel: HTMLDivElement) =>
+    Array.from(panel.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+
 export interface DropdownProps {
     trigger: ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>;
     children: ReactNode;
@@ -46,6 +49,8 @@ export const Dropdown: FC<DropdownProps> = ({
     const rootRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const menuId = useId();
+    const triggerId = trigger.props.id ?? `${menuId}-trigger`;
+    const openAtEnd = useRef(false);
 
     const setOpen = (next: boolean) => {
         if (!isControlled) {
@@ -55,6 +60,12 @@ export const Dropdown: FC<DropdownProps> = ({
     };
 
     const toggle = () => setOpen(!isOpen);
+
+    useLayoutEffect(() => {
+        if (!isOpen || !panelRef.current) return;
+        const items = enabledItems(panelRef.current);
+        (items[openAtEnd.current ? items.length - 1 : 0] ?? panelRef.current).focus();
+    }, [isOpen]);
 
     useLayoutEffect(() => {
         if (!isOpen) {
@@ -138,6 +149,8 @@ export const Dropdown: FC<DropdownProps> = ({
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
+                event.preventDefault();
+                document.getElementById(triggerId)?.focus();
                 close();
             }
         };
@@ -149,15 +162,24 @@ export const Dropdown: FC<DropdownProps> = ({
             document.removeEventListener('pointerdown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isOpen, isControlled, onOpenChange]);
+    }, [isOpen, isControlled, onOpenChange, triggerId]);
 
     const triggerNode = cloneElement(trigger, {
+        id: triggerId,
         'aria-expanded': isOpen,
         'aria-haspopup': 'menu',
-        'aria-controls': menuId,
+        'aria-controls': isOpen ? menuId : undefined,
+        onKeyDown: event => {
+            trigger.props.onKeyDown?.(event);
+            if (event.defaultPrevented || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            openAtEnd.current = event.key === 'ArrowUp';
+            setOpen(true);
+        },
         onClick: (event: MouseEvent<HTMLButtonElement>) => {
             trigger.props.onClick?.(event);
             if (!event.defaultPrevented) {
+                openAtEnd.current = false;
                 toggle();
             }
         },
@@ -172,6 +194,9 @@ export const Dropdown: FC<DropdownProps> = ({
             onClick: (event: MouseEvent<HTMLButtonElement>) => {
                 child.props.onClick?.(event);
                 if (!event.defaultPrevented) {
+                    if (panelRef.current?.contains(document.activeElement)) {
+                        document.getElementById(triggerId)?.focus();
+                    }
                     setOpen(false);
                 }
             },
@@ -181,6 +206,11 @@ export const Dropdown: FC<DropdownProps> = ({
     return (
         <div
             ref={rootRef}
+            onBlur={event => {
+                if (isOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                    setOpen(false);
+                }
+            }}
             className={[styles.root, className].filter(Boolean).join(' ')}
         >
             {triggerNode}
@@ -196,6 +226,18 @@ export const Dropdown: FC<DropdownProps> = ({
                             : styles.alignStart,
                     ].join(' ')}
                     role="menu"
+                    aria-labelledby={triggerId}
+                    tabIndex={-1}
+                    onKeyDown={event => {
+                        const { key } = event;
+                        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+                        event.preventDefault();
+                        const items = enabledItems(event.currentTarget);
+                        const current = items.findIndex(item => item === document.activeElement);
+                        const next = key === 'Home' ? 0 : key === 'End' ? items.length - 1
+                            : (current + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                        items[next]?.focus();
+                    }}
                 >
                     {items}
                 </div>

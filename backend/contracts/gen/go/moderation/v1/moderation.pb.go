@@ -22,8 +22,10 @@ const (
 )
 
 type CheckAccessRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// When requested, check up to 50 profiles in the same authenticated call.
+	Candidates    *AccountIds `protobuf:"bytes,2,opt,name=candidates,proto3,oneof" json:"candidates,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -65,12 +67,21 @@ func (x *CheckAccessRequest) GetAccessToken() string {
 	return ""
 }
 
+func (x *CheckAccessRequest) GetCandidates() *AccountIds {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
 type CheckAccessResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Admin         bool                   `protobuf:"varint,2,opt,name=admin,proto3" json:"admin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Admin  bool                   `protobuf:"varint,2,opt,name=admin,proto3" json:"admin,omitempty"`
+	// Only present for a candidates request. No reasons for exclusion are exposed.
+	ActiveAccounts *AccountIds `protobuf:"bytes,3,opt,name=active_accounts,json=activeAccounts,proto3,oneof" json:"active_accounts,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CheckAccessResponse) Reset() {
@@ -117,6 +128,57 @@ func (x *CheckAccessResponse) GetAdmin() bool {
 	return false
 }
 
+func (x *CheckAccessResponse) GetActiveAccounts() *AccountIds {
+	if x != nil {
+		return x.ActiveAccounts
+	}
+	return nil
+}
+
+type AccountIds struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserIds       []string               `protobuf:"bytes,1,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountIds) Reset() {
+	*x = AccountIds{}
+	mi := &file_moderation_v1_moderation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountIds) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountIds) ProtoMessage() {}
+
+func (x *AccountIds) ProtoReflect() protoreflect.Message {
+	mi := &file_moderation_v1_moderation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountIds.ProtoReflect.Descriptor instead.
+func (*AccountIds) Descriptor() ([]byte, []int) {
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AccountIds) GetUserIds() []string {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
 type CreateReportRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
@@ -128,7 +190,7 @@ type CreateReportRequest struct {
 
 func (x *CreateReportRequest) Reset() {
 	*x = CreateReportRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[2]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -140,7 +202,7 @@ func (x *CreateReportRequest) String() string {
 func (*CreateReportRequest) ProtoMessage() {}
 
 func (x *CreateReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[2]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -153,7 +215,7 @@ func (x *CreateReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReportRequest.ProtoReflect.Descriptor instead.
 func (*CreateReportRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{2}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateReportRequest) GetAccessToken() string {
@@ -186,7 +248,7 @@ type CreateReportResponse struct {
 
 func (x *CreateReportResponse) Reset() {
 	*x = CreateReportResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[3]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +260,7 @@ func (x *CreateReportResponse) String() string {
 func (*CreateReportResponse) ProtoMessage() {}
 
 func (x *CreateReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[3]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +273,7 @@ func (x *CreateReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReportResponse.ProtoReflect.Descriptor instead.
 func (*CreateReportResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{3}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateReportResponse) GetId() string {
@@ -232,7 +294,7 @@ type ListAccountsRequest struct {
 
 func (x *ListAccountsRequest) Reset() {
 	*x = ListAccountsRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[4]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -244,7 +306,7 @@ func (x *ListAccountsRequest) String() string {
 func (*ListAccountsRequest) ProtoMessage() {}
 
 func (x *ListAccountsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[4]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -257,7 +319,7 @@ func (x *ListAccountsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAccountsRequest.ProtoReflect.Descriptor instead.
 func (*ListAccountsRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{4}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListAccountsRequest) GetAccessToken() string {
@@ -294,7 +356,7 @@ type AccountSummary struct {
 
 func (x *AccountSummary) Reset() {
 	*x = AccountSummary{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[5]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -306,7 +368,7 @@ func (x *AccountSummary) String() string {
 func (*AccountSummary) ProtoMessage() {}
 
 func (x *AccountSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[5]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -319,7 +381,7 @@ func (x *AccountSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSummary.ProtoReflect.Descriptor instead.
 func (*AccountSummary) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{5}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AccountSummary) GetId() string {
@@ -367,7 +429,7 @@ type ListAccountsResponse struct {
 
 func (x *ListAccountsResponse) Reset() {
 	*x = ListAccountsResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[6]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -379,7 +441,7 @@ func (x *ListAccountsResponse) String() string {
 func (*ListAccountsResponse) ProtoMessage() {}
 
 func (x *ListAccountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[6]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -392,7 +454,7 @@ func (x *ListAccountsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAccountsResponse.ProtoReflect.Descriptor instead.
 func (*ListAccountsResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{6}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListAccountsResponse) GetAccounts() []*AccountSummary {
@@ -420,7 +482,7 @@ type ChangeAccountRequest struct {
 
 func (x *ChangeAccountRequest) Reset() {
 	*x = ChangeAccountRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[7]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +494,7 @@ func (x *ChangeAccountRequest) String() string {
 func (*ChangeAccountRequest) ProtoMessage() {}
 
 func (x *ChangeAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[7]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,7 +507,7 @@ func (x *ChangeAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeAccountRequest.ProtoReflect.Descriptor instead.
 func (*ChangeAccountRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{7}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ChangeAccountRequest) GetAccessToken() string {
@@ -477,7 +539,7 @@ type ChangeAccountResponse struct {
 
 func (x *ChangeAccountResponse) Reset() {
 	*x = ChangeAccountResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[8]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +551,7 @@ func (x *ChangeAccountResponse) String() string {
 func (*ChangeAccountResponse) ProtoMessage() {}
 
 func (x *ChangeAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[8]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +564,7 @@ func (x *ChangeAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeAccountResponse.ProtoReflect.Descriptor instead.
 func (*ChangeAccountResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{8}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{9}
 }
 
 type ListReportsRequest struct {
@@ -516,7 +578,7 @@ type ListReportsRequest struct {
 
 func (x *ListReportsRequest) Reset() {
 	*x = ListReportsRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[9]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -528,7 +590,7 @@ func (x *ListReportsRequest) String() string {
 func (*ListReportsRequest) ProtoMessage() {}
 
 func (x *ListReportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[9]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -541,7 +603,7 @@ func (x *ListReportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReportsRequest.ProtoReflect.Descriptor instead.
 func (*ListReportsRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{9}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListReportsRequest) GetAccessToken() string {
@@ -581,7 +643,7 @@ type ReportSummary struct {
 
 func (x *ReportSummary) Reset() {
 	*x = ReportSummary{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[10]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -593,7 +655,7 @@ func (x *ReportSummary) String() string {
 func (*ReportSummary) ProtoMessage() {}
 
 func (x *ReportSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[10]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -606,7 +668,7 @@ func (x *ReportSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportSummary.ProtoReflect.Descriptor instead.
 func (*ReportSummary) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{10}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ReportSummary) GetId() string {
@@ -675,7 +737,7 @@ type ListReportsResponse struct {
 
 func (x *ListReportsResponse) Reset() {
 	*x = ListReportsResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[11]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -687,7 +749,7 @@ func (x *ListReportsResponse) String() string {
 func (*ListReportsResponse) ProtoMessage() {}
 
 func (x *ListReportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[11]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -700,7 +762,7 @@ func (x *ListReportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReportsResponse.ProtoReflect.Descriptor instead.
 func (*ListReportsResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{11}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListReportsResponse) GetReports() []*ReportSummary {
@@ -728,7 +790,7 @@ type ReviewReportRequest struct {
 
 func (x *ReviewReportRequest) Reset() {
 	*x = ReviewReportRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[12]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +802,7 @@ func (x *ReviewReportRequest) String() string {
 func (*ReviewReportRequest) ProtoMessage() {}
 
 func (x *ReviewReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[12]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +815,7 @@ func (x *ReviewReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewReportRequest.ProtoReflect.Descriptor instead.
 func (*ReviewReportRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{12}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ReviewReportRequest) GetAccessToken() string {
@@ -785,7 +847,7 @@ type ReviewReportResponse struct {
 
 func (x *ReviewReportResponse) Reset() {
 	*x = ReviewReportResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[13]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -797,7 +859,7 @@ func (x *ReviewReportResponse) String() string {
 func (*ReviewReportResponse) ProtoMessage() {}
 
 func (x *ReviewReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[13]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -810,7 +872,7 @@ func (x *ReviewReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewReportResponse.ProtoReflect.Descriptor instead.
 func (*ReviewReportResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{13}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{14}
 }
 
 type ListAuditEventsRequest struct {
@@ -823,7 +885,7 @@ type ListAuditEventsRequest struct {
 
 func (x *ListAuditEventsRequest) Reset() {
 	*x = ListAuditEventsRequest{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[14]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -835,7 +897,7 @@ func (x *ListAuditEventsRequest) String() string {
 func (*ListAuditEventsRequest) ProtoMessage() {}
 
 func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[14]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -848,7 +910,7 @@ func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsRequest) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{14}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListAuditEventsRequest) GetAccessToken() string {
@@ -879,7 +941,7 @@ type AuditEvent struct {
 
 func (x *AuditEvent) Reset() {
 	*x = AuditEvent{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[15]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +953,7 @@ func (x *AuditEvent) String() string {
 func (*AuditEvent) ProtoMessage() {}
 
 func (x *AuditEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[15]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +966,7 @@ func (x *AuditEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEvent.ProtoReflect.Descriptor instead.
 func (*AuditEvent) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{15}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AuditEvent) GetId() string {
@@ -959,7 +1021,7 @@ type ListAuditEventsResponse struct {
 
 func (x *ListAuditEventsResponse) Reset() {
 	*x = ListAuditEventsResponse{}
-	mi := &file_moderation_v1_moderation_proto_msgTypes[16]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -971,7 +1033,7 @@ func (x *ListAuditEventsResponse) String() string {
 func (*ListAuditEventsResponse) ProtoMessage() {}
 
 func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_moderation_v1_moderation_proto_msgTypes[16]
+	mi := &file_moderation_v1_moderation_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1046,7 @@ func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsResponse) Descriptor() ([]byte, []int) {
-	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{16}
+	return file_moderation_v1_moderation_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListAuditEventsResponse) GetEvents() []*AuditEvent {
@@ -1005,12 +1067,21 @@ var File_moderation_v1_moderation_proto protoreflect.FileDescriptor
 
 const file_moderation_v1_moderation_proto_rawDesc = "" +
 	"\n" +
-	"\x1emoderation/v1/moderation.proto\x12\rmoderation.v1\"7\n" +
+	"\x1emoderation/v1/moderation.proto\x12\rmoderation.v1\"\x86\x01\n" +
 	"\x12CheckAccessRequest\x12!\n" +
-	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\"D\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12>\n" +
+	"\n" +
+	"candidates\x18\x02 \x01(\v2\x19.moderation.v1.AccountIdsH\x00R\n" +
+	"candidates\x88\x01\x01B\r\n" +
+	"\v_candidates\"\xa1\x01\n" +
 	"\x13CheckAccessResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
-	"\x05admin\x18\x02 \x01(\bR\x05admin\"v\n" +
+	"\x05admin\x18\x02 \x01(\bR\x05admin\x12G\n" +
+	"\x0factive_accounts\x18\x03 \x01(\v2\x19.moderation.v1.AccountIdsH\x00R\x0eactiveAccounts\x88\x01\x01B\x12\n" +
+	"\x10_active_accounts\"'\n" +
+	"\n" +
+	"AccountIds\x12\x19\n" +
+	"\buser_ids\x18\x01 \x03(\tR\auserIds\"v\n" +
 	"\x13CreateReportRequest\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12$\n" +
 	"\x0etarget_user_id\x18\x02 \x01(\tR\ftargetUserId\x12\x16\n" +
@@ -1101,49 +1172,52 @@ func file_moderation_v1_moderation_proto_rawDescGZIP() []byte {
 	return file_moderation_v1_moderation_proto_rawDescData
 }
 
-var file_moderation_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_moderation_v1_moderation_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_moderation_v1_moderation_proto_goTypes = []any{
 	(*CheckAccessRequest)(nil),      // 0: moderation.v1.CheckAccessRequest
 	(*CheckAccessResponse)(nil),     // 1: moderation.v1.CheckAccessResponse
-	(*CreateReportRequest)(nil),     // 2: moderation.v1.CreateReportRequest
-	(*CreateReportResponse)(nil),    // 3: moderation.v1.CreateReportResponse
-	(*ListAccountsRequest)(nil),     // 4: moderation.v1.ListAccountsRequest
-	(*AccountSummary)(nil),          // 5: moderation.v1.AccountSummary
-	(*ListAccountsResponse)(nil),    // 6: moderation.v1.ListAccountsResponse
-	(*ChangeAccountRequest)(nil),    // 7: moderation.v1.ChangeAccountRequest
-	(*ChangeAccountResponse)(nil),   // 8: moderation.v1.ChangeAccountResponse
-	(*ListReportsRequest)(nil),      // 9: moderation.v1.ListReportsRequest
-	(*ReportSummary)(nil),           // 10: moderation.v1.ReportSummary
-	(*ListReportsResponse)(nil),     // 11: moderation.v1.ListReportsResponse
-	(*ReviewReportRequest)(nil),     // 12: moderation.v1.ReviewReportRequest
-	(*ReviewReportResponse)(nil),    // 13: moderation.v1.ReviewReportResponse
-	(*ListAuditEventsRequest)(nil),  // 14: moderation.v1.ListAuditEventsRequest
-	(*AuditEvent)(nil),              // 15: moderation.v1.AuditEvent
-	(*ListAuditEventsResponse)(nil), // 16: moderation.v1.ListAuditEventsResponse
+	(*AccountIds)(nil),              // 2: moderation.v1.AccountIds
+	(*CreateReportRequest)(nil),     // 3: moderation.v1.CreateReportRequest
+	(*CreateReportResponse)(nil),    // 4: moderation.v1.CreateReportResponse
+	(*ListAccountsRequest)(nil),     // 5: moderation.v1.ListAccountsRequest
+	(*AccountSummary)(nil),          // 6: moderation.v1.AccountSummary
+	(*ListAccountsResponse)(nil),    // 7: moderation.v1.ListAccountsResponse
+	(*ChangeAccountRequest)(nil),    // 8: moderation.v1.ChangeAccountRequest
+	(*ChangeAccountResponse)(nil),   // 9: moderation.v1.ChangeAccountResponse
+	(*ListReportsRequest)(nil),      // 10: moderation.v1.ListReportsRequest
+	(*ReportSummary)(nil),           // 11: moderation.v1.ReportSummary
+	(*ListReportsResponse)(nil),     // 12: moderation.v1.ListReportsResponse
+	(*ReviewReportRequest)(nil),     // 13: moderation.v1.ReviewReportRequest
+	(*ReviewReportResponse)(nil),    // 14: moderation.v1.ReviewReportResponse
+	(*ListAuditEventsRequest)(nil),  // 15: moderation.v1.ListAuditEventsRequest
+	(*AuditEvent)(nil),              // 16: moderation.v1.AuditEvent
+	(*ListAuditEventsResponse)(nil), // 17: moderation.v1.ListAuditEventsResponse
 }
 var file_moderation_v1_moderation_proto_depIdxs = []int32{
-	5,  // 0: moderation.v1.ListAccountsResponse.accounts:type_name -> moderation.v1.AccountSummary
-	10, // 1: moderation.v1.ListReportsResponse.reports:type_name -> moderation.v1.ReportSummary
-	15, // 2: moderation.v1.ListAuditEventsResponse.events:type_name -> moderation.v1.AuditEvent
-	0,  // 3: moderation.v1.ModerationService.CheckAccess:input_type -> moderation.v1.CheckAccessRequest
-	2,  // 4: moderation.v1.ModerationService.CreateReport:input_type -> moderation.v1.CreateReportRequest
-	4,  // 5: moderation.v1.ModerationService.ListAccounts:input_type -> moderation.v1.ListAccountsRequest
-	7,  // 6: moderation.v1.ModerationService.ChangeAccount:input_type -> moderation.v1.ChangeAccountRequest
-	9,  // 7: moderation.v1.ModerationService.ListReports:input_type -> moderation.v1.ListReportsRequest
-	12, // 8: moderation.v1.ModerationService.ReviewReport:input_type -> moderation.v1.ReviewReportRequest
-	14, // 9: moderation.v1.ModerationService.ListAuditEvents:input_type -> moderation.v1.ListAuditEventsRequest
-	1,  // 10: moderation.v1.ModerationService.CheckAccess:output_type -> moderation.v1.CheckAccessResponse
-	3,  // 11: moderation.v1.ModerationService.CreateReport:output_type -> moderation.v1.CreateReportResponse
-	6,  // 12: moderation.v1.ModerationService.ListAccounts:output_type -> moderation.v1.ListAccountsResponse
-	8,  // 13: moderation.v1.ModerationService.ChangeAccount:output_type -> moderation.v1.ChangeAccountResponse
-	11, // 14: moderation.v1.ModerationService.ListReports:output_type -> moderation.v1.ListReportsResponse
-	13, // 15: moderation.v1.ModerationService.ReviewReport:output_type -> moderation.v1.ReviewReportResponse
-	16, // 16: moderation.v1.ModerationService.ListAuditEvents:output_type -> moderation.v1.ListAuditEventsResponse
-	10, // [10:17] is the sub-list for method output_type
-	3,  // [3:10] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	2,  // 0: moderation.v1.CheckAccessRequest.candidates:type_name -> moderation.v1.AccountIds
+	2,  // 1: moderation.v1.CheckAccessResponse.active_accounts:type_name -> moderation.v1.AccountIds
+	6,  // 2: moderation.v1.ListAccountsResponse.accounts:type_name -> moderation.v1.AccountSummary
+	11, // 3: moderation.v1.ListReportsResponse.reports:type_name -> moderation.v1.ReportSummary
+	16, // 4: moderation.v1.ListAuditEventsResponse.events:type_name -> moderation.v1.AuditEvent
+	0,  // 5: moderation.v1.ModerationService.CheckAccess:input_type -> moderation.v1.CheckAccessRequest
+	3,  // 6: moderation.v1.ModerationService.CreateReport:input_type -> moderation.v1.CreateReportRequest
+	5,  // 7: moderation.v1.ModerationService.ListAccounts:input_type -> moderation.v1.ListAccountsRequest
+	8,  // 8: moderation.v1.ModerationService.ChangeAccount:input_type -> moderation.v1.ChangeAccountRequest
+	10, // 9: moderation.v1.ModerationService.ListReports:input_type -> moderation.v1.ListReportsRequest
+	13, // 10: moderation.v1.ModerationService.ReviewReport:input_type -> moderation.v1.ReviewReportRequest
+	15, // 11: moderation.v1.ModerationService.ListAuditEvents:input_type -> moderation.v1.ListAuditEventsRequest
+	1,  // 12: moderation.v1.ModerationService.CheckAccess:output_type -> moderation.v1.CheckAccessResponse
+	4,  // 13: moderation.v1.ModerationService.CreateReport:output_type -> moderation.v1.CreateReportResponse
+	7,  // 14: moderation.v1.ModerationService.ListAccounts:output_type -> moderation.v1.ListAccountsResponse
+	9,  // 15: moderation.v1.ModerationService.ChangeAccount:output_type -> moderation.v1.ChangeAccountResponse
+	12, // 16: moderation.v1.ModerationService.ListReports:output_type -> moderation.v1.ListReportsResponse
+	14, // 17: moderation.v1.ModerationService.ReviewReport:output_type -> moderation.v1.ReviewReportResponse
+	17, // 18: moderation.v1.ModerationService.ListAuditEvents:output_type -> moderation.v1.ListAuditEventsResponse
+	12, // [12:19] is the sub-list for method output_type
+	5,  // [5:12] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_moderation_v1_moderation_proto_init() }
@@ -1151,13 +1225,15 @@ func file_moderation_v1_moderation_proto_init() {
 	if File_moderation_v1_moderation_proto != nil {
 		return
 	}
+	file_moderation_v1_moderation_proto_msgTypes[0].OneofWrappers = []any{}
+	file_moderation_v1_moderation_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_moderation_v1_moderation_proto_rawDesc), len(file_moderation_v1_moderation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

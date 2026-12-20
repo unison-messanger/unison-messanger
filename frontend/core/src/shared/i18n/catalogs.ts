@@ -25,7 +25,12 @@ export async function loadLocale(locale: string, signal?: AbortSignal): Promise<
 
 export async function loadInitialI18n(): Promise<InitialI18n> {
     const { defaultLocale, locales } = await fetchLocales(getApiBaseUrl());
-    const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
+    let storedLocale: string | null = null;
+    try {
+        storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
+    } catch {
+        // Browsers can deny storage access even when the network is available.
+    }
     const locale = locales.find((option) => option.locale === storedLocale)?.locale ?? defaultLocale;
     return { catalogs: await loadLocale(locale), localeOptions: locales };
 }

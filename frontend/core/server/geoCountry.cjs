@@ -1,55 +1,20 @@
-function getClientIp(request) {
-    const forwardedFor = request.headers['x-forwarded-for'];
-
-    if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-        return forwardedFor.split(',')[0]?.trim() ?? null;
-    }
-
-    const realIp = request.headers['x-real-ip'];
-
-    if (typeof realIp === 'string' && realIp.trim()) {
-        return realIp.trim();
-    }
-
-    return request.socket?.remoteAddress ?? null;
-}
-
-async function fetchCountryCodeByIp(ip) {
-    try {
-        const url = ip
-            ? `http://ip-api.com/json/${ip}?fields=status,countryCode`
-            : 'http://ip-api.com/json/?fields=status,countryCode';
-
-        const response = await fetch(url, {
-            signal: AbortSignal.timeout(5000),
-        });
-
-        if (!response.ok) {
-            return null;
-        }
-
-        const data = await response.json();
-
-        if (data.status === 'success' && data.countryCode) {
-            return data.countryCode.toUpperCase();
-        }
-    } catch {
-        return null;
-    }
-
-    return null;
-}
-
+// Suggest the region of the preferred browser locale without sending the
+// user's address to a third party. The phone form allows manual selection.
 async function resolveCountryCode(request) {
-    const clientIp = getClientIp(request);
-    const isLocalhost =
-        !clientIp ||
-        clientIp === '127.0.0.1' ||
-        clientIp === '::1' ||
-        clientIp.startsWith('::ffff:127.') ||
-        clientIp.startsWith('::');
+    const languages = request.headers['accept-language'];
+    if (typeof languages !== 'string') return null;
 
-    return isLocalhost ? fetchCountryCodeByIp() : fetchCountryCodeByIp(clientIp);
+    for (const entry of languages.split(',')) {
+        const [tag, quality] = entry.trim().split(';');
+        if (!tag || tag === '*' || (quality && Number(quality.trim().replace(/^q=/, '')) === 0)) continue;
+        try {
+            const region = new Intl.Locale(tag.trim()).region;
+            if (region && /^[A-Z]{2}$/.test(region)) return region;
+        } catch {
+            // Ignore malformed locale tags.
+        }
+    }
+    return null;
 }
 
 function sendJson(response, statusCode, payload) {

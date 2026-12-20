@@ -15,6 +15,7 @@ export interface InputProps {
     maxLength?: number;
     autoFocus?: boolean;
     'aria-label'?: string;
+    'aria-invalid'?: HTMLAttributes<HTMLInputElement>['aria-invalid'];
     onFocus?: FocusEventHandler<HTMLInputElement>;
     onBlur?: FocusEventHandler<HTMLInputElement>;
 }
@@ -34,6 +35,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         maxLength,
         autoFocus,
         'aria-label': ariaLabel,
+        'aria-invalid': ariaInvalid,
         onFocus,
         onBlur,
     },
@@ -54,6 +56,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             maxLength={maxLength}
             autoFocus={autoFocus}
             aria-label={ariaLabel}
+            aria-invalid={ariaInvalid}
             onChange={(event) => onChange(event.target.value)}
             onFocus={onFocus}
             onBlur={onBlur}

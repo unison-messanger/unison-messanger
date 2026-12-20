@@ -56,6 +56,14 @@ describe('isFriendsSearchQueryReady', () => {
 });
 
 describe('chatMatchesFriendsSearchQuery', () => {
+    it('finds an existing direct chat by exact peer ID even when global results omit the peer', () => {
+        const chat = createChat({ peerUserId: 'aa4a-B123' });
+        const peer = createUser({ id: chat.peerUserId });
+        expect(excludeKnownChatUsers([peer], [chat], 'me')).toEqual([]);
+        expect(filterChatsByFriendsSearchQuery([chat], ' AA4A-b123 ')).toEqual([chat]);
+        expect(filterChatsByFriendsSearchQuery([chat], 'aa4a')).toEqual([]);
+    });
+
     it('matches nickname and display name', () => {
         const chat = createChat();
 

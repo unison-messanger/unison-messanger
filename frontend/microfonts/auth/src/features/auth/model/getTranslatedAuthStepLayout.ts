@@ -7,7 +7,7 @@ export function getTranslatedAuthStepLayout(
     published?: AuthStepLayout | null,
 ): AuthStepLayout {
     const current = published?.type === type ? published : undefined;
-    const brand = current?.brand ?? { title: 'Unison', alt: 'Unison' };
+    const brand = current?.brand ?? { title: 'STREAM', alt: 'STREAM' };
     const t = (key: AuthTranslationKey) => messages[key];
     const shared = {
         schemaVersion: 1 as const,

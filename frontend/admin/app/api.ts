@@ -1,4 +1,4 @@
-const gateway = (import.meta.env.VITE_GATEWAY_URL || "http://localhost:8000").replace(/\/$/, "");
+const gateway = (import.meta.env.VITE_GATEWAY_URL || "http://localhost:4000").replace(/\/$/, "");
 
 export class ApiError extends Error {
   public constructor(public status: number, message: string) {
@@ -70,7 +70,7 @@ export function createAdminClient(accessToken: string): AdminClient {
           throw error;
         }
         if (token === attemptedToken) await renew();
-        options?.signal?.throwIfAborted();
+        if (options?.signal?.aborted) throw new DOMException("Request aborted", "AbortError");
         return request<T>(path, options, token);
       }
     },

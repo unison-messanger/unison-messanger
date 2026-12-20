@@ -14,11 +14,19 @@ service ModerationService {
 
 message CheckAccessRequest {
   string access_token = 1;
+  // When requested, check up to 50 profiles in the same authenticated call.
+  optional AccountIds candidates = 2;
 }
 
 message CheckAccessResponse {
   string user_id = 1;
   bool admin = 2;
+  // Only present for a candidates request. No reasons for exclusion are exposed.
+  optional AccountIds active_accounts = 3;
+}
+
+message AccountIds {
+  repeated string user_ids = 1;
 }
 
 message CreateReportRequest {

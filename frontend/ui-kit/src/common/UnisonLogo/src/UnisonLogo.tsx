@@ -14,7 +14,7 @@ export interface UnisonLogoProps {
 export const UnisonLogo: FC<UnisonLogoProps> = ({
     className,
     size = 64,
-    title = 'Unison',
+    title = 'STREAM',
     image,
 }) => {
     const { resolveAssetUrl } = useUiKitConfig();

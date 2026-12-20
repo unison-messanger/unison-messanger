@@ -33,7 +33,8 @@ function buildCsp({ isDev, publicApiUrl, publicChatApiUrl = publicApiUrl, public
 
     const scriptSrc = isDev ? ["'self'", "'unsafe-eval'", "'unsafe-inline'"] : ["'self'"];
     const styleSrc = ["'self'", "'unsafe-inline'"];
-    const fontSrc = ["'self'"];
+    // The UI kit bundles WOFF/WOFF2 subsets as data URLs in its stylesheet.
+    const fontSrc = ["'self'", 'data:'];
     const remoteOrigins = new Set([authRemoteUrl, authLocalRemoteUrl, authPublishedManifestUrl, settingsRemoteUrl].map(toOrigin).filter(Boolean));
     for (const origin of remoteOrigins) {
         scriptSrc.push(origin);

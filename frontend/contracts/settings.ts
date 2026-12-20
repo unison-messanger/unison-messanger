@@ -42,6 +42,7 @@ export interface SettingsPageProps {
     localeOptions: readonly LocaleOption[];
     onLocaleChange: (locale: SettingsLocale) => Promise<void>;
     onBack: () => void;
+    onLogout?: () => Promise<void>;
     security?: SecuritySettingsActions;
     notifications?: NotificationsSettingsActions;
 }

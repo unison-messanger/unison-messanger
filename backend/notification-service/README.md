@@ -41,8 +41,16 @@ $ yarn run start
 $ yarn run start:dev
 
 # production mode
+$ yarn run build
 $ yarn run start:prod
 ```
+
+`start:prod` sets `NODE_ENV=production` and sends OTPs through the configured
+SMS provider. Development mode logs test codes locally.
+
+`GET /health/ready` listens on `127.0.0.1:8085` by default. Override
+`HTTP_BIND_ADDRESS` and `HTTP_PORT` for the internal network. The endpoint
+checks the RabbitMQ consumer without sending an SMS.
 
 ## Run tests
 

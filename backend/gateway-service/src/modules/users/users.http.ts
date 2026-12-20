@@ -1,15 +1,20 @@
 import {
+	BadGatewayException,
 	HttpException,
 	Injectable,
 	InternalServerErrorException
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { UserProfile } from '@unison-messanger/contracts/gen/users';
 
 @Injectable()
 export class UsersHttpClient {
 	public constructor(private readonly configService: ConfigService) {}
 
-	public async uploadAvatar(userId: string, file: Express.Multer.File) {
+	public async uploadAvatar(
+		userId: string,
+		file: Express.Multer.File
+	): Promise<UserProfile> {
 		const baseUrl = this.configService.getOrThrow<string>('USERS_HTTP_URL');
 		const form = new FormData();
 
@@ -29,7 +34,8 @@ export class UsersHttpClient {
 				headers: {
 					'x-user-id': userId
 				},
-				body: form
+				body: form,
+				signal: AbortSignal.timeout(7000)
 			});
 		} catch {
 			throw new InternalServerErrorException(
@@ -37,17 +43,20 @@ export class UsersHttpClient {
 			);
 		}
 
-		const body = await response.json().catch(() => ({
-			message: 'Upload failed'
-		}));
+		const body: unknown = await response.json().catch(() => null);
 
 		if (!response.ok) {
+			const message = (body as { message?: unknown } | null)?.message;
 			throw new HttpException(
-				(body as { message?: string }).message || 'Upload failed',
+				typeof message === 'string' ? message : 'Upload failed',
 				response.status
 			);
 		}
 
-		return body;
+		const profile = body as Partial<UserProfile> | null;
+		if (profile?.id !== userId || !Array.isArray(profile.avatars)) {
+			throw new BadGatewayException('Invalid users-service profile');
+		}
+		return profile as UserProfile;
 	}
 }

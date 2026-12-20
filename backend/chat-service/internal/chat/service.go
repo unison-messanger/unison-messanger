@@ -120,13 +120,28 @@ func (s *Service) ListRooms(
 	ctx context.Context,
 	userID string,
 	limit int,
+	cursor string,
 ) (models.RoomPage, error) {
 	limit = normalizeLimit(limit, 50, 100)
-	rooms, err := s.rooms.List(ctx, userID, limit)
+	beforeTime, beforeID, err := decodeCursor(cursor)
+	if err != nil {
+		return models.RoomPage{}, fmt.Errorf("%w: invalid room cursor", ErrInvalidInput)
+	}
+	rooms, err := s.rooms.List(ctx, userID, limit+1, beforeTime, beforeID)
 	if err != nil {
 		return models.RoomPage{}, err
 	}
-	return models.RoomPage{Items: rooms}, nil
+	page := models.RoomPage{Items: rooms}
+	if len(rooms) > limit {
+		page.Items = rooms[:limit]
+		last := page.Items[limit-1]
+		activity := last.CreatedAt
+		if last.LastMessage != nil {
+			activity = last.LastMessage.CreatedAt
+		}
+		page.NextCursor = encodeCursor(activity, last.ID)
+	}
+	return page, nil
 }
 
 func (s *Service) ListMessages(
@@ -313,8 +328,13 @@ func (s *Service) RemoveReaction(
 	if err := s.requireMember(ctx, roomID, userID); err != nil {
 		return err
 	}
-	if err := s.messages.RemoveReaction(ctx, roomID, userID, messageID, reactionStr); err != nil {
+	changed, err := s.messages.RemoveReaction(ctx, roomID, userID, messageID, reactionStr)
+	if err != nil {
 		return mapRepositoryError(err)
+	}
+	if !changed {
+		// A stale client can remove a reaction that has already been replaced.
+		return nil
 	}
 	if err := s.publishMessageEvent(ctx, roomID, messageID, "reaction.updated", map[string]any{
 		"room_id":    roomID,
@@ -332,10 +352,18 @@ func (s *Service) AddReply(
 	ctx context.Context,
 	userID, roomID, messageID, replyID string,
 ) (models.MessageReply, error) {
+	parent, err := uuid.Parse(messageID)
+	if err != nil {
+		return models.MessageReply{}, fmt.Errorf("%w: invalid message id", ErrInvalidInput)
+	}
+	child, err := uuid.Parse(replyID)
+	if err != nil || parent == child {
+		return models.MessageReply{}, fmt.Errorf("%w: invalid reply id", ErrInvalidInput)
+	}
 	if err := s.requireMember(ctx, roomID, userID); err != nil {
 		return models.MessageReply{}, err
 	}
-	reply, err := s.messages.AddReply(ctx, roomID, userID, messageID, replyID)
+	reply, err := s.messages.AddReply(ctx, roomID, userID, parent.String(), child.String())
 	if err != nil {
 		return models.MessageReply{}, mapRepositoryError(err)
 	}
@@ -605,13 +633,13 @@ func (s *Service) publishEvent(ctx context.Context, recipients []string, eventTy
 	})
 }
 
-type messageCursor struct {
+type pageCursor struct {
 	CreatedAt time.Time `json:"created_at"`
 	ID        string    `json:"id"`
 }
 
 func encodeCursor(createdAt time.Time, id string) string {
-	raw, _ := json.Marshal(messageCursor{CreatedAt: createdAt, ID: id})
+	raw, _ := json.Marshal(pageCursor{CreatedAt: createdAt, ID: id})
 	return base64.RawURLEncoding.EncodeToString(raw)
 }
 
@@ -623,7 +651,7 @@ func decodeCursor(value string) (*time.Time, *string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	var cursor messageCursor
+	var cursor pageCursor
 	if err := json.Unmarshal(raw, &cursor); err != nil {
 		return nil, nil, err
 	}

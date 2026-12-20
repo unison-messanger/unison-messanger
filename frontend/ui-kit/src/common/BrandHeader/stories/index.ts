@@ -7,5 +7,5 @@ const meta = { title: 'Identity/BrandHeader', component: BrandHeader } satisfies
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
-export const CustomTitle: Story = { args: { title: 'Unison workspace' } };
+export const CustomTitle: Story = { args: { title: 'STREAM workspace' } };
 export const CustomLogo: Story = { args: { title: 'Team space', logo: createElement(Text, { style: { fontSize: 56 }, children: '✦' }) } };

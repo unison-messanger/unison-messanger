@@ -3,8 +3,9 @@ import { ConfigModule } from '@nestjs/config';
 
 import configuration from '../config/configuration';
 
+import { HealthController } from './health.controller';
+import { NotificationConsumer } from './infrastructure/rmq/notification.consumer';
 import { RmqModule } from './infrastructure/rmq/rmq.module';
-import { SmsModule } from './infrastructure/sms/sms.module';
 import { NotificationModule } from './modules/notification/notification.module';
 
 @Module({
@@ -15,8 +16,9 @@ import { NotificationModule } from './modules/notification/notification.module';
 			expandVariables: true
 		}),
 		RmqModule,
-		NotificationModule,
-		SmsModule
-	]
+		NotificationModule
+	],
+	controllers: [HealthController],
+	providers: [NotificationConsumer]
 })
 export class AppModule {}

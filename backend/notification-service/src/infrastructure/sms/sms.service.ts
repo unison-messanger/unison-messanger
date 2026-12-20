@@ -19,7 +19,10 @@ export class SmsService {
 	public async sendOtp(phone: string, otp: string): Promise<SendSmsResponse> {
 		const environment = this.configService.get<string>('app.nodeEnv');
 		if (environment === 'production') {
-			return this.send({ phone, text: `Код подтверждения STREAM: ${otp}` });
+			return this.send({
+				phone,
+				text: `Код подтверждения STREAM: ${otp}`
+			});
 		}
 		if (environment === 'development') {
 			this.logger.log(`[DEV] OTP for ${phone}: ${otp}`);
@@ -29,7 +32,13 @@ export class SmsService {
 
 	public async send(data: SendSmsRequest): Promise<SendSmsResponse> {
 		const url = new URL(this.options.baseUrl);
-		if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+		if (
+			url.protocol !== 'https:' ||
+			url.username ||
+			url.password ||
+			url.search ||
+			url.hash
+		) {
 			throw new Error('Invalid HTTPS SMS provider URL');
 		}
 		url.pathname = url.pathname.replace(/\/+$/, '') + '/send';

@@ -8,7 +8,7 @@ import {
 import { dataUrlToFile } from '@/features/onboarding/lib/dataUrlToFile';
 import { getOnboardingErrorMessageKey } from '@/features/onboarding/lib/getOnboardingErrorMessageKey';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopOnboardingFormView } from '@unison-messanger/ui-kit';
+import { ChatDialog, DesktopOnboardingFormView, Text } from '@unison-messanger/ui-kit';
 import { AvatarPicker } from './AvatarPicker';
 
 const MIN_USERNAME_LENGTH = 3;
@@ -31,6 +31,7 @@ export const OnboardingForm: FC = () => {
     const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
     const [avatarGradient] = useState(createRandomAvatarGradient);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [avatarUploadFailed, setAvatarUploadFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const trimmedFirstName = firstName.trim();
@@ -55,19 +56,32 @@ export const OnboardingForm: FC = () => {
             const avatarFile = dataUrlToFile(resolvedAvatarDataUrl, 'avatar');
             const trimmedBio = bio.trim();
 
-            await createProfile({
+            const profile = await createProfile({
                 username: trimmedUsername,
                 displayName,
                 bio: trimmedBio || undefined,
                 avatarFile,
             });
 
+            if (profile.avatarUploadFailed) {
+                setAvatarUploadFailed(true);
+                return;
+            }
             navigate('/', { replace: true });
         } catch (submitError) {
             setError(t(getOnboardingErrorMessageKey(submitError)));
             setIsSubmitting(false);
         }
     };
+
+    if (avatarUploadFailed) {
+        return (
+            <ChatDialog title={t('onboarding.pageTitle')} closeLabel={t('onboarding.continue')}
+                onClose={() => navigate('/', { replace: true })}>
+                <Text role="status">{t('onboarding.avatarUploadFailed')}</Text>
+            </ChatDialog>
+        );
+    }
 
     return (
         <DesktopOnboardingFormView
@@ -87,6 +101,7 @@ export const OnboardingForm: FC = () => {
                     gradient={avatarGradient}
                     disabled={isSubmitting}
                     onChange={setAvatarDataUrl}
+                    onError={setError}
                 />
             )}
             firstName={firstName}

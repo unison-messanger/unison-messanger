@@ -8,7 +8,7 @@ export interface BrandHeaderProps {
     logo?: ReactNode;
 }
 
-export const BrandHeader: FC<BrandHeaderProps> = ({ title = 'Unison', logo }) => (
+export const BrandHeader: FC<BrandHeaderProps> = ({ title = 'STREAM', logo }) => (
     <div className={styles.brand}>
         {logo ?? <UnisonLogo size={72} />}
         <Text as="h1" className={styles.title}>{title}</Text>

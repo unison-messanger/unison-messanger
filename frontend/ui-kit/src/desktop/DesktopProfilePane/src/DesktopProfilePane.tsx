@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { Avatar } from '../../../common/Avatar/src';
 import { Button } from '../../../common/Button/src';
 import { Cross } from '../../../common/Cross/src';
@@ -36,6 +36,16 @@ export const DesktopProfilePane: FC<DesktopProfilePaneProps> = ({
 }) => {
     const [rendered, setRendered] = useState(open);
     const [entered, setEntered] = useState(open);
+    const pane = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!entered) return;
+        const opener = document.activeElement;
+        pane.current?.querySelector('button')?.focus();
+        return () => {
+            if (opener instanceof HTMLElement) opener.focus();
+        };
+    }, [entered]);
 
     if (open && !rendered) {
         setRendered(true);
@@ -72,6 +82,10 @@ export const DesktopProfilePane: FC<DesktopProfilePaneProps> = ({
 
     return (
         <section
+            ref={pane}
+            onKeyDown={event => {
+                if (event.key === 'Escape') onClose();
+            }}
             className={[
                 styles.pane,
                 styles.side,

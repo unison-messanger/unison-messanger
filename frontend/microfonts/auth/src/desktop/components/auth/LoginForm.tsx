@@ -72,7 +72,7 @@ export const LoginForm: FC<LoginFormProps> = ({ withPageContent = false }) => {
     if (isReady && isUnavailable) {
         return (
             <Button variant="secondary" onClick={() => window.location.reload()}>
-                <Text>↻</Text>
+                <Text>{locale.startsWith('ru') ? 'Попробовать ещё раз' : 'Try again'}</Text>
             </Button>
         );
     }

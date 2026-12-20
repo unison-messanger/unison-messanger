@@ -7,6 +7,11 @@ export interface UserPreview {
 const previewCache = new Map<string, UserPreview>();
 const inflight = new Map<string, Promise<UserPreview>>();
 
+export function clearUserPreviews(): void {
+    inflight.clear();
+    previewCache.clear();
+}
+
 export function seedUserPreviews(previews: UserPreview[]): void {
     for (const preview of previews) {
         previewCache.set(preview.id, preview);
@@ -36,7 +41,6 @@ export async function resolveUserPreview(userId: string): Promise<UserPreview> {
                 name: profile.displayName || profile.username || userId,
                 avatarUrl: profile.avatar || null,
             };
-            previewCache.set(userId, preview);
             return preview;
         })
         .catch(() => {
@@ -45,11 +49,15 @@ export async function resolveUserPreview(userId: string): Promise<UserPreview> {
                 name: userId,
                 avatarUrl: null,
             };
-            previewCache.set(userId, fallback);
             return fallback;
         })
-        .finally(() => {
-            inflight.delete(userId);
+        .then(preview => {
+            // A request from a previous session must not populate the new user's cache.
+            if (inflight.get(userId) === request) {
+                inflight.delete(userId);
+                previewCache.set(userId, preview);
+            }
+            return preview;
         });
 
     inflight.set(userId, request);

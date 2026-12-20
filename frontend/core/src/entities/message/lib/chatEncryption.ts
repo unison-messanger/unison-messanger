@@ -4,7 +4,7 @@ import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAcc
 import { chatRequest } from '@/shared/api';
 import type { Message, MessageAttachment, MessageKind } from '../model/types';
 import {
-    decryptEnvelope, encryptEnvelope, fingerprint, readEnvelope, type FileEncryption,
+    decodeBase64Url, decryptEnvelope, encryptEnvelope, fingerprint, readEnvelope, type FileEncryption,
 } from './encryptionProtocol';
 import { localDevice, rememberDeviceIds, trustedDeviceIds } from './encryptionStorage';
 
@@ -26,23 +26,27 @@ export type EncryptedAttachment = {
 const registrations = new Map<string, Promise<void>>();
 const historyDirectories = new Map<string, Promise<KeyDirectory>>();
 
-function requestDirectory(chatId: string) {
-    return chatRequest<KeyDirectory>(`/v1/rooms/${encodeURIComponent(chatId)}/encryption-keys`);
+async function requestDirectory(chatId: string, viewerId: string) {
+    activeEncryptionUser(viewerId);
+    const directory = await chatRequest<KeyDirectory>(`/v1/rooms/${encodeURIComponent(chatId)}/encryption-keys`);
+    activeEncryptionUser(viewerId);
+    return directory;
 }
 
 function historyDirectory(chatId: string, viewerId: string) {
     const cacheKey = JSON.stringify([chatId, viewerId]);
     const pending = historyDirectories.get(cacheKey);
     if (pending) return pending;
-    const request = requestDirectory(chatId).finally(() => historyDirectories.delete(cacheKey));
+    const request = requestDirectory(chatId, viewerId).finally(() => historyDirectories.delete(cacheKey));
     historyDirectories.set(cacheKey, request);
     return request;
 }
 
-export function activeEncryptionUser(): string {
+export function activeEncryptionUser(expectedUserId?: string): string {
     const token = getAccessToken();
     const userId = token && getUserIdFromAccessToken(token);
     if (!userId) throw new Error('Sign in again to use encrypted chat');
+    if (expectedUserId !== undefined && userId !== expectedUserId) throw new Error('The active account changed');
     return userId;
 }
 
@@ -50,7 +54,7 @@ export function registerChatEncryptionDevice(userId: string): Promise<void> {
     const pending = registrations.get(userId);
     if (pending) return pending;
     const registration = localDevice(userId).then(async (device) => {
-        if (activeEncryptionUser() !== userId) throw new Error('The active account changed');
+        activeEncryptionUser(userId);
         await chatRequest<void>(`/v1/encryption/keys/${device.keyId}`, {
             method: 'PUT',
             body: { public_key: device.publicKey },
@@ -91,7 +95,7 @@ async function trustForSending(viewerId: string, userId: string, keys: Directory
     const newDevices = ids.filter(id => !trusted.includes(id));
     if (!newDevices.length) return 0;
     if (!await approve(userId, newDevices)) return null;
-    if (activeEncryptionUser() !== viewerId) throw new Error('The active account changed');
+    activeEncryptionUser(viewerId);
     await rememberDeviceIds(viewerId, userId, newDevices, false);
     return newDevices.length;
 }
@@ -99,8 +103,7 @@ async function trustForSending(viewerId: string, userId: string, keys: Directory
 export async function approveChatDeviceChanges(
     chatId: string, viewerId: string, approve: ApproveDeviceKeys,
 ): Promise<number | null> {
-    if (activeEncryptionUser() !== viewerId) throw new Error('The active account changed');
-    const directory = await requestDirectory(chatId);
+    const directory = await requestDirectory(chatId, viewerId);
     let count = 0;
     for (const userId of new Set(directory.member_ids)) {
         const keys = directory.keys.filter(key => key.user_id === userId);
@@ -116,7 +119,7 @@ export async function encryptChatContent(
     chatId: string, viewerId: string, content: string, attachments: EncryptedAttachment[] = [],
 ): Promise<string> {
     await registerChatEncryptionDevice(viewerId);
-    const directory = await requestDirectory(chatId);
+    const directory = await requestDirectory(chatId, viewerId);
     const device = await localDevice(viewerId);
     if (!directory.member_ids.includes(viewerId) ||
         !directory.keys.some(key => key.user_id === viewerId && key.key_id === device.keyId)) {
@@ -132,10 +135,11 @@ export async function encryptChatContent(
         }
     }
 
-    if (activeEncryptionUser() !== viewerId) throw new Error('The active account changed');
-    return encryptEnvelope(chatId, viewerId, device, recipientKeys.map(({ key_id, public_key }) => ({
+    const encrypted = await encryptEnvelope(chatId, viewerId, device, recipientKeys.map(({ key_id, public_key }) => ({
         keyId: key_id, publicKey: public_key,
     })), { content, attachments });
+    activeEncryptionUser(viewerId);
+    return encrypted;
 }
 
 async function verifySender(
@@ -154,14 +158,26 @@ async function verifySender(
     if (!accepted.includes(keyId)) throw new Error('Unknown sender key');
 }
 
+function validFileEncryption(encryption?: FileEncryption) {
+    if (typeof encryption?.key !== 'string' || typeof encryption.iv !== 'string') return false;
+    try {
+        return decodeBase64Url(encryption.key).length === 32 && decodeBase64Url(encryption.iv).length === 12;
+    } catch {
+        return false;
+    }
+}
+
 function isEncryptedAttachment(value: unknown): value is EncryptedAttachment {
     if (!value || typeof value !== 'object') return false;
     const attachment = value as EncryptedAttachment;
     return typeof attachment.mediaKey === 'string' &&
         ['image', 'video', 'voice', 'file'].includes(attachment.kind) &&
         typeof attachment.mimeType === 'string' &&
+        (attachment.fileName === undefined || typeof attachment.fileName === 'string') &&
+        [attachment.width, attachment.height, attachment.durationMs].every(value =>
+            value === undefined || (Number.isSafeInteger(value) && value >= 0)) &&
         Number.isSafeInteger(attachment.sizeBytes) && attachment.sizeBytes > 0 &&
-        typeof attachment.encryption?.key === 'string' && typeof attachment.encryption.iv === 'string';
+        validFileEncryption(attachment.encryption);
 }
 
 async function decryptPayload(chatId: string, viewerId: string, senderId: string, encrypted: string) {
@@ -214,8 +230,11 @@ export async function decryptChatMessage(
         const metadata = new Map(payload.attachments.map(item => [item.mediaKey, item]));
         const attachments = message.attachments.flatMap(attachment => {
             const details = metadata.get(attachment.mediaKey);
-            return details ? [restoreAttachment(attachment, details)] : [];
+            // AES-GCM appends a 16-byte authentication tag to the original file.
+            return details && attachment.sizeBytes === details.sizeBytes + 16
+                ? [restoreAttachment(attachment, details)] : [];
         });
+        if (!attachments.length && !payload.content) return unavailable;
         return {
             ...message,
             content: payload.content,

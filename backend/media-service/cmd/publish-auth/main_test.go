@@ -84,6 +84,56 @@ func TestPlanReleaseRejectsUnsafeNamesAndArtifacts(t *testing.T) {
 	}
 }
 
+func TestRunIncludesReferencedSourceMapsByDefault(t *testing.T) {
+	directory := t.TempDir()
+	for name, content := range map[string]string{
+		"remoteEntry.js":                "var auth = {};\n//# sourceMappingURL=remoteEntry.js.map",
+		"remoteEntry.js.map":            `{"version":3,"sources":[],"names":[],"mappings":""}`,
+		"assets/login.123456ab.js":      "export {};\n//# sourceMappingURL=login.123456ab.js.map",
+		"assets/login.123456ab.js.map":  `{"version":3,"sources":[],"names":[],"mappings":""}`,
+		"assets/login.123456ab.css":     ".auth {}\n/*# sourceMappingURL=login.123456ab.css.map */",
+		"assets/login.123456ab.css.map": `{"version":3,"sources":[],"names":[],"mappings":""}`,
+	} {
+		writeTestAsset(t, directory, name, content)
+	}
+	t.Setenv("S3_BUCKET_NAME", "test-bucket")
+	t.Setenv("S3_ENDPOINT", "")
+	t.Setenv("PUBLIC_BASE_URL", "http://localhost:8081")
+	for _, test := range []struct {
+		name        string
+		args        []string
+		includeMaps bool
+		files       int
+	}{
+		{name: "default", includeMaps: true, files: 6},
+		{name: "explicit opt-out", args: []string{"--include-source-maps=false"}, files: 3},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			args := append([]string{"--dist", directory, "--release", "source-map-test", "--dry-run"}, test.args...)
+			var output bytes.Buffer
+			if err := run(args, &output); err != nil {
+				t.Fatal(err)
+			}
+			var summary publishSummary
+			if err := json.Unmarshal(output.Bytes(), &summary); err != nil {
+				t.Fatal(err)
+			}
+			if summary.Files != test.files || len(summary.Plan) != test.files {
+				t.Fatalf("got %d published files and %d planned files, want %d", summary.Files, len(summary.Plan), test.files)
+			}
+			files := make(map[string]bool)
+			for _, file := range summary.Plan {
+				files[file.File] = true
+			}
+			for _, name := range []string{"remoteEntry.js.map", "assets/login.123456ab.js.map", "assets/login.123456ab.css.map"} {
+				if files[name] != test.includeMaps {
+					t.Errorf("source map %s included = %v, want %v", name, files[name], test.includeMaps)
+				}
+			}
+		})
+	}
+}
+
 type storedTestObject struct {
 	data  []byte
 	head  s3.HeadObjectOutput

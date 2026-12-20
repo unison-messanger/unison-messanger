@@ -31,6 +31,29 @@ import { UsersRepository, type UserWithAvatars } from './users.repository';
 
 const MAX_AVATARS = 10;
 
+function isOwnedAvatarKey(userId: string, key: string): boolean {
+	const parts = key.split('/');
+	return (
+		parts.length === 3 &&
+		parts[0] === 'avatars' &&
+		parts[1] === userId &&
+		/^[A-Za-z0-9_-]{1,128}$/.test(userId) &&
+		/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(parts[2]) &&
+		!parts[2].includes('..')
+	);
+}
+
+function storedAvatarKey(stored: string): string {
+	// Legacy profiles can have only the primary URL, without an Avatar row.
+	// Never pass a URL, query parameters, or an arbitrary path to media.
+	const path = stored.split(/[?#]/, 1)[0];
+	return (
+		path.match(
+			/^(?:https?:\/\/[^/]+\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)?|\/?(?:files\/)?)(avatars\/.*)$/
+		)?.[1] ?? ''
+	);
+}
+
 @Injectable()
 export class UsersService {
 	public constructor(
@@ -163,7 +186,7 @@ export class UsersService {
 		userId: string,
 		file: Express.Multer.File
 	): Promise<UserProfile> {
-		assertAvatarImage(file);
+		await assertAvatarImage(file);
 
 		const existing = await this.usersRepository.findById(userId);
 
@@ -186,26 +209,43 @@ export class UsersService {
 		const ext = extname(file.originalname) || '';
 		const key = `avatars/${userId}/${randomUUID()}${ext}`;
 
-		const uploaded = await this.mediaService.upload(userId, key, file);
-		const url = this.mediaPublicUrl(uploaded.key);
+		await this.mediaService.upload(userId, key, file);
+		let user: UserWithAvatars;
+		try {
+			user = await this.usersRepository.createPrimaryAvatar({
+				userId,
+				key,
+				url: this.mediaPublicUrl(key)
+			});
+		} catch (error: unknown) {
+			// Compensate only a confirmed missing profile. A timeout alone
+			// does not prove that the database write failed.
+			if (
+				typeof error === 'object' &&
+				error !== null &&
+				'code' in error &&
+				error.code === 'P2025'
+			) {
+				await this.mediaService.delete(userId, key);
+				throw new RpcException({
+					code: RpcStatus.NOT_FOUND,
+					message: 'User profile not found'
+				});
+			}
+			throw error;
+		}
 
-		await this.usersRepository.createAvatar({
-			userId,
-			key: uploaded.key,
-			url
-		});
-
-		await this.usersRepository.setPrimaryAvatar(userId, url);
-
-		const user = await this.usersRepository.findById(userId);
-
-		return this.toProfile(user!);
+		return this.toProfile(user);
 	}
 
 	public async deleteAvatar(data: DeleteAvatarRequest): Promise<UserProfile> {
 		const avatar = await this.usersRepository.findAvatarById(data.avatarId);
 
-		if (!avatar || avatar.userId !== data.userId) {
+		if (
+			!avatar ||
+			avatar.userId !== data.userId ||
+			!isOwnedAvatarKey(data.userId, avatar.key)
+		) {
 			throw new RpcException({
 				code: RpcStatus.NOT_FOUND,
 				message: 'Avatar not found'
@@ -309,7 +349,7 @@ export class UsersService {
 				data.contactUserId
 			);
 			return { contact: this.toProfile(contact, false) };
-		} catch (error) {
+		} catch (error: unknown) {
 			if (
 				typeof error === 'object' &&
 				error !== null &&
@@ -337,11 +377,20 @@ export class UsersService {
 			});
 		}
 
-		for (const avatar of existing.avatars) {
-			await this.mediaService.delete(data.userId, avatar.key);
+		const keys = new Set(existing.avatars.map(({ key }) => key));
+		if (existing.avatar) keys.add(storedAvatarKey(existing.avatar));
+		for (const key of keys) {
+			if (isOwnedAvatarKey(data.userId, key)) {
+				await this.mediaService.delete(data.userId, key);
+			}
 		}
 
-		await this.usersRepository.delete(data.userId);
+		if (!(await this.usersRepository.deleteIfUnchanged(existing))) {
+			throw new RpcException({
+				code: RpcStatus.ABORTED,
+				message: 'Profile changed during deletion, retry the operation'
+			});
+		}
 
 		return { ok: true };
 	}
@@ -398,7 +447,7 @@ export class UsersService {
 				avatars.find(
 					(avatar: Avatar) =>
 						avatar.url === user.avatar ||
-						user.avatar!.includes(avatar.key)
+						user.avatar.includes(avatar.key)
 				) ?? null;
 			primaryAvatar = match
 				? this.mediaPublicUrl(match.key)

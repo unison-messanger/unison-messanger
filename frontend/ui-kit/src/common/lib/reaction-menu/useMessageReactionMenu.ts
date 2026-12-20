@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type TouchEvent } from 'react';
 
 export interface MessageReactionMenuPosition {
     left: number;
@@ -14,6 +14,11 @@ export interface UseMessageReactionMenuResult {
     menuPosition: MessageReactionMenuPosition | null;
     closeMenu: () => void;
     bubbleProps: {
+        id: string;
+        tabIndex: number | undefined;
+        'aria-haspopup': 'menu' | undefined;
+        'aria-keyshortcuts': string | undefined;
+        onKeyDown: (event: KeyboardEvent) => void;
         onContextMenu: (event: MouseEvent) => void;
         onTouchStart: (event: TouchEvent) => void;
         onTouchMove: (event: TouchEvent) => void;
@@ -55,6 +60,16 @@ export function useMessageReactionMenu(
     const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
     const touchTargetRef = useRef<EventTarget | null>(null);
     const suppressClickRef = useRef(false);
+    const bubbleId = useId();
+    const restoreFocus = useRef(false);
+
+    useLayoutEffect(() => {
+        if (menuPosition || !restoreFocus.current) return;
+        restoreFocus.current = false;
+        if (document.activeElement === document.body) {
+            document.getElementById(bubbleId)?.focus({ preventScroll: true });
+        }
+    }, [menuPosition, bubbleId]);
 
     const clearLongPress = useCallback(() => {
         if (longPressTimerRef.current !== null) {
@@ -86,7 +101,19 @@ export function useMessageReactionMenu(
         setMenuPosition(null);
     }, []);
 
-    const bubbleProps = {
+    const bubbleProps: UseMessageReactionMenuResult['bubbleProps'] = {
+        id: bubbleId,
+        tabIndex: enabled ? 0 : undefined,
+        'aria-haspopup': enabled ? 'menu' : undefined,
+        'aria-keyshortcuts': enabled ? 'Shift+F10 ContextMenu' : undefined,
+        onKeyDown: event => {
+            if (!enabled || event.target !== event.currentTarget) return;
+            if (event.key !== 'ContextMenu' && event.key !== 'Enter' && !(event.shiftKey && event.key === 'F10')) return;
+            event.preventDefault();
+            clearLongPress();
+            restoreFocus.current = true;
+            openMenuAt(measureStackFromTarget(event.currentTarget));
+        },
         onContextMenu: (event: MouseEvent) => {
             if (!enabled) {
                 return;

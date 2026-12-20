@@ -5,6 +5,7 @@ import {
     pickLatestMessage,
 } from '@/entities/chat-pane/lib/readReceipts';
 import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScroll';
+import type { Chat } from '@/entities/chat';
 import type { DeleteMessageScope, Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
 import { useEffect, useMemo, useRef, type FC } from 'react';
@@ -12,7 +13,7 @@ import { DesktopMessageList } from '@unison-messanger/ui-kit';
 import { MessageBubble } from './MessageBubble';
 
 interface MessageListProps {
-    chatId: string;
+    chat: Chat;
     messages: Message[];
     lastReadAt: string | null;
     canInitialScroll: boolean;
@@ -23,11 +24,10 @@ interface MessageListProps {
     onEdit?: (message: Message) => void;
     showAuthor?: boolean;
     onDelete: (messageId: string, scope: DeleteMessageScope) => void;
-    deleteForEveryoneLabel?: string;
 }
 
 export const MessageList: FC<MessageListProps> = ({
-    chatId,
+    chat,
     messages,
     lastReadAt,
     canInitialScroll,
@@ -38,7 +38,6 @@ export const MessageList: FC<MessageListProps> = ({
     onEdit,
     showAuthor,
     onDelete,
-    deleteForEveryoneLabel,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef(new Map<string, HTMLDivElement>());
@@ -67,7 +66,7 @@ export const MessageList: FC<MessageListProps> = ({
     );
 
     useMessageListScroll(
-        chatId,
+        chat.id,
         messages,
         firstUnreadId,
         canInitialScroll,
@@ -147,7 +146,7 @@ export const MessageList: FC<MessageListProps> = ({
                 id: message.id,
                 isMine: message.isMine,
                 content: <MessageBubble
-                    chatId={chatId}
+                    chat={chat}
                     message={message}
                     hasTail={messages[index + 1]?.senderId !== message.senderId}
                     userPreviews={userPreviews}
@@ -156,7 +155,6 @@ export const MessageList: FC<MessageListProps> = ({
                     onEdit={onEdit}
                     showAuthor={showAuthor && messages[index - 1]?.senderId !== message.senderId}
                     onDelete={onDelete}
-                    deleteForEveryoneLabel={deleteForEveryoneLabel}
                 />,
             }))}
         />

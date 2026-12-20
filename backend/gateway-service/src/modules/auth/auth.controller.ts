@@ -7,11 +7,12 @@ import {
 	Headers,
 	HttpCode,
 	HttpStatus,
-	Post,
 	Param,
 	ParseUUIDPipe,
+	Post,
 	Req,
 	Res,
+	UnauthorizedException,
 	UseGuards
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,10 +21,16 @@ import type { Request, Response } from 'express';
 import { lastValueFrom } from 'rxjs';
 
 import { JwtAuthGuard } from '../../shared/auth';
-import { ManageSecondFactorRequest } from './dto/requests/manage-second-factor.request';
+
 import { AuthClientGrpc } from './auth.grpc';
 import { SendOtpRequest } from './dto';
+import { ManageSecondFactorRequest } from './dto/requests/manage-second-factor.request';
 import { VerifyOtpRequest } from './dto/requests/verify-otp.request';
+
+function refreshCookie(req: Request): string {
+	const value: unknown = req.cookies?.refreshToken;
+	return typeof value === 'string' ? value : '';
+}
 
 @Controller('auth')
 export class AuthController {
@@ -52,18 +59,19 @@ export class AuthController {
 	@HttpCode(HttpStatus.OK)
 	public async verifyOtp(
 		@Body() dto: VerifyOtpRequest,
-        @Headers('user-agent') userAgent: string | undefined,
+		@Headers('user-agent') userAgent: string | undefined,
 		@Res({ passthrough: true }) res: Response
 	) {
-		const { accessToken, refreshToken, secondFactorChallenge } = await lastValueFrom(
-			this.client.verifyOtp({
-				phone: dto.phone ?? '',
-				code: dto.code ?? '',
-				challenge: dto.challenge,
-				secondFactorCode: dto.secondFactorCode,
-				userAgent: userAgent?.slice(0, 200)
-			})
-		);
+		const { accessToken, refreshToken, secondFactorChallenge } =
+			await lastValueFrom(
+				this.client.verifyOtp({
+					phone: dto.phone ?? '',
+					code: dto.code ?? '',
+					challenge: dto.challenge,
+					secondFactorCode: dto.secondFactorCode,
+					userAgent: userAgent?.slice(0, 200)
+				})
+			);
 		if (secondFactorChallenge) return { secondFactorChallenge };
 		this.setRefreshCookie(res, refreshToken);
 		return { accessToken };
@@ -74,7 +82,9 @@ export class AuthController {
 	@Header('Cache-Control', 'no-store')
 	public secondFactorStatus(@Headers('authorization') authorization: string) {
 		return this.client.manageSecondFactor({
-			accessToken: authorization.slice(7), action: 'status', code: ''
+			accessToken: authorization.slice(7),
+			action: 'status',
+			code: ''
 		});
 	}
 
@@ -87,38 +97,48 @@ export class AuthController {
 		@Body() dto: ManageSecondFactorRequest
 	) {
 		return this.client.manageSecondFactor({
-			accessToken: authorization.slice(7), action: dto.action, code: dto.code ?? ''
+			accessToken: authorization.slice(7),
+			action: dto.action,
+			code: dto.code ?? ''
 		});
 	}
 
-    @Get('security/sessions')
-    @UseGuards(JwtAuthGuard)
-    @Header('Cache-Control', 'no-store')
-    public listSessions(@Headers('authorization') authorization: string) {
-        return this.client.listSessions({ accessToken: authorization.slice(7) });
-    }
+	@Get('security/sessions')
+	@UseGuards(JwtAuthGuard)
+	@Header('Cache-Control', 'no-store')
+	public listSessions(@Headers('authorization') authorization: string) {
+		return this.client.listSessions({
+			accessToken: authorization.slice(7)
+		});
+	}
 
-    @Delete('security/sessions/:sessionId')
-    @UseGuards(JwtAuthGuard)
-    @HttpCode(HttpStatus.OK)
-    public revokeSession(
-        @Headers('authorization') authorization: string,
-        @Param('sessionId', ParseUUIDPipe) sessionId: string
-    ) {
-        return this.client.revokeSession({ accessToken: authorization.slice(7), sessionId });
-    }
+	@Delete('security/sessions/:sessionId')
+	@UseGuards(JwtAuthGuard)
+	@HttpCode(HttpStatus.OK)
+	public revokeSession(
+		@Headers('authorization') authorization: string,
+		@Param('sessionId', ParseUUIDPipe) sessionId: string
+	) {
+		return this.client.revokeSession({
+			accessToken: authorization.slice(7),
+			sessionId
+		});
+	}
 
 	@ApiOperation({
 		summary: 'Refresh access token',
 		description: 'Renews access and refresh tokens'
 	})
 	@Post('refresh')
+	@Header('Cache-Control', 'no-store')
 	@HttpCode(HttpStatus.OK)
 	public async refresh(
 		@Req() req: Request,
 		@Res({ passthrough: true }) res: Response
 	) {
-		const refreshToken = req.cookies?.refreshToken;
+		const refreshToken = refreshCookie(req);
+		if (!refreshToken)
+			throw new UnauthorizedException('Missing refresh token');
 
 		const { accessToken, refreshToken: newRefreshToken } =
 			await lastValueFrom(this.client.refresh({ refreshToken }));
@@ -144,7 +164,7 @@ export class AuthController {
 		const accessToken = authorization?.startsWith('Bearer ')
 			? authorization.slice('Bearer '.length)
 			: '';
-		const refreshToken = req.cookies?.refreshToken ?? '';
+		const refreshToken = refreshCookie(req);
 
 		await lastValueFrom(
 			this.client.logout({
@@ -157,7 +177,11 @@ export class AuthController {
 		return { ok: true };
 	}
 
-	private setRefreshCookie(res: Response, token: string, maxAge = 30 * 24 * 60 * 60 * 1000) {
+	private setRefreshCookie(
+		res: Response,
+		token: string,
+		maxAge = 30 * 24 * 60 * 60 * 1000
+	) {
 		res.cookie('refreshToken', token, {
 			httpOnly: true,
 			secure: this.configService.get<string>('NODE_ENV') === 'production',

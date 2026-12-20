@@ -1,14 +1,10 @@
-@import '@fontsource/geist-sans/400.css';
-@import '@fontsource/geist-sans/500.css';
-@import '@fontsource/geist-sans/600.css';
-@import '@fontsource/geist-sans/700.css';
-@import '@fontsource/geist-mono/400.css';
-@import '@fontsource/geist-mono/500.css';
 @import './liquidglass.css';
 
 :root {
-  --font-geist-sans: 'Geist Sans', Arial, Helvetica, sans-serif;
-  --font-geist-mono: 'Geist Mono', ui-monospace, monospace;
+  font-family: var(--font-sans);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+  --font-geist-sans: var(--font-sans);
+  --font-geist-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --background: #f4f4f5;
   --foreground: #171717;
   --icon-color: #171717;
@@ -52,6 +48,10 @@
   --composer-fade-mid: transparent;
   --composer-fade-height: 100%;
   --option-label-active: #4C6FFF;
+}
+
+:where(button, input, textarea, select) {
+  font-family: inherit;
 }
 
 @media (prefers-color-scheme: dark) {

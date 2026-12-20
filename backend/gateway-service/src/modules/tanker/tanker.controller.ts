@@ -78,7 +78,7 @@ export class TankerController {
 	}
 
 	private async get(path: string): Promise<unknown> {
-		const baseUrl = this.config.get(
+		const baseUrl = this.config.get<string>(
 			'TANKER_HTTP_URL',
 			'http://127.0.0.1:8084'
 		);

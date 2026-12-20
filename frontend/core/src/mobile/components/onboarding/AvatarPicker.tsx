@@ -1,4 +1,5 @@
 import { type FC } from 'react';
+import { isValidAvatar } from '@/entities/user/api/avatarFile';
 import {
     getAvatarInitials,
     type AvatarGradient,
@@ -13,6 +14,7 @@ interface AvatarPickerProps {
     lastName: string;
     gradient: AvatarGradient;
     onChange: (dataUrl: string | null) => void;
+    onError: (message: string | null) => void;
     disabled?: boolean;
 }
 
@@ -22,16 +24,22 @@ export const AvatarPicker: FC<AvatarPickerProps> = ({
     lastName,
     gradient,
     onChange,
+    onError,
     disabled = false,
 }) => {
     const { t } = useTranslation();
 
     const handleFileSelect = async (file: File) => {
+        if (!isValidAvatar(file)) {
+            onError(t('messenger.profileInvalidAvatar'));
+            return;
+        }
         try {
             const dataUrl = await fileToAvatarDataUrl(file);
+            onError(null);
             onChange(dataUrl);
         } catch {
-            // Ignore invalid or unsupported images.
+            onError(t('messenger.profileInvalidAvatar'));
         }
     };
 
@@ -44,7 +52,7 @@ export const AvatarPicker: FC<AvatarPickerProps> = ({
             removeLabel={t('onboarding.removeAvatar')}
             disabled={disabled}
             onFileSelect={(file) => { void handleFileSelect(file); }}
-            onClear={() => onChange(null)}
+            onClear={() => { onError(null); onChange(null); }}
         />
     );
 };

@@ -12,11 +12,19 @@ export const protobufPackage = "moderation.v1";
 
 export interface CheckAccessRequest {
   accessToken: string;
+  /** When requested, check up to 50 profiles in the same authenticated call. */
+  candidates?: AccountIds | undefined;
 }
 
 export interface CheckAccessResponse {
   userId: string;
   admin: boolean;
+  /** Only present for a candidates request. No reasons for exclusion are exposed. */
+  activeAccounts?: AccountIds | undefined;
+}
+
+export interface AccountIds {
+  userIds: string[];
 }
 
 export interface CreateReportRequest {

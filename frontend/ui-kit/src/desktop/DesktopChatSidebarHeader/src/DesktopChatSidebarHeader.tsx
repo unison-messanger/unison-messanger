@@ -16,8 +16,10 @@ export interface DesktopChatSidebarHeaderProps {
     avatarSrc?: string;
     onOpenProfile: () => void;
     menuLabel: string;
-    favoriteMessagesLabel: string;
+    favoriteMessagesLabel?: string;
     onOpenFavorites?: () => void;
+    contactsLabel?: string;
+    onOpenContacts?: () => void;
     settingsLabel?: string;
     onOpenSettings?: () => void;
     createGroupLabel?: string;
@@ -33,6 +35,8 @@ export const DesktopChatSidebarHeader: FC<DesktopChatSidebarHeaderProps> = ({
     menuLabel,
     favoriteMessagesLabel,
     onOpenFavorites,
+    contactsLabel,
+    onOpenContacts,
     settingsLabel,
     onOpenSettings,
     onOpenProfile,
@@ -66,12 +70,19 @@ export const DesktopChatSidebarHeader: FC<DesktopChatSidebarHeaderProps> = ({
                     <Text rows={1} className={styles.menuDropdownLabel}>{displayName}</Text>
                 </DropdownItem>
                 <div className={styles.menuDropdownDivider} role="separator" />
-                <DropdownItem className={styles.menuDropdownItem} onClick={onOpenFavorites}>
-                    <span className={styles.menuDropdownIcon}>
-                        <Bookmark />
-                    </span>
-                    <Text rows={1} className={styles.menuDropdownLabel}>{favoriteMessagesLabel}</Text>
-                </DropdownItem>
+                {favoriteMessagesLabel && onOpenFavorites ? (
+                    <DropdownItem className={styles.menuDropdownItem} onClick={onOpenFavorites}>
+                        <span className={styles.menuDropdownIcon}>
+                            <Bookmark />
+                        </span>
+                        <Text rows={1} className={styles.menuDropdownLabel}>{favoriteMessagesLabel}</Text>
+                    </DropdownItem>
+                ) : null}
+                {contactsLabel && onOpenContacts ? (
+                    <DropdownItem className={styles.menuDropdownItem} onClick={onOpenContacts}>
+                        <Text rows={1} className={styles.menuDropdownLabel}>{contactsLabel}</Text>
+                    </DropdownItem>
+                ) : null}
                 {createGroupLabel && onCreateGroup ? (
                     <DropdownItem className={styles.menuDropdownItem} onClick={onCreateGroup}>
                         <Text rows={1} className={styles.menuDropdownLabel}>{createGroupLabel}</Text>

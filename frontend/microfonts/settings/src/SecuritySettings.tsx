@@ -20,6 +20,8 @@ const text = {
         recovery: 'Сохраните коды восстановления в безопасном месте. Каждый код можно использовать один раз.',
         done: 'Готово',
         fingerprint: 'Отпечаток ключа шифрования этого устройства',
+        fingerprintError: 'Не удалось определить ключ этого устройства. Отзыв ключей пока недоступен.',
+        loadingError: 'Не удалось загрузить параметры двухфакторной аутентификации.',
         loading: 'Загрузка настроек безопасности…',
         error: 'Не удалось выполнить действие. Проверьте код и попробуйте ещё раз.',
     },
@@ -38,17 +40,24 @@ const text = {
         recovery: 'Save these recovery codes somewhere safe. Each code can be used once.',
         done: 'Done',
         fingerprint: 'Encryption key fingerprint for this device',
+        fingerprintError: 'Could not identify this device’s key. Key revocation is unavailable.',
+        loadingError: 'Could not load two-factor authentication settings.',
         loading: 'Loading security settings…',
         error: 'The action failed. Check your code and try again.',
     },
 };
 
-export const SecuritySettings: FC<{ actions: SecuritySettingsActions; locale: string }> = ({ actions, locale }) => {
+export const SecuritySettings: FC<{
+    actions: SecuritySettingsActions;
+    locale: string;
+    onLogout?: () => Promise<void>;
+}> = ({ actions, locale, onLogout }) => {
     const labels = locale.startsWith('ru') ? text.ru : text.en;
     const titleId = useId();
     const inputId = useId();
     const [settings, setSettings] = useState<SecondFactorSettings | null>(null);
     const [fingerprint, setFingerprint] = useState('');
+    const [fingerprintFailed, setFingerprintFailed] = useState(false);
     const [code, setCode] = useState('');
     const [disable, setDisable] = useState(false);
     const [pending, setPending] = useState(false);
@@ -59,7 +68,7 @@ export const SecuritySettings: FC<{ actions: SecuritySettingsActions; locale: st
         void actions.read().then(result => { if (active) setSettings(result); })
             .catch(() => { if (active) setFailed(true); });
         void actions.readFingerprint().then(result => { if (active) setFingerprint(result); })
-            .catch(() => {});
+            .catch(() => { if (active) setFingerprintFailed(true); });
         return () => { active = false; };
     }, [actions]);
 
@@ -85,7 +94,7 @@ export const SecuritySettings: FC<{ actions: SecuritySettingsActions; locale: st
         <section className={styles.section} aria-labelledby={titleId} aria-busy={pending}>
             <Text as="h2" id={titleId}>{labels.title}</Text>
             <Text as="p" role="status">{settings ? settings.enabled ? labels.enabled : labels.disabled : failed ? '' : labels.loading}</Text>
-            {failed && <Text as="p" role="alert">{labels.error}</Text>}
+            {failed && <Text as="p" role="alert">{settings ? labels.error : labels.loadingError}</Text>}
             {settings?.recoveryCodes?.length ? (
                 <>
                     <Text as="p">{labels.recovery}</Text>
@@ -104,10 +113,12 @@ export const SecuritySettings: FC<{ actions: SecuritySettingsActions; locale: st
                         <Text as="code" aria-label={labels.setupKey} className={styles.fingerprint}>{settings.setupSecret}</Text>
                     </>}
                     <Text as="label" htmlFor={inputId}>{disable ? labels.disableCode : labels.code}</Text>
-                    <Input id={inputId} value={code} onChange={setCode} disabled={pending} maxLength={disable ? 16 : 6}
+                    <Input id={inputId} value={code} onChange={value => { setFailed(false); setCode(value); }}
+                        autoFocus aria-invalid={failed} disabled={pending} maxLength={disable ? 16 : 6}
                         inputMode={disable ? 'text' : 'numeric'} autoComplete="one-time-code" />
                     <Button type="submit" disabled={!valid || pending}>{labels.confirm}</Button>
                     <Button variant="ghost" disabled={pending} onClick={() => {
+                        setFailed(false);
                         setCode('');
                         setDisable(false);
                         setSettings({ enabled: settings.enabled });
@@ -123,7 +134,8 @@ export const SecuritySettings: FC<{ actions: SecuritySettingsActions; locale: st
                 <Text as="p">{labels.fingerprint}</Text>
                 <Text as="code" className={styles.fingerprint}>{fingerprint}</Text>
             </>}
-            <SessionSettings actions={actions} fingerprint={fingerprint} locale={locale} />
+            {fingerprintFailed && <Text as="p" role="alert">{labels.fingerprintError}</Text>}
+            <SessionSettings actions={actions} fingerprint={fingerprint} locale={locale} onLogout={onLogout} />
         </section>
     );
 };

@@ -50,6 +50,12 @@ describe('Tanker catalogs', () => {
         expect((await loadInitialI18n()).catalogs.locale).toBe('ru');
     });
 
+    it('can still start in the default language when the browser blocks storage', async () => {
+        const { getItem } = mockRequests('en', () => Response.json({ 'messenger.chats': 'Чаты' }));
+        getItem.mockImplementation(() => { throw new DOMException('Denied', 'SecurityError'); });
+        expect((await loadInitialI18n()).catalogs.locale).toBe('ru');
+    });
+
     it('reports an unavailable catalog to the app startup handler', async () => {
         mockRequests('en', () => new Response(null, { status: 503 }));
 

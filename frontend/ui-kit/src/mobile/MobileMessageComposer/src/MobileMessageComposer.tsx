@@ -323,7 +323,7 @@ export const MobileMessageComposer = forwardRef<
                                     <button
                                         type="button"
                                         className={styles.composerPreviewRemove}
-                                        aria-label={labels.removeAttachment}
+                                        aria-label={`${labels.removeAttachment} · ${item.file.name}`}
                                         disabled={attachDisabled}
                                         onClick={() => removePending(item.id)}
                                     >

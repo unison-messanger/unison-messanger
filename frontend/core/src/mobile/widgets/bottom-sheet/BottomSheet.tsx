@@ -12,16 +12,21 @@ interface BottomOptionsProps {
 const navigationLabelKeys: Record<string, string | undefined> = {
     '/': 'messenger.chats',
     '/contacts': 'messenger.contacts',
-    '/calls': 'messenger.calls',
     '/settings': 'messenger.settings',
 };
 
-export const BottomOptions: FC<BottomOptionsProps> = ({ options }) => {
+export const BottomOptions: FC<BottomOptionsProps> = ({ options: published }) => {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const options = published.length ? published : Object.keys(navigationLabelKeys).map((link): BottomSheetItem => ({
+        link,
+        label: { value: link, color: { light: '', dark: '' } },
+        image: { light: '', dark: '' },
+    }));
     const activeIndex = options.findIndex((option) => isOptionActive(pathname, option.link));
     return <MobileBottomNavigation
+        label={t('messenger.navigation')}
         items={options.map((option) => {
             const key = navigationLabelKeys[option.link];
             const label = key ? t(key) : undefined;

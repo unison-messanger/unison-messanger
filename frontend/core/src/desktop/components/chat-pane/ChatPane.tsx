@@ -3,7 +3,6 @@ import { HistorySearchDialog } from '@/features/chat-tools/HistorySearchDialog';
 import { RoomDetailsDialog } from '@/features/chat-tools/RoomDetailsDialog';
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { notifyChatsChanged } from '@/entities/chat';
-import { getDeleteForEveryoneLabel } from '@/entities/chat-pane/lib/getDeleteForEveryoneLabel';
 import { preparePhotoOrVideo } from '@/entities/chat-pane/lib/prepareChatMedia';
 import {
     applyPeerReadAt,
@@ -555,11 +554,12 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onSend={handleSend}
                 onTypingChange={handleTypingChange}
                 replyTo={replyTo ?? undefined}
+                onReplyClear={() => setReplyTo(null)}
                 userPreviewSeed={userPreviewSeed}
             />}
         >
             <MessageList
-                chatId={chatId}
+                chat={chat}
                 messages={messages}
                 lastReadAt={effectiveLastReadAt}
                 canInitialScroll
@@ -570,7 +570,6 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onEdit={({ id }) => setEditingId(id)}
                 showAuthor={chat.type === 'group'}
                 onDelete={deleteMessage}
-                deleteForEveryoneLabel={getDeleteForEveryoneLabel(chat, t)}
             />
             {dialog === 'search' ? <HistorySearchDialog key={chatId} chatId={chatId}
                 onClose={() => setDialog(null)} /> : null}

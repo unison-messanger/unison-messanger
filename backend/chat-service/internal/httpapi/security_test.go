@@ -80,3 +80,22 @@ func TestDeleteMessageRejectsInvalidRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestReplyRejectsInvalidReferences(t *testing.T) {
+	api := &API{service: &chat.Service{}}
+	const parentID = "7c2d4207-2425-41bc-b96d-f86dd99d81be"
+	for _, body := range []string{
+		`{"message_id":"wrong-parent","reply_id":"b5283d83-3b6c-4b33-90ca-1919ce54776d"}`,
+		`{"reply_id":"invalid"}`,
+		`{"reply_id":"` + parentID + `"}`,
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		request.SetPathValue("roomID", "40d6da49-6d51-464e-a215-d9174b655255")
+		request.SetPathValue("messageID", parentID)
+		response := httptest.NewRecorder()
+		api.addReply(response, request)
+		if response.Code != http.StatusBadRequest {
+			t.Errorf("reply status = %d, want %d", response.Code, http.StatusBadRequest)
+		}
+	}
+}

@@ -1,4 +1,6 @@
 import { copyToClipboard } from '@/entities/chat-pane/lib/copyToClipboard';
+import type { Chat } from '@/entities/chat';
+import { getMessageMenuActions } from '@/entities/chat-pane/lib/getMessageMenuActions';
 import { formatBytes } from '@/entities/chat-pane/lib/formatBytes';
 import { formatMessageTime } from '@/entities/chat-pane/lib/formatMessageTime';
 import { reactionLabelKeys } from '@/entities/chat-pane/lib/reactionLabelKeys';
@@ -23,7 +25,7 @@ const AttachmentContent: FC<{ chatId: string; attachment: Attachment }> = ({ cha
 };
 
 export const MessageBubble: FC<{
-    chatId: string;
+    chat: Chat;
     message: Message;
     hasTail?: boolean;
     userPreviews: Record<string, UserPreview>;
@@ -32,8 +34,8 @@ export const MessageBubble: FC<{
     onEdit?: (message: Message) => void;
     showAuthor?: boolean;
     onDelete: (messageId: string, scope: DeleteMessageScope) => void;
-    deleteForEveryoneLabel?: string;
-}> = ({ chatId, message, hasTail, userPreviews, onReactionChange, onReply, onEdit, showAuthor, onDelete, deleteForEveryoneLabel }) => {
+}> = ({ chat, message, hasTail, userPreviews, onReactionChange, onReply, onEdit, showAuthor, onDelete }) => {
+    const chatId = chat.id;
     const { t } = useTranslation();
     const { menuPosition, closeMenu, bubbleProps } = useMessageReactionMenu();
     const ownUserId = useMemo(() => {
@@ -163,19 +165,21 @@ export const MessageBubble: FC<{
         focused={Boolean(menuPosition)}
         interactionProps={menuPosition ? undefined : bubbleProps}
     />;
-    return menuPosition ? (
+    if (!menuPosition) return bubble;
+    const { canEdit, deleteForEveryoneLabel } = getMessageMenuActions(chat, ownUserId, message, t);
+    return (
         <ReactionMenu
             position={menuPosition}
             isMine={message.isMine}
             onSelect={reaction => { void handleSelectReaction(reaction); }}
             onReply={message.decryptionUnavailable ? undefined : handleReply}
-            onEdit={!message.decryptionUnavailable && message.isMine && message.kind === 'text' && onEdit ? () => {
+            onEdit={canEdit && onEdit ? () => {
                 closeMenu();
                 onEdit(message);
             } : undefined}
             onCopy={message.decryptionUnavailable ? undefined : handleCopy}
             onDeleteForMe={() => handleDelete('self')}
-            deleteForEveryone={message.isMine && deleteForEveryoneLabel ? {
+            deleteForEveryone={deleteForEveryoneLabel ? {
                 label: deleteForEveryoneLabel,
                 onSelect: () => handleDelete('everyone'),
             } : undefined}
@@ -183,5 +187,5 @@ export const MessageBubble: FC<{
         >
             {bubble}
         </ReactionMenu>
-    ) : bubble;
+    );
 };

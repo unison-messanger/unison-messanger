@@ -4,8 +4,12 @@ import {
 	Controller,
 	Delete,
 	Get,
+	Header,
 	HttpCode,
+	HttpException,
 	HttpStatus,
+	Logger,
+	NotFoundException,
 	Param,
 	Patch,
 	Post,
@@ -24,8 +28,11 @@ import {
 	ApiQuery
 } from '@nestjs/swagger';
 import { lastValueFrom } from 'rxjs';
+import { AccountAccessClient } from 'src/shared/account-access/account-access.client';
 import { CurrentUser, JwtAuthGuard, type JwtPayload } from 'src/shared/auth';
-import { assertAvatarImage, avatarFileFilter } from 'src/shared/utils';
+import { assertAvatarImage, avatarUploadOptions } from 'src/shared/utils';
+
+import { BearerAccessToken } from '../moderation/moderation.access';
 
 import { UpdateProfileRequest } from './dto';
 import { CreateProfileRequest } from './dto/requests/create-profile.request';
@@ -36,10 +43,30 @@ import { UsersHttpClient } from './users.http';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 export class UsersController {
+	private readonly logger = new Logger(UsersController.name);
+
 	public constructor(
 		private readonly client: UsersClientGrpc,
-		private readonly httpClient: UsersHttpClient
+		private readonly httpClient: UsersHttpClient,
+		private readonly accounts: AccountAccessClient
 	) {}
+
+	private async requireActive(accessToken: string, id: string) {
+		const active = await this.accounts.activeAccountIds(accessToken, [id]);
+		if (!active.has(id))
+			throw new NotFoundException('User profile not found');
+	}
+
+	private async activeProfiles<T extends { id: string }>(
+		accessToken: string,
+		profiles: T[]
+	) {
+		const active = await this.accounts.activeAccountIds(
+			accessToken,
+			profiles.map(({ id }) => id)
+		);
+		return profiles.filter(({ id }) => active.has(id));
+	}
 
 	@ApiOperation({
 		summary: 'Search users',
@@ -53,21 +80,38 @@ export class UsersController {
 		description: 'Max results (1-20, default 20)'
 	})
 	@Get('search')
+	@Header('Cache-Control', 'no-store')
 	@HttpCode(HttpStatus.OK)
 	public async searchUsers(
 		@CurrentUser() user: JwtPayload,
+		@BearerAccessToken() accessToken: string,
 		@Query('q') query = '',
 		@Query('limit') limit?: string
 	) {
+		if (
+			typeof query !== 'string' ||
+			(limit !== undefined && typeof limit !== 'string')
+		) {
+			throw new BadRequestException('Invalid search parameters');
+		}
 		const parsedLimit = limit ? Number(limit) : 20;
+		const count =
+			Number.isInteger(parsedLimit) && parsedLimit > 0
+				? Math.min(parsedLimit, 20)
+				: 20;
 
-		return lastValueFrom(
+		const response = await lastValueFrom(
 			this.client.searchUsers({
 				userId: user.userId,
 				query,
-				limit: Number.isFinite(parsedLimit) ? parsedLimit : 20
+				limit: 20
 			})
 		);
+		const visible = await this.activeProfiles(
+			accessToken,
+			response.items ?? []
+		);
+		return { items: visible.slice(0, count) };
 	}
 
 	@ApiOperation({
@@ -76,6 +120,7 @@ export class UsersController {
 			'Returns the profile of the authenticated user. Returns 404 if profile is not created yet'
 	})
 	@Get('me')
+	@Header('Cache-Control', 'no-store')
 	@HttpCode(HttpStatus.OK)
 	public async getMe(@CurrentUser() user: JwtPayload) {
 		return lastValueFrom(
@@ -87,8 +132,10 @@ export class UsersController {
 	}
 
 	@Get('me/contacts')
+	@Header('Cache-Control', 'no-store')
 	public async listContacts(
 		@CurrentUser() user: JwtPayload,
+		@BearerAccessToken() accessToken: string,
 		@Query('cursor') cursor = ''
 	) {
 		if (typeof cursor !== 'string' || cursor.length > 128) {
@@ -98,7 +145,8 @@ export class UsersController {
 			this.client.listContacts({ userId: user.userId, cursor })
 		);
 		return {
-			items: response.items ?? [],
+			items: await this.activeProfiles(accessToken, response.items ?? []),
+			// The cursor belongs to the underlying page, even if all entries were filtered.
 			nextCursor: response.nextCursor ?? ''
 		};
 	}
@@ -106,8 +154,10 @@ export class UsersController {
 	@Put('me/contacts/:id')
 	public async saveContact(
 		@CurrentUser() user: JwtPayload,
+		@BearerAccessToken() accessToken: string,
 		@Param('id') contactUserId: string
 	) {
+		await this.requireActive(accessToken, contactUserId);
 		return lastValueFrom(
 			this.client.setContact({
 				userId: user.userId,
@@ -138,11 +188,14 @@ export class UsersController {
 			'Returns the profile of a user by id. Returns 404 if profile is not found'
 	})
 	@Get(':id')
+	@Header('Cache-Control', 'no-store')
 	@HttpCode(HttpStatus.OK)
 	public async getUser(
 		@CurrentUser() user: JwtPayload,
+		@BearerAccessToken() accessToken: string,
 		@Param('id') id: string
 	) {
+		if (user.userId !== id) await this.requireActive(accessToken, id);
 		return lastValueFrom(
 			this.client.getUser({ userId: id, viewerUserId: user.userId })
 		);
@@ -151,22 +204,22 @@ export class UsersController {
 	@ApiOperation({
 		summary: 'Create user profile',
 		description:
-			'Creates a profile after OTP verification. Optionally accepts a JPEG/PNG/WebP/GIF avatar. Returns 409 if profile already exists'
+			'Creates a profile after OTP verification. Accepts an optional JPEG/PNG/WebP/GIF avatar up to 32 MiB. If media storage is unavailable, the profile is created with avatarUploadFailed=true. Retry the upload at POST /users/me/avatars. Returns 409 if the profile already exists.'
 	})
 	@ApiConsumes('multipart/form-data')
 	@ApiBody({ type: CreateProfileRequest })
 	@Post('me')
 	@HttpCode(HttpStatus.CREATED)
-	@UseInterceptors(
-		FileInterceptor('file', {
-			fileFilter: avatarFileFilter
-		})
-	)
+	@UseInterceptors(FileInterceptor('file', avatarUploadOptions))
 	public async createProfile(
 		@CurrentUser() user: JwtPayload,
 		@Body() dto: CreateProfileRequest,
 		@UploadedFile() file?: Express.Multer.File
 	) {
+		// Reject an invalid upload before creating the profile. A retry would
+		// otherwise fail because the profile already exists.
+		if (file) await assertAvatarImage(file);
+
 		const profile = await lastValueFrom(
 			this.client.createProfile({
 				userId: user.userId,
@@ -180,9 +233,17 @@ export class UsersController {
 			return profile;
 		}
 
-		assertAvatarImage(file);
-
-		return this.httpClient.uploadAvatar(user.userId, file);
+		try {
+			return await this.httpClient.uploadAvatar(user.userId, file);
+		} catch (error) {
+			if (!(error instanceof HttpException) || error.getStatus() < 500) {
+				throw error;
+			}
+			// Profile creation is already committed. A failed optional upload
+			// must not strand the user on the registration form.
+			this.logger.warn('Profile created without the requested avatar');
+			return { ...profile, avatarUploadFailed: true };
+		}
 	}
 
 	@ApiOperation({
@@ -228,11 +289,7 @@ export class UsersController {
 	})
 	@Post('me/avatars')
 	@HttpCode(HttpStatus.CREATED)
-	@UseInterceptors(
-		FileInterceptor('file', {
-			fileFilter: avatarFileFilter
-		})
-	)
+	@UseInterceptors(FileInterceptor('file', avatarUploadOptions))
 	public async uploadAvatar(
 		@CurrentUser() user: JwtPayload,
 		@UploadedFile() file?: Express.Multer.File
@@ -241,7 +298,7 @@ export class UsersController {
 			throw new BadRequestException('file is required');
 		}
 
-		assertAvatarImage(file);
+		await assertAvatarImage(file);
 
 		return this.httpClient.uploadAvatar(user.userId, file);
 	}

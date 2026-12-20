@@ -132,7 +132,7 @@ func (r *MessageRepository) Edit(
 		err := tx.QueryRow(ctx, `
 			SELECT sender_id, kind FROM chat_messages message
 			WHERE room_id = $1 AND id = $2 AND deleted_at IS NULL
-			  AND (expires_at IS NULL OR expires_at > NOW())
+			  AND (expires_at IS NULL OR expires_at > statement_timestamp())
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h WHERE h.message_id = message.id AND h.user_id = $3
 			  )
@@ -147,9 +147,12 @@ func (r *MessageRepository) Edit(
 		if err := verifyEncryptionRecipients(ctx, tx, roomID, senderID, recipients); err != nil {
 			return err
 		}
+		// Waiting for the room or device locks can outlast the message TTL.
+		// Check the deadline again at write time, independently of transaction start.
 		return scanMessage(tx.QueryRow(ctx, `
 			UPDATE chat_messages SET content = '', encrypted_content = $3, sender_key_id = $4, edited_at = statement_timestamp()
 			WHERE room_id = $1 AND id = $2
+			  AND (expires_at IS NULL OR expires_at > statement_timestamp())
 			RETURNING `+messageColumns,
 			roomID, messageID, encryptedContent, recipients.SenderKeyID), &message)
 	})
@@ -181,6 +184,10 @@ func (r *MessageRepository) List(
 	if err != nil {
 		return nil, fmt.Errorf("list messages: %w", err)
 	}
+	return r.collectMessages(ctx, rows, roomID, userID, limit)
+}
+
+func (r *MessageRepository) collectMessages(ctx context.Context, rows pgx.Rows, roomID, userID string, limit int) ([]models.Message, error) {
 	defer rows.Close()
 	result := make([]models.Message, 0, limit)
 	ids := make([]string, 0, limit)
@@ -246,16 +253,21 @@ func (r *MessageRepository) Hide(ctx context.Context, roomID, userID, messageID 
 
 func (r *MessageRepository) DeleteForEveryone(ctx context.Context, roomID, userID, messageID string) error {
 	return r.db.Transaction(ctx, func(tx pgx.Tx) error {
-		if _, _, err := lockRoomForMember(ctx, tx, roomID, userID); err != nil {
+		roomType, _, err := lockRoomForMember(ctx, tx, roomID, userID)
+		if err != nil {
 			return err
 		}
-		var senderID string
+		var senderID, creatorID string
 		if err := tx.QueryRow(ctx, `
-			SELECT sender_id FROM chat_messages WHERE id = $1 AND room_id = $2 FOR UPDATE
-		`, messageID, roomID).Scan(&senderID); err != nil {
+			SELECT m.sender_id, r.created_by
+			FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
+			WHERE m.id = $1 AND m.room_id = $2 FOR UPDATE OF m
+		`, messageID, roomID).Scan(&senderID, &creatorID); err != nil {
 			return err
 		}
-		if senderID != userID {
+		// Use the original group creator, not an assigned moderation role.
+		isGroupCreator := roomType == models.RoomTypeGroup && creatorID == userID
+		if senderID != userID && roomType != models.RoomTypeDirect && !isGroupCreator {
 			return ErrAccessDenied
 		}
 		return redactMessages(ctx, tx, []string{messageID})
@@ -280,58 +292,52 @@ func (r *MessageRepository) VisibleParticipants(ctx context.Context, roomID, mes
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
+// Keep the target and membership stable until the write finishes. A deletion
+// already holding the message lock must commit before we check visibility.
+// Check the deadline after acquiring the lock, not at transaction start.
+const visibleReactionTarget = `
+	WITH target AS (
+		SELECT m.id, m.expires_at FROM chat_messages m
+		JOIN chat_room_members member ON member.room_id = m.room_id AND member.user_id = $2
+		WHERE m.id = $1 AND m.room_id = $4 AND m.deleted_at IS NULL
+		  AND NOT EXISTS (
+			SELECT 1 FROM chat_message_hides h WHERE h.message_id = m.id AND h.user_id = $2
+		  )
+		FOR SHARE OF m, member
+	), visible AS (
+		SELECT id FROM target WHERE expires_at IS NULL OR expires_at > clock_timestamp()
+	)`
+
 func (r *MessageRepository) AddReaction(
 	ctx context.Context,
 	roomID, userID, messageID, reactionStr string,
 ) (models.MessageReaction, error) {
 	var reaction models.MessageReaction
 
-	err := r.db.Transaction(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `
-			INSERT INTO chat_message_reactions (message_id, user_id, reaction)
-			SELECT message.id, $2, $3 FROM chat_messages message
-			WHERE message.id = $1 AND message.room_id = $4 AND message.deleted_at IS NULL
-			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
-			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $4 AND user_id = $2)
-			  AND NOT EXISTS (
-				SELECT 1 FROM chat_message_hides h
-				WHERE h.message_id = message.id AND h.user_id = $2
-			  )
-			ON CONFLICT (message_id, user_id) DO UPDATE
-			SET reaction = EXCLUDED.reaction,
-			    created_at = NOW()
-			RETURNING message_id, user_id, reaction, created_at`,
-			messageID, userID, reactionStr, roomID,
-		).Scan(&reaction.MessageID, &reaction.UserID, &reaction.Reaction, &reaction.CreatedAt)
-	})
-
-	if err != nil {
-		return models.MessageReaction{}, err
-	}
-	return reaction, nil
+	err := r.db.Pool.QueryRow(ctx, visibleReactionTarget+`
+		INSERT INTO chat_message_reactions (message_id, user_id, reaction)
+		SELECT id, $2, $3 FROM visible
+		ON CONFLICT (message_id, user_id) DO UPDATE
+		SET reaction = EXCLUDED.reaction, created_at = clock_timestamp()
+		RETURNING message_id, user_id, reaction, created_at`,
+		messageID, userID, reactionStr, roomID,
+	).Scan(&reaction.MessageID, &reaction.UserID, &reaction.Reaction, &reaction.CreatedAt)
+	return reaction, err
 }
 
 func (r *MessageRepository) RemoveReaction(
 	ctx context.Context,
 	roomID, userID, messageID, reactionStr string,
-) error {
-	var id string
-	return r.db.Pool.QueryRow(ctx, `
-		WITH visible AS (
-			SELECT message.id FROM chat_messages message
-			WHERE message.id = $1 AND message.room_id = $4 AND message.deleted_at IS NULL
-			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
-			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $4 AND user_id = $2)
-			  AND NOT EXISTS (
-				SELECT 1 FROM chat_message_hides h
-				WHERE h.message_id = message.id AND h.user_id = $2
-			  )
-		), removed AS (
+) (bool, error) {
+	var changed bool
+	err := r.db.Pool.QueryRow(ctx, visibleReactionTarget+`, removed AS (
 			DELETE FROM chat_message_reactions
 			WHERE message_id IN (SELECT id FROM visible) AND user_id = $2 AND reaction = $3
+			RETURNING message_id
 		)
-		SELECT id FROM visible
-	`, messageID, userID, reactionStr, roomID).Scan(&id)
+		SELECT EXISTS (SELECT 1 FROM removed) FROM visible
+	`, messageID, userID, reactionStr, roomID).Scan(&changed)
+	return changed, err
 }
 
 func (r *MessageRepository) AddReply(
@@ -340,18 +346,20 @@ func (r *MessageRepository) AddReply(
 ) (models.MessageReply, error) {
 	var reply models.MessageReply
 	err := r.db.Pool.QueryRow(ctx, `
-		INSERT INTO chat_message_replies (message_id, reply_id)
-		SELECT $1::uuid, $2::uuid
-		WHERE (
-			SELECT COUNT(*) FROM chat_messages message
-			WHERE message.id IN ($1, $2) AND message.room_id = $3 AND message.deleted_at IS NULL
-			  AND (message.expires_at IS NULL OR message.expires_at > NOW())
-			  AND EXISTS (SELECT 1 FROM chat_room_members WHERE room_id = $3 AND user_id = $4)
+		WITH targets AS (
+			SELECT m.id, m.expires_at FROM chat_messages m
+			JOIN chat_room_members member ON member.room_id = m.room_id AND member.user_id = $4
+			WHERE m.id IN ($1, $2) AND m.room_id = $3 AND m.deleted_at IS NULL
+			  AND (m.id = $1 OR m.sender_id = $4)
 			  AND NOT EXISTS (
 				SELECT 1 FROM chat_message_hides h
-				WHERE h.message_id = message.id AND h.user_id = $4
+				WHERE h.message_id = m.id AND h.user_id = $4
 			  )
-		) = 2
+			ORDER BY m.id FOR SHARE OF m, member
+		)
+		INSERT INTO chat_message_replies (message_id, reply_id)
+		SELECT $1::uuid, $2::uuid FROM targets
+		HAVING COUNT(*) = 2 AND COALESCE(MIN(expires_at), 'infinity') > clock_timestamp()
 		RETURNING message_id, reply_id, created_at
 	`, messageID, replyID, roomID, userID).Scan(&reply.MessageID, &reply.ReplyID, &reply.CreatedAt)
 	return reply, err

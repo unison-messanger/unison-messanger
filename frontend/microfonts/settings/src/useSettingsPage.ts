@@ -8,7 +8,7 @@ export function useSettingsPage({
     const [languageChangeFailed, setLanguageChangeFailed] = useState(false);
 
     useEffect(() => {
-        document.title = `${messages.title} | Unison`;
+        document.title = `${messages.title} | STREAM`;
     }, [messages.title]);
 
     async function changeLocale(nextLocale: string) {

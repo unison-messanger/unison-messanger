@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type FC } from 'react';
 import { createPortal } from 'react-dom';
+import { handleReactionMenuKey } from '../../../common/lib/reaction-menu/handleReactionMenuKey';
 import { Copy } from '../../../common/Copy/src';
 import { Reply } from '../../../common/Reply/src';
 import { REACTION_EMOJI_IDS, ReactionEmoji, type ReactionEmojiId } from '../../../common/ReactionEmoji/src';
@@ -79,9 +80,7 @@ export const DesktopReactionMenu: FC<DesktopReactionMenuProps> = ({
     };
 
     useLayoutEffect(() => {
-        if (isDeleteMenuOpen) {
-            actionsRef.current?.querySelector('button')?.focus({ preventScroll: true });
-        }
+        actionsRef.current?.querySelector('button')?.focus({ preventScroll: true });
     }, [isDeleteMenuOpen]);
 
     useLayoutEffect(() => {
@@ -194,6 +193,7 @@ export const DesktopReactionMenu: FC<DesktopReactionMenuProps> = ({
         <div className={styles.messageFocusLayer} role="presentation">
             <div
                 ref={stageRef}
+                onKeyDown={handleReactionMenuKey}
                 className={[
                     styles.messageFocusStage,
                     isMine
@@ -205,6 +205,7 @@ export const DesktopReactionMenu: FC<DesktopReactionMenuProps> = ({
             >
                 <div
                     className={styles.reactionMenu}
+                    inert={isDeleteMenuOpen}
                     role="menu"
                     aria-label={labels.reactionMenu}
                 >

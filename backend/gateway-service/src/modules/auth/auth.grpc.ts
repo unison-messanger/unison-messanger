@@ -3,10 +3,10 @@ import type { ClientGrpc } from '@nestjs/microservices';
 import {
 	AuthServiceClient,
 	ListSessionsRequest,
-	RevokeSessionRequest,
 	LogoutRequest,
 	ManageSecondFactorRequest,
 	RefreshRequest,
+	RevokeSessionRequest,
 	SendOtpRequest,
 	VerifyOtpRequest
 } from '@unison-messanger/contracts/gen/auth';
@@ -37,12 +37,12 @@ export class AuthClientGrpc implements OnModuleInit {
 	}
 
 	public listSessions(request: ListSessionsRequest) {
-        return this.authService.listSessions(request);
-    }
+		return this.authService.listSessions(request);
+	}
 
-    public revokeSession(request: RevokeSessionRequest) {
-        return this.authService.revokeSession(request);
-    }
+	public revokeSession(request: RevokeSessionRequest) {
+		return this.authService.revokeSession(request);
+	}
 
 	public refresh(request: RefreshRequest) {
 		return this.authService.refresh(request);

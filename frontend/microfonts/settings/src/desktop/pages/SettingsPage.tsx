@@ -10,7 +10,7 @@ import { useSettingsPage } from '../../useSettingsPage';
 export const SettingsPage: FC<SettingsPageProps> = (props) => {
     const viewProps = useSettingsPage(props);
     return <DesktopSettingsView {...viewProps} extraSections={<>
-        {props.security ? <SecuritySettings actions={props.security} locale={props.locale} /> : null}
+        {props.security ? <SecuritySettings actions={props.security} locale={props.locale} onLogout={props.onLogout} /> : null}
         {props.notifications ? <NotificationSettings actions={props.notifications} messages={props.messages} /> : null}
         <MessengerHelp locale={props.locale} />
     </>} />;

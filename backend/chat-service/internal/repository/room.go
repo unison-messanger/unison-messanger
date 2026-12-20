@@ -91,7 +91,7 @@ func (r *RoomRepository) Get(
 	roomID string,
 	userID string,
 ) (models.Room, error) {
-	rows, err := r.list(ctx, userID, 1, roomID)
+	rows, err := r.list(ctx, userID, 1, roomID, nil, nil)
 	if err != nil {
 		return models.Room{}, err
 	}
@@ -105,8 +105,10 @@ func (r *RoomRepository) List(
 	ctx context.Context,
 	userID string,
 	limit int,
+	beforeTime *time.Time,
+	beforeID *string,
 ) ([]models.Room, error) {
-	return r.list(ctx, userID, limit, "")
+	return r.list(ctx, userID, limit, "", beforeTime, beforeID)
 }
 
 func (r *RoomRepository) list(
@@ -114,6 +116,8 @@ func (r *RoomRepository) list(
 	userID string,
 	limit int,
 	roomID string,
+	beforeTime *time.Time,
+	beforeID *string,
 ) ([]models.Room, error) {
 	rows, err := r.db.Pool.Query(ctx, `
 		SELECT
@@ -163,13 +167,14 @@ func (r *RoomRepository) list(
 			LIMIT 1
 		) last_msg ON TRUE
 		WHERE ($3::uuid IS NULL OR r.id = $3)
+		  AND ($4::timestamptz IS NULL OR (COALESCE(last_msg.created_at, r.created_at), r.id) < ($4, $5::uuid))
 		GROUP BY r.id, mine.last_read_at, last_msg.id, last_msg.sender_id,
 			last_msg.client_id, last_msg.content, last_msg.kind,
 			last_msg.created_at, last_msg.edited_at, last_msg.deleted_at,
 			last_msg.expires_at, last_msg.encrypted_content
-		ORDER BY COALESCE(last_msg.created_at, r.created_at) DESC
+		ORDER BY COALESCE(last_msg.created_at, r.created_at) DESC, r.id DESC
 		LIMIT $2
-	`, userID, limit, nullableUUID(roomID))
+	`, userID, limit, nullableUUID(roomID), beforeTime, beforeID)
 	if err != nil {
 		return nil, fmt.Errorf("list rooms: %w", err)
 	}
@@ -236,7 +241,7 @@ func (r *RoomRepository) UpdateMember(ctx context.Context, roomID, actorID, targ
 		err = tx.QueryRow(ctx, `
 			SELECT role FROM chat_room_members WHERE room_id = $1 AND user_id = $2
 		`, roomID, targetID).Scan(&targetRole)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if err != nil && (role == "" || !errors.Is(err, pgx.ErrNoRows)) {
 			return err
 		}
 		if targetRole == models.RoomRoleOwner ||

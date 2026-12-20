@@ -140,6 +140,7 @@ services:
     environment:
       <<: [*database, *redis, *rmq]
       DATABASE_NAME: unison_messanger_auth
+      REDIS_DB: "${REDIS_DB-0}"
       GRPC_HOST: 0.0.0.0
       GRPC_PORT: "50051"
       JWT_SECRET: *jwt
@@ -262,6 +263,7 @@ services:
     environment:
       <<: *database
       DATABASE_NAME: unison_messanger_users
+      HTTP_BIND_ADDRESS: 0.0.0.0
       HTTP_PORT: "8082"
       GRPC_HOST: 0.0.0.0
       GRPC_PORT: "50052"
@@ -279,6 +281,8 @@ services:
         condition: service_healthy
     environment:
       <<: *rmq
+      HTTP_BIND_ADDRESS: 0.0.0.0
+      HTTP_PORT: "8085"
       NOTISEND_BASE_URL: ${NOTISEND_BASE_URL:-https://sms.notisend.ru/api/message}
       NOTISEND_PROJECT_NAME: ${NOTISEND_PROJECT_NAME:?Set NOTISEND_PROJECT_NAME}
       NOTISEND_API_KEY: ${NOTISEND_API_KEY:?Set NOTISEND_API_KEY}
@@ -305,6 +309,7 @@ services:
       CHAT_HTTP_URL: http://chat:8080
       MEDIA_HTTP_URL: http://media:8081
       LAYOUT_HTTP_URL: http://layout:8083
+      NOTIFICATION_HTTP_URL: http://notification:8085
 
   web:
     image: stream/web:${STREAM_RELEASE:-local}

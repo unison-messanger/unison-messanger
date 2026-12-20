@@ -158,6 +158,19 @@ type MessagePage struct {
 	NextCursor string    `json:"next_cursor,omitempty"`
 }
 
+type MessageSearchStats struct {
+	Total          int64      `json:"total"`
+	FirstMessageAt *time.Time `json:"first_message_at,omitempty"`
+	LastMessageAt  *time.Time `json:"last_message_at,omitempty"`
+	NextExpiryAt   *time.Time `json:"next_expiry_at,omitempty"`
+}
+
+type MessageContext struct {
+	Items    []Message `json:"items"`
+	AnchorID string    `json:"anchor_id"`
+}
+
 type RoomPage struct {
-	Items []Room `json:"items"`
+	Items      []Room `json:"items"`
+	NextCursor string `json:"next_cursor,omitempty"`
 }

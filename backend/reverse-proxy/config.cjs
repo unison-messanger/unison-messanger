@@ -17,6 +17,8 @@ function upstream(value, name) {
 
 function renderConfig(env = process.env) {
     const values = {
+        // Linux cannot reopen a Node child-process socket via /dev/stdout.
+        ACCESS_LOG: process.stdout.isTTY ? '/dev/stdout' : 'off',
         API_PROXY_PORT: port(env.API_PROXY_PORT || '8000', 'API_PROXY_PORT'),
         GATEWAY_UPSTREAM: upstream(env.GATEWAY_UPSTREAM || '127.0.0.1:4000', 'GATEWAY_UPSTREAM'),
         CHAT_UPSTREAM: upstream(env.CHAT_UPSTREAM || '127.0.0.1:8080', 'CHAT_UPSTREAM'),

@@ -15,6 +15,11 @@ export default () => {
 			nodeEnv: env.NODE_ENV
 		},
 
+		http: {
+			bindAddress: env.HTTP_BIND_ADDRESS,
+			port: env.HTTP_PORT
+		},
+
 		rmq: {
 			url: env.RMQ_URL,
 			queue: env.RMQ_QUEUE

@@ -31,7 +31,11 @@ export const I18nProvider: FC<I18nProviderProps> = ({ initialI18n, children }) =
             const nextCatalogs = await loadLocale(locale, request.signal);
             if (request.signal.aborted) return;
 
-            localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+            try {
+                localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+            } catch {
+                // Keep the new language for this tab when storage is disabled.
+            }
             setCatalogs(nextCatalogs);
         } finally {
             request.abort();

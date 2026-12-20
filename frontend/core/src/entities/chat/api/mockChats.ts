@@ -33,9 +33,9 @@ export const MOCK_CHATS: Chat[] = [
     {
         id: 'chat-team',
         peerUserId: 'user-team',
-        peerUsername: 'unison',
+        peerUsername: 'stream',
         memberIds: ['user-team'],
-        title: 'Команда Unison',
+        title: 'Команда STREAM',
         avatarUrl: null,
         lastMessage: 'Добро пожаловать в мессенджер',
         lastMessageAt: '2026-07-24T09:00:00.000Z',

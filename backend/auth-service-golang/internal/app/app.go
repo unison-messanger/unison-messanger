@@ -7,7 +7,6 @@ import (
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
-	// "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/config"
 	grpcserver "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/grpc"
 	rmq "github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/messaging"
 	"github.com/unison-messanger/unison-messanger/backend/auth-service-golang/internal/infrastructure/postgres"
@@ -21,6 +20,19 @@ import (
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 	"google.golang.org/grpc"
 )
+
+func redisOptions(cfg *config.Config) (*goredis.Options, error) {
+	addr, err := cfg.RedisAddress()
+	if err != nil {
+		return nil, err
+	}
+	return &goredis.Options{
+		Addr:     addr,
+		Username: cfg.Redis.User,
+		Password: cfg.Redis.Password,
+		DB:       cfg.Redis.DB,
+	}, nil
+}
 
 // Run assembles the modules, serves gRPC and closes resources in reverse order.
 func Run(ctx context.Context, cfg *config.Config) (result error) {
@@ -48,14 +60,12 @@ func Run(ctx context.Context, cfg *config.Config) (result error) {
 		database.Close()
 	}()
 
-	redisAddress, err := cfg.RedisAddress()
+	options, err := redisOptions(cfg)
 	if err != nil {
-		return fmt.Errorf("Error: %s", err)
+		return fmt.Errorf("configure Redis: %w", err)
 	}
 
-	cache, err := redis.NewRedisClient(startupCtx, &goredis.Options{
-		Addr: redisAddress, Username: cfg.Redis.User, Password: cfg.Redis.Password,
-	})
+	cache, err := redis.NewRedisClient(startupCtx, options)
 	if err != nil {
 		return err
 	}

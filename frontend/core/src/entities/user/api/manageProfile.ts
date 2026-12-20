@@ -1,5 +1,6 @@
 import { apiRequest } from '@/shared/api/http';
 import type { UserProfile } from '../model/types';
+import { appendAvatar } from './avatarFile';
 
 interface ProfileUpdate {
     displayName: string;
@@ -17,9 +18,9 @@ export function updateProfile(payload: ProfileUpdate): Promise<UserProfile> {
     return apiRequest<UserProfile>('/users/me', { method: 'PATCH', body: payload });
 }
 
-export function uploadAvatar(file: File): Promise<UserProfile> {
+export async function uploadAvatar(file: File): Promise<UserProfile> {
     const body = new FormData();
-    body.append('file', file);
+    appendAvatar(body, file);
     return apiRequest<UserProfile>('/users/me/avatars', { method: 'POST', body });
 }
 

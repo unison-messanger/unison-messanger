@@ -45,10 +45,10 @@ export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items,
 
     const renderOption = (item: MobileBottomNavigationItem, index: number, interactive: boolean) => {
         const content = <>
-            <picture className={styles.icon}>
+            {item.lightIconSrc && <picture className={styles.icon}>
                 <source media="(prefers-color-scheme: dark)" srcSet={item.darkIconSrc || undefined} />
                 <img src={item.lightIconSrc || undefined} alt="" aria-hidden="true" />
-            </picture>
+            </picture>}
             <Text>{item.label}</Text>
         </>;
         const colorVars = { '--option-label-light': item.lightLabelColor, '--option-label-dark': item.darkLabelColor } as CSSProperties;

@@ -105,10 +105,20 @@ export class UsersRepository {
 		});
 	}
 
-	public async delete(id: string): Promise<User> {
-		return await this.prismaService.user.delete({
-			where: { id }
+	public async deleteIfUnchanged(user: UserWithAvatars): Promise<boolean> {
+		// An upload authorized before the block may have committed during
+		// media cleanup. Preserve its key for the next deletion attempt.
+		const result = await this.prismaService.user.deleteMany({
+			where: {
+				id: user.id,
+				avatar: user.avatar,
+				updatedAt: user.updatedAt,
+				avatars: {
+					none: { id: { notIn: user.avatars.map(({ id }) => id) } }
+				}
+			}
 		});
+		return result.count === 1;
 	}
 
 	public async listContacts(ownerId: string, cursor: string, take: number) {
@@ -145,12 +155,20 @@ export class UsersRepository {
 		});
 	}
 
-	public async createAvatar(data: {
+	public async createPrimaryAvatar(data: {
 		userId: string;
 		key: string;
 		url: string;
-	}): Promise<Avatar> {
-		return await this.prismaService.avatar.create({ data });
+	}): Promise<UserWithAvatars> {
+		// Commit the avatar and its profile reference in one nested write.
+		return this.prismaService.user.update({
+			where: { id: data.userId },
+			data: {
+				avatar: data.url,
+				avatars: { create: { key: data.key, url: data.url } }
+			},
+			include: { avatars: { orderBy: { createdAt: 'desc' } } }
+		});
 	}
 
 	public async findAvatarById(id: string): Promise<Avatar | null> {

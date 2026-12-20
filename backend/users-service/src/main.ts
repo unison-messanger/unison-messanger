@@ -19,7 +19,9 @@ async function bootstrap() {
 	await app.startAllMicroservices();
 
 	const httpPort = config.get('http.port', { infer: true });
-	await app.listen(httpPort);
+	// Only the internal gateway should supply the avatar owner's identity.
+	const bindAddress = config.get('http.bindAddress', { infer: true });
+	await app.listen(httpPort, bindAddress);
 }
 
-bootstrap();
+void bootstrap();

@@ -27,7 +27,7 @@
     "lint": "npm run lint --workspace @unison-messanger/ui-kit && npm run lint --workspace @unison-messanger/auth && npm run lint --workspace @unison-messanger/settings && npm run lint --workspace frontend",
     "test": "npm run test:eslint-rules && node --test core/config/*.test.cjs && npm run test --workspace @unison-messanger/auth && npm run test --workspace @unison-messanger/settings && npm run test --workspace frontend",
     "test:eslint-rules": "node --test eslint-rules/*.test.cjs",
-    "typecheck": "npm run typecheck --workspace @unison-messanger/ui-kit && npm run typecheck --workspace @unison-messanger/auth && npm run typecheck --workspace @unison-messanger/settings && tsc -p core/tsconfig.json --noEmit",
+    "typecheck": "npm run typecheck --workspace @unison-messanger/ui-kit && npm run build:ui-kit && npm run typecheck --workspace @unison-messanger/auth && npm run typecheck --workspace @unison-messanger/settings && tsc -p core/tsconfig.json --noEmit",
     "dev:settings": "npm run dev --workspace @unison-messanger/settings --",
     "build:settings": "npm run build --workspace @unison-messanger/settings",
     "start:settings": "npm run start --workspace @unison-messanger/settings"

@@ -25,8 +25,7 @@ export const router = createBrowserRouter([
         element: <AuthenticatedLayout Layout={MessengerLayout} />,
         children: [
             { path: '/', element: <HomePage /> },
-            { path: '/contacts', element: <HomePage /> },
-            { path: '/calls', element: <HomePage /> },
+            { path: '/contacts', element: <FriendsSearchPage /> },
             { path: '/chats/:chatId', element: <ChatPage /> },
             { path: '/friends/search', element: <FriendsSearchPage /> },
             { path: '/settings', element: <SettingsPage /> },

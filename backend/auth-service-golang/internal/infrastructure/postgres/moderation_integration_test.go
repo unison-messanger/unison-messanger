@@ -74,6 +74,10 @@ func TestModerationLifecyclePostgres(t *testing.T) {
 	if active, err := repo.IsActive(ctx, "reported"); err != nil || active {
 		t.Fatalf("blocked account active = %v, %v", active, err)
 	}
+	candidates := []string{"moderator", "reported", "missing"}
+	if ids, err := repo.ActiveAccountIDs(ctx, candidates); err != nil || len(ids) != 1 || ids[0] != "moderator" {
+		t.Fatalf("active accounts after block = %v, %v", ids, err)
+	}
 	if _, err := accounts.FindByPhone(ctx, "+79990000002"); !errors.Is(err, domain.ErrAccountNotFound) {
 		t.Fatalf("blocked account login = %v, want account not found", err)
 	}
@@ -86,11 +90,17 @@ func TestModerationLifecyclePostgres(t *testing.T) {
 	if active, err := repo.IsActive(ctx, "reported"); err != nil || !active {
 		t.Fatalf("unblocked account active = %v, %v", active, err)
 	}
+	if ids, err := repo.ActiveAccountIDs(ctx, candidates); err != nil || len(ids) != 2 {
+		t.Fatalf("active accounts after unblock = %v, %v", ids, err)
+	}
 	if removed, err := repo.ChangeAccount(ctx, "reported", "moderator", "delete"); err != nil || !removed {
 		t.Fatalf("delete = %v, %v", removed, err)
 	}
 	if active, err := repo.IsActive(ctx, "reported"); err != nil || active {
 		t.Fatalf("deleted account active = %v, %v", active, err)
+	}
+	if ids, err := repo.ActiveAccountIDs(ctx, candidates); err != nil || len(ids) != 1 || ids[0] != "moderator" {
+		t.Fatalf("active accounts after deletion = %v, %v", ids, err)
 	}
 	if events, err := repo.ListAuditEvents(ctx, 0, 10); err != nil || len(events) != 7 || events[0].Action != "account.delete" {
 		t.Fatalf("audit events = %v, %v", events, err)

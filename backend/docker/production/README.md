@@ -30,6 +30,7 @@ API и WebSocket. PostgreSQL, Redis, RabbitMQ и внутренние интер
 Выполните команды из `backend/docker`.
 
 ```sh
+docker buildx version
 docker compose --env-file .env.production -f compose.production.yaml config --quiet
 docker compose --env-file .env.production -f compose.production.yaml pull postgres redis rabbitmq
 docker compose --env-file .env.production -f compose.production.yaml build auth gateway web admin-web edge
@@ -52,6 +53,26 @@ docker compose --env-file .env.production -f compose.production.yaml ps -a
 `docker compose --env-file .env.production -f compose.production.yaml up -d --no-build auth`.
 Панель доступна по настроенному поддомену администратора.
 
+## Проверка маршрутизации и TLS
+
+Из корня репозитория запустите проверку шаблона Nginx. На macOS перед
+командами Docker выполните `colima start`. Для теста нужен локальный образ
+`node:24-alpine` и доступ к репозиторию пакетов Alpine.
+
+```sh
+sh backend/docker/production/test-edge.sh
+```
+
+Сценарий создаёт одноразовую сеть и контейнер без публикации портов.
+Он устанавливает Nginx из Alpine, выпускает временный сертификат на два
+тестовых имени и подставляет тестовые HTTP-сервисы. Проверяются редиректы,
+HTTPS, панель администратора, API, загрузка файла, WebSocket и статические
+ресурсы. Версия Nginx из Alpine может отличаться от версии образа `edge`.
+
+Если медиасервис возвращает 404 для иконки, Nginx использует SVG из образа.
+Обе темы собираются из [контуров UI Kit](../../../frontend/ui-kit/src/common/RemoteIcon/src/iconPaths.json).
+Опубликованные изображения имеют приоритет. Ошибки 5xx передаются клиенту.
+
 ## Обновление и восстановление
 
 Указывайте уникальный `STREAM_RELEASE` для каждого выпуска. Храните локальные
@@ -61,17 +82,28 @@ docker compose --env-file .env.production -f compose.production.yaml ps -a
 `--no-build`. Если схема данных изменилась несовместимо, сначала восстановите
 состояние из проверенной копии. [Процедура резервного копирования и восстановления](../README.md)
 
-Для сохранения образов выпуска после сборки выполните:
+Для переноса на чистый сервер сохраните образы приложения и инфраструктуры.
+Укажите в `release` то же значение, что и в `STREAM_RELEASE` при сборке.
 
 ```sh
-release=2026-11-24
+release=release-001
 docker image save -o "stream-${release}.tar" \
   "stream/go:${release}" "stream/backend:${release}" \
-  "stream/web:${release}" "stream/admin:${release}" "stream/edge:${release}"
+  "stream/web:${release}" "stream/admin:${release}" "stream/edge:${release}" \
+  postgres:15 redis:6.2 rabbitmq:3-management
+sha256sum "stream-${release}.tar" > "stream-${release}.sha256"
 ```
 
-На целевом сервере загрузите архив командой `docker image load -i`, установите
-то же значение `STREAM_RELEASE` и используйте шаг запуска без сборки.
-Создавайте образы для архитектуры целевого сервера и переносите с ними
+Создавайте образы для архитектуры целевого сервера. Переносите с архивом
+файл контрольной суммы и конфигурацию с сохранением структуры каталогов
 `compose.production.yaml`, исходный `docker-compose.yaml`, `pg-backup.sh` и
-`production/init-databases.sh`.
+`production/init-databases.sh`. Подготовьте `.env.production` на целевом
+сервере с тем же `STREAM_RELEASE` и доменами. Перед запуском без сборки
+проверьте контрольную сумму и загрузите образы.
+
+```sh
+release=release-001
+sha256sum -c "stream-${release}.sha256"
+docker image load -i "stream-${release}.tar"
+docker compose --env-file .env.production -f compose.production.yaml up -d --no-build --pull never
+```

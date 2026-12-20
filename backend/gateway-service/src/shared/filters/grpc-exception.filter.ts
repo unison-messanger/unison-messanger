@@ -11,7 +11,7 @@ import { grpcToHttpStatus } from '../utils';
 
 @Catch()
 export class GrpcExceptionFilter implements ExceptionFilter {
-	public catch(exception: any, host: ArgumentsHost) {
+	public catch(exception: unknown, host: ArgumentsHost) {
 		const ctx = host.switchToHttp();
 		const response = ctx.getResponse<Response>();
 
@@ -39,11 +39,16 @@ export class GrpcExceptionFilter implements ExceptionFilter {
 		});
 	}
 
-	private isGrpcError(exception: any) {
+	private isGrpcError(
+		exception: unknown
+	): exception is { code: number; details: string } {
 		return (
 			typeof exception === 'object' &&
+			exception !== null &&
 			'code' in exception &&
-			'details' in exception
+			typeof exception.code === 'number' &&
+			'details' in exception &&
+			typeof exception.details === 'string'
 		);
 	}
 }

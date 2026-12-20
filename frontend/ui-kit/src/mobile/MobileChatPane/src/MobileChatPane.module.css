@@ -6,6 +6,14 @@
     min-height: 0;
 }
 
+.pane[data-chat-searching='true'] > [data-message-composer] {
+    display: none;
+}
+
+.pane[data-chat-searching='true'] [data-message-list] {
+    padding-bottom: calc(var(--chat-keyboard-inset, 0px) + 76px);
+}
+
 .empty {
     display: flex;
     flex: 1;

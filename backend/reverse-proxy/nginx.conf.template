@@ -7,7 +7,7 @@ events {
 }
 
 http {
-    access_log /dev/stdout;
+    access_log {{ACCESS_LOG}};
     client_body_temp_path client_body;
     proxy_temp_path proxy;
 

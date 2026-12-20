@@ -51,6 +51,14 @@ describe('auth client', () => {
             method: 'GET',
             signal,
         });
+        expect(fallback.brand.title).toBe('STREAM');
+        request.mockResolvedValueOnce({
+            ...layout, pageTitle: 'Sign in | Unison',
+            brand: { ...layout.brand, title: 'Unison', alt: 'Unison' },
+        });
+        await expect(client.getStepLayout({ type, locale: 'en', signal })).resolves.toMatchObject({
+            pageTitle: 'Sign in | STREAM', brand: { title: 'STREAM', alt: 'STREAM' },
+        });
     });
 
     it('renders Tanker copy over a publication in the same locale and retains published branding', () => {

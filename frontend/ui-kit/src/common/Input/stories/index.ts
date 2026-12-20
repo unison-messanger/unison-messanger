@@ -41,7 +41,7 @@ export const Empty: Story = {};
 
 export const Filled: Story = {
     args: {
-        value: 'Hello, Unison!'
+        value: 'Hello, STREAM!'
     }
 };
 

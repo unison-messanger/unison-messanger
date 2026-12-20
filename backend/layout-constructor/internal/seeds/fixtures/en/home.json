@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "home-en-1",
+  "revision": "home-en-2",
   "locale": "en",
   "home": {
     "bottomNavigation": {
@@ -16,18 +16,6 @@
             "color": { "light": "#111111", "dark": "#FFFFFF" }
           },
           "link": "/contacts"
-        },
-        {
-          "id": "calls",
-          "image": {
-            "light": "http://localhost:8081/files/bdui/bottom-sheet/calls-light.svg",
-            "dark": "http://localhost:8081/files/bdui/bottom-sheet/calls-dark.svg"
-          },
-          "label": {
-            "value": "Calls",
-            "color": { "light": "#111111", "dark": "#FFFFFF" }
-          },
-          "link": "/calls"
         },
         {
           "id": "chats",

@@ -5,17 +5,20 @@ import {
     pickLatestMessage,
 } from '@/entities/chat-pane/lib/readReceipts';
 import { useMessageListScroll } from '@/entities/chat-pane/lib/useMessageListScroll';
+import type { Chat } from '@/entities/chat';
 import type { DeleteMessageScope, Message, MessageReaction } from '@/entities/message';
 import { useUserPreviews, type UserPreview } from '@/entities/user';
-import { useEffect, useMemo, useRef, type FC } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type FC } from 'react';
 import { MobileMessageList } from '@unison-messanger/ui-kit';
 import { MessageBubble } from './MessageBubble';
 
 interface MessageListProps {
-    chatId: string;
+    chat: Chat;
     messages: Message[];
     lastReadAt: string | null;
     canInitialScroll: boolean;
+    focusedMessageId?: string | null;
+    searchQuery?: string;
     userPreviewSeed?: UserPreview[];
     onIncomingFullyVisible: (message: Message) => void;
     onReactionChange?: (messageId: string, reaction: MessageReaction) => void;
@@ -23,14 +26,15 @@ interface MessageListProps {
     onEdit?: (message: Message) => void;
     showAuthor?: boolean;
     onDelete: (messageId: string, scope: DeleteMessageScope) => void;
-    deleteForEveryoneLabel?: string;
 }
 
 export const MessageList: FC<MessageListProps> = ({
-    chatId,
+    chat,
     messages,
     lastReadAt,
     canInitialScroll,
+    focusedMessageId,
+    searchQuery,
     userPreviewSeed = [],
     onIncomingFullyVisible,
     onReactionChange,
@@ -38,7 +42,6 @@ export const MessageList: FC<MessageListProps> = ({
     onEdit,
     showAuthor,
     onDelete,
-    deleteForEveryoneLabel,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef(new Map<string, HTMLDivElement>());
@@ -67,13 +70,20 @@ export const MessageList: FC<MessageListProps> = ({
     );
 
     useMessageListScroll(
-        chatId,
+        chat.id,
         messages,
         firstUnreadId,
         canInitialScroll,
         containerRef,
         messageRefs,
     );
+
+    useLayoutEffect(() => {
+        if (!focusedMessageId) return;
+        messageRefs.current.get(focusedMessageId)?.scrollIntoView({
+            block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+    }, [focusedMessageId, messages]);
 
     useEffect(() => {
         const root = containerRef.current;
@@ -147,7 +157,8 @@ export const MessageList: FC<MessageListProps> = ({
                 id: message.id,
                 isMine: message.isMine,
                 content: <MessageBubble
-                    chatId={chatId}
+                    searchQuery={searchQuery}
+                    chat={chat}
                     message={message}
                     hasTail={messages[index + 1]?.senderId !== message.senderId}
                     userPreviews={userPreviews}
@@ -156,7 +167,6 @@ export const MessageList: FC<MessageListProps> = ({
                     onEdit={onEdit}
                     showAuthor={showAuthor && messages[index - 1]?.senderId !== message.senderId}
                     onDelete={onDelete}
-                    deleteForEveryoneLabel={deleteForEveryoneLabel}
                 />,
             }))}
         />

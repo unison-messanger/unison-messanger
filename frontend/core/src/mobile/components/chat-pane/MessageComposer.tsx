@@ -13,6 +13,7 @@ interface MessageComposerProps {
     onSend: (text: string, attachments: ComposerAttachment[]) => Promise<void>;
     onTypingChange?: (isTyping: boolean) => void;
     replyTo?: Message;
+    onReplyClear?: () => void;
     userPreviewSeed?: UserPreview[];
 }
 
@@ -29,7 +30,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
             attachFile: t('messenger.attachFile'),
             attachPhotoOrVideo: t('messenger.attachPhotoOrVideo'),
             removeAttachment: t('messenger.removeAttachment'),
-            replyTo: t('messenger.replyTo'),
+            replyTo: t('messenger.cancelReply'),
             messagePlaceholder: t('messenger.messagePlaceholder'),
             send: t('messenger.send'),
         }}

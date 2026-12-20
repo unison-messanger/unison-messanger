@@ -23,8 +23,8 @@ async function bootstrap() {
 	app.enableCors(getCorsConfig(config));
 
 	const swaggerConfig = new DocumentBuilder()
-		.setTitle('Unison API')
-		.setDescription('API Gateway for Unison API')
+		.setTitle('STREAM API')
+		.setDescription('API Gateway for STREAM API')
 		.setVersion('1.0.0')
 		.addBearerAuth()
 		.build();
@@ -45,4 +45,4 @@ async function bootstrap() {
 	logger.log(`Swagger: ${host}/docs`);
 }
 
-bootstrap();
+void bootstrap();

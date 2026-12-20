@@ -1,5 +1,8 @@
 .section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    overflow-wrap: anywhere;
     gap: 12px;
     justify-items: start;
     border-top: 1px solid currentColor;
@@ -19,6 +22,8 @@
 
 .codes {
     display: grid;
+    max-width: 100%;
+    box-sizing: border-box;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 8px 20px;
     padding-inline-start: 20px;

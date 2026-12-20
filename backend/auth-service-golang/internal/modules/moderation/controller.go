@@ -20,6 +20,7 @@ const pageSize = 50
 
 type Repository interface {
 	IsActive(ctx context.Context, userID string) (bool, error)
+	ActiveAccountIDs(ctx context.Context, userIDs []string) ([]string, error)
 	ListAccounts(ctx context.Context, cursor, query string, limit int) ([]domain.ModerationAccount, error)
 	ChangeAccount(ctx context.Context, userID, actorID, action string) (bool, error)
 	CreateReport(ctx context.Context, reportID, actorID, targetID, reason string) (string, error)
@@ -55,7 +56,24 @@ func (c *Controller) CheckAccess(ctx context.Context, request *moderationv1.Chec
 	if err != nil {
 		return nil, err
 	}
-	return &moderationv1.CheckAccessResponse{UserId: id, Admin: c.isAdmin(id)}, nil
+	response := &moderationv1.CheckAccessResponse{UserId: id, Admin: c.isAdmin(id)}
+	if candidates := request.GetCandidates(); candidates != nil {
+		ids := candidates.GetUserIds()
+		if len(ids) == 0 || len(ids) > pageSize {
+			return nil, status.Error(codes.InvalidArgument, "invalid account batch size")
+		}
+		for _, candidate := range ids {
+			if !validUserID(candidate) {
+				return nil, status.Error(codes.InvalidArgument, "invalid account ID")
+			}
+		}
+		active, err := c.repo.ActiveAccountIDs(ctx, ids)
+		if err != nil {
+			return nil, c.internal("check active accounts", err)
+		}
+		response.ActiveAccounts = &moderationv1.AccountIds{UserIds: active}
+	}
+	return response, nil
 }
 
 func (c *Controller) CreateReport(ctx context.Context, request *moderationv1.CreateReportRequest) (*moderationv1.CreateReportResponse, error) {

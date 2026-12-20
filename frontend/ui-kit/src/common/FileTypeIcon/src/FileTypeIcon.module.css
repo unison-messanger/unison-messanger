@@ -6,7 +6,7 @@
 }
 
 .label {
-    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.02em;

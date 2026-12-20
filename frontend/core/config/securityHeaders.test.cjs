@@ -30,6 +30,15 @@ test('production continues to upgrade insecure requests', () => {
     assert.deepEqual(policy['upgrade-insecure-requests'], []);
 });
 
+test('bundled fonts may load from data URLs without allowing inline script sources', () => {
+    for (const isDev of [true, false]) {
+        const policy = directives(buildCsp({ isDev }));
+        assert.ok(policy['font-src'].includes('data:'));
+        assert.ok(!policy['script-src'].includes('data:'));
+        assert.ok(!policy['default-src'].includes('data:'));
+    }
+});
+
 test('the public API origin permits HTTPS and WSS in production', () => {
     const policy = directives(buildCsp({ isDev: false, publicApiUrl: 'https://api.example.com' }));
     assert.deepEqual(policy['connect-src'], ["'self'", 'https://api.example.com', 'wss://api.example.com']);
@@ -99,7 +108,7 @@ test('production discovery allows the media origin without permitting a local au
         const config = getAuthRuntimeConfig({ env });
         const actual = directives(buildCsp({ isDev: false, ...config }));
         assert.deepEqual(actual['script-src'], ["'self'", 'https://media.example.com']);
-        assert.deepEqual(actual['font-src'], ["'self'", 'https://media.example.com']);
+        assert.deepEqual(actual['font-src'], ["'self'", 'data:', 'https://media.example.com']);
         assert.equal(buildCsp({ isDev: false, ...config }).includes('localhost'), false);
     }
 });

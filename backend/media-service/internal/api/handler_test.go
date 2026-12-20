@@ -316,6 +316,16 @@ func TestAuthLatestPolicyMatchesOnlyExactPointerKey(t *testing.T) {
 	}
 }
 
+func TestAvatarResponsesCannotBeCachedAfterDeletion(t *testing.T) {
+	for _, download := range []bool{false, true} {
+		headers := make(http.Header)
+		setDownloadHeaders(headers, "avatars/alice/photo.png", "image/png", 100, download)
+		if got := headers.Get("Cache-Control"); got != "no-store" {
+			t.Errorf("download=%t: cache policy = %q, want no-store", download, got)
+		}
+	}
+}
+
 func TestAuthLatestPreservesExplicitDownload(t *testing.T) {
 	headers := make(http.Header)
 	setDownloadHeaders(headers, "bdui/microfrontends/auth/latest.json", "application/json", 0, true)

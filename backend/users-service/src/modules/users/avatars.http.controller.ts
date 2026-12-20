@@ -11,32 +11,26 @@ import {
 import { RpcException } from '@nestjs/microservices';
 import { FileInterceptor } from '@nestjs/platform-express';
 
+import { avatarUploadOptions } from './avatar-file';
 import { UsersService } from './users.service';
-import { assertAvatarImageHttp, avatarFileFilter } from './avatar-file';
 
 @Controller('avatars')
 export class AvatarsHttpController {
 	public constructor(private readonly usersService: UsersService) {}
 
 	@Post()
-	@UseInterceptors(
-		FileInterceptor('file', {
-			fileFilter: avatarFileFilter
-		})
-	)
+	@UseInterceptors(FileInterceptor('file', avatarUploadOptions))
 	public async upload(
 		@Headers('x-user-id') userId: string,
 		@UploadedFile() file?: Express.Multer.File
 	) {
-		if (!userId) {
-			throw new BadRequestException('x-user-id header is required');
+		if (!userId || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+			throw new BadRequestException('Valid x-user-id header is required');
 		}
 
 		if (!file) {
 			throw new BadRequestException('file is required');
 		}
-
-		assertAvatarImageHttp(file);
 
 		try {
 			return await this.usersService.uploadAvatar(userId, file);

@@ -64,8 +64,8 @@ func setDownloadHeaders(headers http.Header, key, contentType string, size int64
 		headers.Set("Cache-Control", "public, max-age=31536000, immutable")
 	case strings.HasPrefix(key, "bdui/"):
 		headers.Set("Cache-Control", "public, max-age=604800")
-	case isPublicObject(key):
-		headers.Set("Cache-Control", "public, max-age=86400")
+	case strings.HasPrefix(key, "avatars/"):
+		headers.Set("Cache-Control", "no-store")
 	default:
 		headers.Set("Cache-Control", "private, max-age=3600")
 	}

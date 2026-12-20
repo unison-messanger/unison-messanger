@@ -1,14 +1,13 @@
-import { decryptChatPreview } from '@/entities/message/lib/chatEncryption';
+import { activeEncryptionUser, decryptChatPreview } from '@/entities/message/lib/chatEncryption';
 import type { Chat, ChatMemberRole } from '../model/types';
 import { getUser } from '@/entities/user/api/getUser';
 import type { UserProfile } from '@/entities/user/model/types';
-import { getUserIdFromAccessToken } from '@/entities/user/model/getUserIdFromAccessToken';
 import { chatRequest } from '@/shared/api';
-import { getAccessToken } from 'auth/client';
 
 export interface RoomResponse {
     id: string;
     type: Chat['type'];
+    created_by?: string;
     name?: string;
     member_ids: string[];
     members?: Array<{ user_id: string; role: ChatMemberRole }>;
@@ -32,9 +31,8 @@ function formatUserTitle(user: UserProfile | null | undefined, fallbackId: strin
     return user.displayName || user.username || fallbackId;
 }
 
-export async function mapRooms(rooms: RoomResponse[]): Promise<Chat[]> {
-    const token = getAccessToken();
-    const ownUserId = token ? getUserIdFromAccessToken(token) : null;
+export async function mapRooms(rooms: RoomResponse[], ownUserId: string): Promise<Chat[]> {
+    activeEncryptionUser(ownUserId);
 
     const peerIds = [
         ...new Set(
@@ -55,14 +53,14 @@ export async function mapRooms(rooms: RoomResponse[]): Promise<Chat[]> {
     );
     const profileById = new Map(profiles);
 
-    return Promise.all(rooms.map(async (room) => {
+    const chats = await Promise.all(rooms.map(async (room) => {
         const peers = room.member_ids.filter((id) => id !== ownUserId);
         const firstPeer = room.type === 'direct' && peers[0] ? profileById.get(peers[0]) : null;
 
         const last = room.last_message;
         let lastMessage: string | null = last?.content ?? '';
         if (last?.encrypted_content) {
-            lastMessage = ownUserId && last.sender_id
+            lastMessage = last.sender_id
                 ? await decryptChatPreview(room.id, ownUserId, last.sender_id, last.encrypted_content)
                 : null;
         }
@@ -70,6 +68,7 @@ export async function mapRooms(rooms: RoomResponse[]): Promise<Chat[]> {
         return {
             id: room.id,
             type: room.type,
+            createdBy: room.created_by,
             peerUserId: room.type === 'direct' ? (peers[0] ?? '') : '',
             memberIds: room.member_ids,
             members: room.members?.map(({ user_id: userId, role }) => ({ userId, role })),
@@ -91,9 +90,27 @@ export async function mapRooms(rooms: RoomResponse[]): Promise<Chat[]> {
             peerLastReadAt: room.peer_last_read_at ?? null,
         };
     }));
+    activeEncryptionUser(ownUserId);
+    return chats;
 }
 
-export async function listChats(): Promise<Chat[]> {
-    const page = await chatRequest<{ items: RoomResponse[] }>('/v1/rooms');
-    return mapRooms(page.items);
+export async function listChats(signal?: AbortSignal): Promise<Chat[]> {
+    const ownUserId = activeEncryptionUser();
+    const chats = new Map<string, Chat>();
+    const cursors = new Set<string>();
+    let path = '/v1/rooms';
+    while (true) {
+        const page = await chatRequest<{ items: RoomResponse[]; next_cursor?: string }>(path, { signal });
+        if (signal?.aborted) return [];
+        // Resolve profiles and decrypt previews one page at a time. A room can
+        // move back across the cursor when its latest message expires.
+        const items = await mapRooms(page.items.filter(room => !chats.has(room.id)), ownUserId);
+        if (signal?.aborted) return [];
+        for (const chat of items) chats.set(chat.id, chat);
+        const cursor = page.next_cursor;
+        if (!cursor || cursors.has(cursor)) break;
+        cursors.add(cursor);
+        path = `/v1/rooms?cursor=${encodeURIComponent(cursor)}`;
+    }
+    return [...chats.values()];
 }

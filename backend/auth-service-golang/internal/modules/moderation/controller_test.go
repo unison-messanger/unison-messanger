@@ -40,6 +40,47 @@ func (r *accessRepository) IsActive(_ context.Context, id string) (bool, error) 
 	return id != "inactive", nil
 }
 
+func (r *accessRepository) ActiveAccountIDs(_ context.Context, ids []string) ([]string, error) {
+	for _, id := range ids {
+		if id == "visible" {
+			return []string{id}, nil
+		}
+	}
+	return nil, nil
+}
+
+func TestAccessFiltersAccountsOnlyForAuthenticatedRequests(t *testing.T) {
+	controller := New(&accessRepository{}, tokenVerifier{"valid": "user", "blocked": "inactive"},
+		revocationStore{}, nil, logger.NewText("test"))
+	request := &moderationv1.CheckAccessRequest{AccessToken: "valid"}
+	check := func(want codes.Code) *moderationv1.CheckAccessResponse {
+		t.Helper()
+		response, err := controller.CheckAccess(context.Background(), request)
+		if status.Code(err) != want {
+			t.Fatalf("CheckAccess returned %v, expected %v", err, want)
+		}
+		return response
+	}
+	if check(codes.OK).GetActiveAccounts() != nil {
+		t.Fatal("ordinary access checks must not list accounts")
+	}
+	request.Candidates = &moderationv1.AccountIds{UserIds: []string{"visible", "inactive", "deleted"}}
+	if ids := check(codes.OK).GetActiveAccounts().GetUserIds(); len(ids) != 1 || ids[0] != "visible" {
+		t.Fatalf("unexpected active accounts: %v", ids)
+	}
+	request.AccessToken = "blocked"
+	check(codes.Unauthenticated)
+	request.AccessToken = "valid"
+	request.Candidates.UserIds = []string{"deleted"}
+	if check(codes.OK).GetActiveAccounts() == nil {
+		t.Fatal("an empty result must be distinguishable from an unsupported filter")
+	}
+	for _, invalid := range [][]string{nil, {"bad/id"}, make([]string, pageSize+1)} {
+		request.Candidates.UserIds = invalid
+		check(codes.InvalidArgument)
+	}
+}
+
 func (r *accessRepository) ChangeAccount(_ context.Context, userID, actorID, action string) (bool, error) {
 	r.lastActor, r.lastAction = actorID, action
 	return userID == "user", nil

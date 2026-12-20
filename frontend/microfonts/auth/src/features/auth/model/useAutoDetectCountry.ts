@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { isSupportedCountryCode } from '../../../entities/country';
-import { fetchCountryByIp } from '../../../api/fetchCountryByIp';
+import { fetchSuggestedCountry } from '../../../api/fetchSuggestedCountry';
 
 export function useAutoDetectCountry(
     setCountryCode: (value: string | ((current: string) => string)) => void,
@@ -9,7 +9,7 @@ export function useAutoDetectCountry(
         let isCancelled = false;
 
         const detectCountry = async () => {
-            const detectedCountryCode = await fetchCountryByIp();
+            const detectedCountryCode = await fetchSuggestedCountry();
 
             if (
                 isCancelled ||

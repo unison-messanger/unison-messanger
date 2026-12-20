@@ -32,6 +32,17 @@ func (r *ModerationRepository) IsActive(ctx context.Context, userID string) (boo
 	return active, err
 }
 
+func (r *ModerationRepository) ActiveAccountIDs(ctx context.Context, userIDs []string) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT id FROM accounts
+		WHERE id = ANY($1::text[]) AND blocked_at IS NULL AND is_phone_verified
+	`, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 func (r *ModerationRepository) ListAccounts(ctx context.Context, cursor, query string, limit int) ([]domain.ModerationAccount, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, phone,

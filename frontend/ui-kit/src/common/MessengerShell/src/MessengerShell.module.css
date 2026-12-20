@@ -4,6 +4,6 @@
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
-    font-family: var(--font-geist-sans);
+    font-family: var(--font-sans);
     color: var(--foreground);
 }

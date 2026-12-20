@@ -103,7 +103,7 @@ func run(args []string, output io.Writer) error {
 	release := flags.String("release", "", "new release name (default: UTC timestamp and content hash)")
 	dryRun := flags.Bool("dry-run", false, "print the upload plan without contacting S3")
 	promoteExisting := flags.Bool("promote-existing", false, "verify an existing --release against local dist and update latest without uploading assets")
-	includeSourceMaps := flags.Bool("include-source-maps", false, "publish developer source maps (excluded by default)")
+	includeSourceMaps := flags.Bool("include-source-maps", true, "publish developer source maps (set false to omit)")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}

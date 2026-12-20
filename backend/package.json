@@ -5,7 +5,7 @@
   "scripts": {
     "start": "concurrently -k -n auth,gateway,notification,users,chat,media,layout,tanker -c cyan,green,yellow,blue,magenta,red,white,gray \"yarn start:auth:go\" \"yarn --cwd gateway-service start:dev\" \"yarn --cwd notification-service start:dev\" \"yarn --cwd users-service start:dev\" \"yarn start:chat\" \"yarn start:media\" \"yarn start:layout\" \"yarn start:tanker\"",
     "start:go-auth": "yarn start",
-    "start:auth": "yarn --cwd auth-service start:dev",
+    "start:auth": "yarn start:auth:go",
     "start:auth:go": "make -C auth-service-golang start",
     "start:gateway": "yarn --cwd gateway-service start:dev",
     "start:notification": "yarn --cwd notification-service start:dev",
