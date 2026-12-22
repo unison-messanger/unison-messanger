@@ -45,6 +45,17 @@ export interface SettingsPageProps {
     onLogout?: () => Promise<void>;
     security?: SecuritySettingsActions;
     notifications?: NotificationsSettingsActions;
+    profile?: {
+        displayName: string;
+        username?: string;
+        avatars: Array<{ id: string; src: string }>;
+    };
+    onOpenProfile?: () => void;
+    onEditProfile?: () => void;
+    appearance?: {
+        theme: 'system' | 'light' | 'dark';
+        onThemeChange: (theme: 'system' | 'light' | 'dark') => void;
+    };
 }
 
 export interface SettingsDesktopModule {

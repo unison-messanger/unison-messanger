@@ -1,0 +1,4 @@
+.root { margin:0 16px 12px; padding:0 12px; min-height:40px; background:var(--settings-divider); color:var(--field-label); border-radius:12px; display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.root input { width:100%; min-width:0; padding:10px 0; background:none; border:0; outline:0; color:var(--foreground); font-size:16px; }
+.root:focus-within { outline:2px solid var(--contact-accent,#0088ef); outline-offset:2px; }
+.root input::placeholder { color:var(--field-label); }

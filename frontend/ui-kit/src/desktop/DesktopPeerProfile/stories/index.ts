@@ -37,3 +37,14 @@ export const WithoutPhoto: Story = { args: { avatars: [] }, render: args => crea
 export const Loading: Story = { args: { loading: true, details: [] }, render: args => createElement(Example, { args }) };
 export const Failed: Story = { args: { error: 'Не удалось загрузить профиль' }, render: args => createElement(Example, { args }) };
 export const LongName: Story = { args: { displayName: 'Александра-Екатерина Константинопольская' }, render: args => createElement(Example, { args }) };
+
+export const OwnProfile: Story = { args: { actions: [], attachments: undefined, initiallyExpanded: false, onEdit: () => {}, editLabel: 'Изменить', labels: { ...meta.args.labels, title: 'Мой профиль' } }, render: args => createElement(Example, { args }) };
+
+export const DockedPanel: Story = { args: { presentation: 'panel' }, render: args => createElement('div', { style: { width: 360, height: 760, maxWidth: '100%' } }, createElement(DesktopPeerProfile, args)) };
+
+export const OwnPanelWithLogout: Story = { args: { presentation: 'panel', backButton: true, actions: [], attachments: undefined, initiallyExpanded: false,
+    onEdit: () => {}, editLabel: 'Изменить', labels: { ...meta.args.labels, title: 'Мой профиль' }, onLogout: () => {}, logoutLabel: 'Выйти на этом устройстве' },
+    render: args => createElement('div', { style: { width: 360, height: 760, maxWidth: '100%' } }, createElement(DesktopPeerProfile, args)),
+};
+export const LogoutPending: Story = { ...OwnPanelWithLogout, args: { ...OwnPanelWithLogout.args, logoutPending: true, logoutLabel: 'Выход…' } };
+export const LogoutFailed: Story = { ...OwnPanelWithLogout, args: { ...OwnPanelWithLogout.args, logoutError: 'Не удалось выйти. Проверьте подключение и повторите попытку.' } };

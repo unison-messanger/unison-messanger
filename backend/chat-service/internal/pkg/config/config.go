@@ -8,12 +8,13 @@ import (
 )
 
 type Config struct {
-	Server      ServerConfig
-	DB          DBConfig
-	Redis       RedisConfig
-	JWT         JWTConfig
-	AuthGRPCURL string
-	Media       MediaConfig
+	Server       ServerConfig
+	DB           DBConfig
+	Redis        RedisConfig
+	JWT          JWTConfig
+	AuthGRPCURL  string
+	UsersGRPCURL string
+	Media        MediaConfig
 }
 
 type ServerConfig struct {
@@ -87,8 +88,9 @@ func Load() (*Config, error) {
 			DB:       env.Int("REDIS_DB", 1),
 			Channel:  env.String("REDIS_CHAT_CHANNEL", "chat:events:v1"),
 		},
-		JWT:         JWTConfig{Secret: env.String("JWT_SECRET", "")},
-		AuthGRPCURL: env.String("AUTH_GRPC_URL", "127.0.0.1:50051"),
+		JWT:          JWTConfig{Secret: env.String("JWT_SECRET", "")},
+		AuthGRPCURL:  env.String("AUTH_GRPC_URL", "127.0.0.1:50051"),
+		UsersGRPCURL: env.String("USERS_GRPC_URL", "127.0.0.1:50052"),
 		Media: MediaConfig{
 			BaseURL: env.String("MEDIA_SERVICE_URL", "http://localhost:8081"),
 		},

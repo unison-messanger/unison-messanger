@@ -66,7 +66,15 @@ Core never imports implementation sources from this workspace.
 | `settings/mobile` | `MobileSettingsPage`, `SETTINGS_CONTRACT_VERSION = 2` |
 
 Both pages accept `locale`, `messages`, `localeOptions`, `onLocaleChange` and
-`onBack`. The host resolves `onLocaleChange` once it loads the new translations
+`onBack`. Optional `profile`, `onOpenProfile`, and `onEditProfile` props connect
+the account header and profile menu to the host's existing profile and editor.
+`onLogout` connects the standalone logout button to the host's session revocation.
+Optional `appearance` supplies the current theme and a theme change callback.
+These additions are backward-compatible with contract version 2. Settings are
+grouped into separate screens for devices, notifications, security, appearance,
+language, and help; screens appear only when the host supplies their actions.
+The host owns theme persistence under `stream-theme` and applies it at startup.
+ The host resolves `onLocaleChange` once it loads the new translations
 and applies the locale. If it rejects, the page keeps its current selection and
 shows an error. Deploy this remote with a core build that supports contract
 version 2. The pages use the host's React singleton and bundle the UI kit code
@@ -77,3 +85,11 @@ From `frontend`, run `npm run typecheck --workspace @unison-messanger/settings`,
 `npm run test --workspace @unison-messanger/settings` for checks. The tests
 compile both bundlers with injected dev-server entries to verify that hosts
 can load the container using only `remoteEntry.js`.
+
+## Devices
+
+The mobile and desktop Devices screens use `readSessions` and `revokeSession`.
+They separate the current device from other sessions and provide an edit mode,
+individual revocation, and confirmed termination of other sessions. Revocation
+re-reads the list and excludes the current session; failed requests remain
+available for retry. Encryption device keys are managed in Security.

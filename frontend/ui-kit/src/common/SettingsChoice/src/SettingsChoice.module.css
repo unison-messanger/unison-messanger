@@ -1,0 +1,8 @@
+.root { min-width: 0; margin: 0; padding: 0; border: 0; }
+.title { padding: 0 16px 12px; font-size: 14px; color: var(--field-label); }
+.options { overflow: hidden; border-radius: 26px; background: var(--settings-surface); }
+.option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; margin: 0 16px; padding: 16px 0; cursor: pointer; }
+.option + .option { border-top: 1px solid var(--settings-divider); }
+.option:focus-within { outline: 2px solid var(--option-label-active); outline-offset: -2px; }
+.option input { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--option-label-active); }
+.hint { margin: 12px 16px 0; color: var(--field-label); font-size: 13px; line-height: 1.5; }

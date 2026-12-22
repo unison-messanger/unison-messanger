@@ -22,10 +22,11 @@ import (
 )
 
 var (
-	ErrInvalidInput = errors.New("invalid input")
-	ErrForbidden    = errors.New("room access denied")
-	ErrNotFound     = errors.New("resource not found")
-	ErrConflict     = errors.New("conflict")
+	ErrInvalidInput  = errors.New("invalid input")
+	ErrForbidden     = errors.New("room access denied")
+	ErrNotFound      = errors.New("resource not found")
+	ErrConflict      = errors.New("conflict")
+	ErrGroupContacts = errors.New("group members must be saved contacts")
 )
 
 type Delivery struct {
@@ -45,6 +46,17 @@ type Service struct {
 	publisher  Publisher
 	media      *media.Client
 	publicBase string
+	contacts   ContactDirectory
+}
+
+type ContactDirectory interface {
+	ContainsAll(context.Context, string, []string) (bool, error)
+}
+
+type ServiceOption func(*Service)
+
+func WithContacts(directory ContactDirectory) ServiceOption {
+	return func(service *Service) { service.contacts = directory }
 }
 
 func NewService(
@@ -54,8 +66,9 @@ func NewService(
 	publisher Publisher,
 	mediaClient *media.Client,
 	publicBase string,
+	options ...ServiceOption,
 ) *Service {
-	return &Service{
+	service := &Service{
 		rooms:      rooms,
 		messages:   messages,
 		presence:   presenceStore,
@@ -63,6 +76,10 @@ func NewService(
 		media:      mediaClient,
 		publicBase: strings.TrimRight(strings.TrimSpace(publicBase), "/"),
 	}
+	for _, option := range options {
+		option(service)
+	}
+	return service
 }
 
 func (s *Service) CreateRoom(
@@ -103,6 +120,16 @@ func (s *Service) CreateRoom(
 		}
 		name := strings.TrimSpace(*input.Name)
 		input.Name = &name
+		if s.contacts == nil {
+			return models.Room{}, errors.New("contact directory is unavailable")
+		}
+		allowed, err := s.contacts.ContainsAll(ctx, userID, input.MemberIDs)
+		if err != nil {
+			return models.Room{}, fmt.Errorf("verify group contacts: %w", err)
+		}
+		if !allowed {
+			return models.Room{}, ErrGroupContacts
+		}
 	default:
 		return models.Room{}, fmt.Errorf("%w: unsupported room type", ErrInvalidInput)
 	}

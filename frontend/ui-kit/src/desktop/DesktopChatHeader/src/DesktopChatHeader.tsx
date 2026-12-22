@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import { Button } from '../../../common/Button/src';
-import { Menu } from '../../../common/Menu/src';
+import { More } from '../../../common/More/src';
 import { Search } from '../../../common/Search/src';
 import { Avatar } from '../../../common/Avatar/src';
 import { Text } from '../../../common/Text/src';
@@ -23,15 +23,15 @@ export const DesktopChatHeader: FC<DesktopChatHeaderProps> = ({ title, avatarUrl
     <header className={styles.header} data-chat-header="">
         {onOpenProfile ? <button type="button" className={styles.avatarButton} aria-label={profileLabel ?? title}
             onClick={event => onOpenProfile(event.currentTarget.getBoundingClientRect())}>
-            <Avatar src={avatarUrl} name={title} size={40} />
-        </button> : <Avatar src={avatarUrl} name={title} size={40} />}
+            <Avatar src={avatarUrl} name={title} size={44} />
+        </button> : <Avatar src={avatarUrl} name={title} size={44} />}
         <div className={styles.headerMeta}>
             <Text as="h2" rows={1} className={styles.headerTitle}>{title}</Text>
             {indicator}
         </div>
         {onSearchHistory ? <Button variant="icon" className={styles.headerAction}
-            aria-label={searchHistoryLabel} title={searchHistoryLabel} onClick={onSearchHistory}><Search width={20} height={20} /></Button> : null}
+            aria-label={searchHistoryLabel} title={searchHistoryLabel} onClick={onSearchHistory}><Search width={24} height={24} /></Button> : null}
         {onOpenDetails ? <Button variant="icon" className={styles.headerAction}
-            aria-label={detailsLabel} title={detailsLabel} onClick={onOpenDetails}><Menu width={20} height={20} /></Button> : null}
+            aria-label={detailsLabel} title={detailsLabel} onClick={onOpenDetails}><More className={styles.moreIcon} width={24} height={24} /></Button> : null}
     </header>
 );

@@ -1,8 +1,10 @@
 import { useState, type FC } from 'react';
 import { EditProfileDialog } from '@/features/profile/EditProfileDialog';
-import type { UserProfile } from '@/entities/user';
+import { useOwnProfile } from '@/features/profile/useOwnProfile';
+import { useLogout } from '@/features/security/useLogout';
 import { useTranslation } from '@/shared/i18n';
-import { DesktopProfilePane } from '@unison-messanger/ui-kit';
+import type { UserProfile } from '@/entities/user';
+import { DesktopPeerProfile } from '@unison-messanger/ui-kit';
 
 interface ProfilePaneProps {
     profile: UserProfile;
@@ -11,24 +13,31 @@ interface ProfilePaneProps {
 }
 
 export const ProfilePane: FC<ProfilePaneProps> = ({ profile, open, onClose }) => {
-    const { t } = useTranslation();
-    const [isEditing, setEditing] = useState(false);
+    const ownProfile = useOwnProfile();
+    const logout = useLogout();
+    const { locale, settingsMessages, t } = useTranslation();
+    const [logoutPending, setLogoutPending] = useState(false);
+    const [logoutFailed, setLogoutFailed] = useState(false);
+    const logoutLabel = settingsMessages.logoutOnThisDevice || (locale.startsWith('ru') ? 'Выйти на этом устройстве' : 'Log out on this device');
+    const logoutError = settingsMessages.logoutFailed || (locale.startsWith('ru')
+        ? 'Не удалось выйти. Проверьте подключение и повторите попытку.'
+        : 'Could not log out. Check your connection and try again.');
+    const endSession = async () => {
+        if (logoutPending) return;
+        setLogoutPending(true);
+        setLogoutFailed(false);
+        try { await logout(); }
+        catch { setLogoutFailed(true); }
+        finally { setLogoutPending(false); }
+    };
+    if (!open) return null;
     return (
         <>
-            <DesktopProfilePane
-                displayName={profile.displayName}
-                avatarSrc={profile.avatar}
-                usernameLabel={profile.username ? `@${profile.username}` : undefined}
-                bio={profile.bio}
-                status={profile.status}
-                editLabel={t('messenger.editProfile')}
-                onEdit={() => setEditing(true)}
-                title={t('messenger.profile')}
-                closeLabel={t('messenger.closeProfile')}
-                open={open}
-                onClose={onClose}
-            />
-            {open && isEditing ? <EditProfileDialog profile={profile} onClose={() => setEditing(false)} /> : null}
+            <DesktopPeerProfile {...ownProfile.viewProps} presentation="panel" backButton onClose={onClose}
+                onLogout={() => { void endSession(); }} logoutPending={logoutPending}
+                logoutLabel={logoutPending ? settingsMessages.loggingOut || t('common.loading') : logoutLabel}
+                logoutError={logoutFailed ? logoutError : undefined} />
+            {ownProfile.editing ? <EditProfileDialog profile={profile} onClose={ownProfile.closeEditor} /> : null}
         </>
     );
 };

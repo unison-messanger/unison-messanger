@@ -1,4 +1,4 @@
-import { CreateGroupDialog } from '@/features/chat-tools/CreateGroupDialog';
+import { CreateGroupDialog } from '@/desktop/components/contact-flows/CreateGroupDialog';
 import { Suspense, useState, type ReactNode, type FC } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ChatList } from '../../components/chat-list';
@@ -28,7 +28,8 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
 
     return (
         <DesktopMessengerFrame
-            sidebar={<>
+            sidebarContentKey={isProfileOpened ? 'profile' : 'chats'}
+            sidebar={isProfileOpened ? <ProfilePane profile={profile} open onClose={() => setProfileOpened(false)} /> : <>
                 <ChatSidebarHeader
                     profile={profile}
                     searchQuery={searchQuery}
@@ -59,7 +60,6 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile, children })
                 )}
             </>}
             overlay={<>
-                <ProfilePane profile={profile} open={isProfileOpened} onClose={() => setProfileOpened(false)} />
                 {isGroupDialogOpened ? <CreateGroupDialog viewerId={profile.id}
                     onClose={() => setGroupDialogOpened(false)} /> : null}
             </>}

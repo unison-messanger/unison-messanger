@@ -10,7 +10,10 @@ export interface PeerProfileProps {
     avatars: AvatarCarouselProps['avatars'];
     actions: ProfileAction[];
     details: ProfileDetail[];
-    attachments: ProfileAttachmentsProps;
+    attachments?: ProfileAttachmentsProps;
+    initiallyExpanded?: boolean;
+    onEdit?: () => void;
+    editLabel?: string;
     labels: {
         title: string;
         close: string;

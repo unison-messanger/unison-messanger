@@ -5,6 +5,10 @@
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
   --font-geist-sans: var(--font-sans);
   --font-geist-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  color-scheme: light;
+  --settings-background: #efeff4;
+  --settings-surface: #ffffff;
+  --settings-divider: rgb(0 0 0 / .07);
   --background: #f4f4f5;
   --foreground: #171717;
   --icon-color: #171717;
@@ -55,7 +59,11 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --settings-background: #000000;
+    --settings-surface: #1c1c1e;
+    --settings-divider: rgb(255 255 255 / .07);
     --background: #1c1c1e;
     --foreground: #f5f5f5;
     --icon-color: #f5f5f5;
@@ -92,3 +100,42 @@
   }
 }
 
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --settings-background: #000000;
+    --settings-surface: #1c1c1e;
+    --settings-divider: rgb(255 255 255 / .07);
+    --background: #1c1c1e;
+    --foreground: #f5f5f5;
+    --icon-color: #f5f5f5;
+    --border: #949494;
+    --field-text: #f5f5f5;
+    --field-border: #949494;
+    --field-border-focus: #f5f5f5;
+    --field-label: #949494;
+    --field-label-active: #f5f5f5;
+    --field-dropdown-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --bubble-mine: #313131;
+    --bubble-theirs: #262628;
+    --button-primary-bg: #f5f5f5;
+    --button-primary-text: #171717;
+    --button-primary-hover: #c4c4c8;
+    --button-secondary-bg: transparent;
+    --button-secondary-text: #f5f5f5;
+    --button-secondary-border: #949494;
+    --button-secondary-hover: color-mix(in srgb, #f5f5f5 8%, transparent);
+    --button-ghost-text: #f5f5f5;
+    --button-ghost-hover: color-mix(in srgb, #f5f5f5 8%, transparent);
+    --button-link-text: #f5f5f5;
+    --logo-mark: #f5f5f5;
+    --chat-wallpaper-bg: #000000;
+    --chat-wallpaper-glow: transparent;
+    --chat-wallpaper-glow-2: transparent;
+    --chat-wallpaper-doodle: #c5d0da;
+    --chat-wallpaper-doodle-opacity: 0.28;
+    --chat-bubble-incoming: #182533;
+    --composer-fade-from: rgb(0 0 0 / 0.82);
+    --composer-fade-mid: rgb(0 0 0 / 0.4);
+    --composer-fade-height: calc(100% + 64px);
+    --option-label-active: #4C6FFF;
+}

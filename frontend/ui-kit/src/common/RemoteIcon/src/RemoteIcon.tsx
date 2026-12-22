@@ -3,6 +3,7 @@ import { useUiKitConfig, type UiKitAssetUrlResolver } from '../../config';
 import type { IconProps } from '../../lib/icons/types';
 import ICON_PATHS from './iconPaths.json';
 import styles from './RemoteIcon.module.css';
+import { useColorScheme } from '../../lib/useColorScheme';
 
 export type RemoteIconName =
     | 'bookmark'
@@ -39,8 +40,9 @@ export const RemoteIcon: FC<RemoteIconProps> = ({
     height = 24,
 }) => {
     const { resolveAssetUrl } = useUiKitConfig();
+    const theme = useColorScheme();
     const [failedSource, setFailedSource] = useState<string>();
-    const source = resolveAssetUrl && iconAssetUrl(name, 'light', resolveAssetUrl);
+    const source = resolveAssetUrl && iconAssetUrl(name, theme, resolveAssetUrl);
 
     return (
         <span
@@ -48,19 +50,13 @@ export const RemoteIcon: FC<RemoteIconProps> = ({
             style={{ width, height }}
         >
             {resolveAssetUrl && source && source !== failedSource ? (
-                <picture>
-                    <source
-                        media="(prefers-color-scheme: dark)"
-                        srcSet={iconAssetUrl(name, 'dark', resolveAssetUrl)}
-                    />
-                    <img
-                        src={source}
-                        onError={() => setFailedSource(source)}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                    />
-                </picture>
+                <img
+                    src={source}
+                    onError={() => setFailedSource(source)}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                />
             ) : (
                 <svg
                     width="100%"

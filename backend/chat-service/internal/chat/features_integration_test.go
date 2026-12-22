@@ -67,7 +67,8 @@ func TestChatFeaturesPostgres(t *testing.T) {
 	publisher := &testPublisher{}
 	mediaServer := httptest.NewServer(&testMedia{objects: map[string][]byte{}})
 	defer mediaServer.Close()
-	service := NewService(roomRepository, messageRepository, nil, publisher, media.NewClient(mediaServer.URL, "test-ticket"), "")
+	service := NewService(roomRepository, messageRepository, nil, publisher, media.NewClient(mediaServer.URL, "test-ticket"), "",
+		WithContacts(contactDirectoryFunc(func(context.Context, string, []string) (bool, error) { return true, nil })))
 
 	t.Run("deletion permissions", func(t *testing.T) {
 		testDeletionPermissions(t, ctx, pool, service, publisher, mediaServer.URL)

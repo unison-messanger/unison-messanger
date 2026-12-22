@@ -1,0 +1,4 @@
+.root { display:flex; flex-wrap:wrap; gap:7px; padding:0 16px 12px; max-height:130px; overflow:auto; flex-shrink:0; }
+.chip { display:flex; align-items:center; gap:6px; max-width:190px; padding:3px 8px 3px 3px; border:0; border-radius:30px; background:var(--settings-divider); color:var(--foreground); font-size:13px; cursor:pointer; }
+.chip:hover { background:var(--button-ghost-hover); }
+.chip:disabled { opacity:.5; cursor:default; }

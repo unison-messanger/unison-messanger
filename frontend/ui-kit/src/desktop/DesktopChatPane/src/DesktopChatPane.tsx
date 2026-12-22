@@ -7,9 +7,10 @@ export interface DesktopChatPaneProps extends HTMLAttributes<HTMLDivElement> {
     composer?: ReactNode;
     alert?: ReactNode;
     emptyMessage?: ReactNode;
+    sidePanel?: ReactNode;
 }
 
-export const DesktopChatPane: FC<DesktopChatPaneProps> = ({ header, composer, alert, emptyMessage, children, className, ...props }) => {
+export const DesktopChatPane: FC<DesktopChatPaneProps> = ({ header, composer, alert, emptyMessage, sidePanel, children, className, ...props }) => {
     const paneRef = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         const pane = paneRef.current;
@@ -28,10 +29,13 @@ export const DesktopChatPane: FC<DesktopChatPaneProps> = ({ header, composer, al
     }, [header, composer, emptyMessage]);
 
     if (emptyMessage !== undefined) return <div {...props} className={[styles.empty, className].filter(Boolean).join(' ')}><Text as="p" className={styles.emptyTitle}>{emptyMessage}</Text></div>;
-    return <div {...props} ref={paneRef} className={[styles.pane, className].filter(Boolean).join(' ')} data-chat-pane="">
-        {header}
-        {alert ? <Text as="p" className={styles.alert} role="alert">{alert}</Text> : null}
-        {children}
-        {composer}
+    return <div className={styles.layout}>
+        <div {...props} ref={paneRef} className={[styles.pane, className].filter(Boolean).join(' ')} data-chat-pane="">
+            {header}
+            {alert ? <Text as="p" className={styles.alert} role="alert">{alert}</Text> : null}
+            {children}
+            {composer}
+        </div>
+        {sidePanel ? <aside className={styles.sidePanel}>{sidePanel}</aside> : null}
     </div>;
 };

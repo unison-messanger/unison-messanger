@@ -5,8 +5,10 @@
     overflow-wrap: anywhere;
     gap: 12px;
     justify-items: start;
-    border-top: 1px solid currentColor;
-    padding: 16px 0;
+    border: 0;
+    border-radius: 26px;
+    background: var(--settings-surface);
+    padding: 20px;
 }
 
 .actions {
@@ -45,3 +47,11 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+.section h2 { font-size: 19px; }
+.section h3 { margin-top: 12px; font-size: 16px; }
+.section p, .section dd { font-size: 14px; line-height: 1.5; }
+.section dl { display: grid; gap: 18px; }
+.section dd { margin: 6px 0 0; color: var(--field-label); }
+.section summary { cursor: pointer; }
+.item + .item { border-top: 1px solid var(--settings-divider); padding-top: 12px; }

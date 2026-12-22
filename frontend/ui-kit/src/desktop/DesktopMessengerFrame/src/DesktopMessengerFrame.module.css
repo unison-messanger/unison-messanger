@@ -6,9 +6,12 @@
 .sidebar {
     display: flex;
     flex-direction: column;
-    width: 360px;
+    width: clamp(280px, 22vw, 360px);
     flex-shrink: 0;
     min-height: 0;
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--background);
 }
 
 .pane {
@@ -23,6 +26,8 @@
 .wallpaper {
     position: relative;
     isolation: isolate;
+    gap: 16px;
+    padding: 12px;
     background-color: var(--chat-wallpaper-bg);
     background-image:
         var(--chat-wallpaper-pattern-light),
@@ -36,8 +41,13 @@
     background-size: 480px 320px, auto;
 }
 
+@media (max-width: 1100px) {
+    .wallpaper { gap: 10px; padding: 10px; }
+    .sidebar { width: 260px; }
+}
+
 @media (prefers-color-scheme: dark) {
-    .wallpaper {
+    :global(html:not([data-theme="light"])) .wallpaper {
         background-image: var(--chat-wallpaper-pattern-dark);
         background-repeat: repeat;
         background-position: top left;
@@ -49,3 +59,12 @@
     position: relative;
     z-index: 1;
 }
+
+:global(html[data-theme="dark"]) .wallpaper {
+    background-image: var(--chat-wallpaper-pattern-dark);
+    background-repeat: repeat;
+    background-position: top left;
+    background-size: 480px 320px;
+}
+
+@media (max-width: 900px) { .sidebar { width: 220px; } }

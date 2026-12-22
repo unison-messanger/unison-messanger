@@ -4,9 +4,9 @@
     min-width: 0;
     margin: 0;
     padding: 14px 16px 16px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--background);
+    border: 0;
+    border-radius: 26px;
+    background: var(--settings-surface);
     color: var(--foreground);
 }
 
@@ -33,5 +33,5 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    accent-color: var(--primary);
+    accent-color: var(--option-label-active);
 }

@@ -19,6 +19,12 @@ From the repository root, `yarn --cwd backend start` starts chat with the other 
 
 Migrations run under a PostgreSQL advisory lock.
 
+Group creation verifies every invited user against the creator's saved contacts
+through users-service gRPC (`USERS_GRPC_URL`, default `127.0.0.1:50052`).
+The full paginated contact list is checked. An unknown contact returns HTTP 400
+`group_members_must_be_contacts`; a directory outage prevents creation.
+A group needs a title and between 1 and 255 other members.
+
 ## Room API
 
 Every `/v1/*` request requires `Authorization: Bearer <access-token>`.

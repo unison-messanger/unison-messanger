@@ -3,6 +3,7 @@ import logoDarkUrl from '../../assets/logo/unison-logo-dark.svg';
 import { useUiKitConfig } from '../../config';
 import styles from './UnisonLogo.module.css';
 import { type FC } from 'react';
+import { useColorScheme } from '../../lib/useColorScheme';
 
 export interface UnisonLogoProps {
     className?: string;
@@ -18,22 +19,17 @@ export const UnisonLogo: FC<UnisonLogoProps> = ({
     image,
 }) => {
     const { resolveAssetUrl } = useUiKitConfig();
+    const theme = useColorScheme();
     const lightUrl = image?.light ?? resolveAssetUrl?.('bdui/logo/unison-logo-light.svg') ?? logoLightUrl;
     const darkUrl = image?.dark ?? resolveAssetUrl?.('bdui/logo/unison-logo-dark.svg') ?? logoDarkUrl;
 
     return (
-        <picture>
-            <source
-                media="(prefers-color-scheme: dark)"
-                srcSet={darkUrl}
-            />
-            <img
-                className={[styles.logo, className].filter(Boolean).join(' ')}
-                src={lightUrl}
-                width={size}
-                height={size}
-                alt={title}
-            />
-        </picture>
+        <img
+            className={[styles.logo, className].filter(Boolean).join(' ')}
+            src={theme === 'dark' ? darkUrl : lightUrl}
+            width={size}
+            height={size}
+            alt={title}
+        />
     );
 };

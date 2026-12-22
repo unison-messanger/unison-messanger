@@ -1,4 +1,3 @@
-import { CreateGroupDialog } from '@/features/chat-tools/CreateGroupDialog';
 import { useBottomSheet } from '@/entities/bdui';
 import type { UserProfile } from '@/entities/user';
 import {
@@ -13,7 +12,6 @@ import { ChatList } from '../../components/chat-list';
 import { BottomOptions } from '../bottom-sheet/BottomSheet';
 import { ChatSidebarHeader, EmptyChatList } from './ChatSidebarParts';
 import { ChatSidebarSearchResults } from './ChatSidebarSearchResults';
-import { ProfilePane } from './ProfilePane';
 
 interface MessengerLayoutProps {
     profile: UserProfile;
@@ -28,8 +26,6 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
     const activeChatId = getActiveChatId(pathname);
     const chats = useMessengerChats(profile.id);
     const options = useBottomSheet();
-    const [isProfileOpened, setProfileOpened] = useState(false);
-    const [isGroupDialogOpened, setGroupDialogOpened] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const isSearchActive = searchQuery.trim().length > 0;
     const isFriendsSearch = pathname.startsWith('/friends') || pathname === '/contacts';
@@ -38,15 +34,14 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
     return (
         <MobileMessengerFrame
             showPane={showPane}
+            showBottomNavigationWithPane={pathname === '/settings'}
             wallpaperPane={Boolean(activeChatId)}
             sidebar={
                 <>
                     <ChatSidebarHeader
-                        profile={profile}
                         searchQuery={searchQuery}
                         onSearchQueryChange={setSearchQuery}
-                        onOpenProfile={() => setProfileOpened(true)}
-                        onCreateGroup={() => setGroupDialogOpened(true)}
+                        onCompose={() => navigate('/contacts')}
                     />
                     {isSearchActive ? (
                         <ChatSidebarSearchResults
@@ -71,11 +66,6 @@ export const MessengerLayout: FC<MessengerLayoutProps> = ({ profile }) => {
                     )}
                 </>
             }
-            overlay={<>
-                <ProfilePane profile={profile} open={isProfileOpened} onClose={() => setProfileOpened(false)} />
-                {isGroupDialogOpened ? <CreateGroupDialog viewerId={profile.id}
-                    onClose={() => setGroupDialogOpened(false)} /> : null}
-            </>}
             bottomNavigation={<BottomOptions options={options} />}
         >
             <Suspense fallback={<AuthLoading label={t('common.loading')} />}>

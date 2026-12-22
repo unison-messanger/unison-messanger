@@ -12,6 +12,7 @@ import (
 
 	"github.com/crucified999/chat-service/internal/auth"
 	"github.com/crucified999/chat-service/internal/chat"
+	"github.com/crucified999/chat-service/internal/contacts"
 	"github.com/crucified999/chat-service/internal/container"
 	"github.com/crucified999/chat-service/internal/httpapi"
 	"github.com/crucified999/chat-service/internal/media"
@@ -21,6 +22,7 @@ import (
 	"github.com/crucified999/chat-service/internal/wsserver"
 	"github.com/unison-messanger/unison-messanger/backend/common-go/logger"
 	moderationv1 "github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/moderation/v1"
+	usersv1 "github.com/unison-messanger/unison-messanger/backend/contracts/gen/go/users/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -69,6 +71,11 @@ func run(appLogger logger.Logger) error {
 		return fmt.Errorf("configure account access client: %w", err)
 	}
 	defer authConn.Close()
+	usersConn, err := grpc.NewClient(cfg.UsersGRPCURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("configure contact directory client: %w", err)
+	}
+	defer usersConn.Close()
 	accounts := moderationv1.NewModerationServiceClient(authConn)
 	authenticator := auth.New(cfg.JWT.Secret, app.Redis.Client).WithAccountAccess(func(ctx context.Context, token string) (string, error) {
 		response, err := accounts.CheckAccess(ctx, &moderationv1.CheckAccessRequest{AccessToken: token})
@@ -83,6 +90,7 @@ func run(appLogger logger.Logger) error {
 		hub,
 		mediaClient,
 		cfg.Server.PublicBaseURL,
+		chat.WithContacts(contacts.New(usersv1.NewUsersServiceClient(usersConn))),
 	)
 	go chatService.RunExpirationCleanup(ctx, appLogger)
 	wsServer := wsserver.NewWsServer(

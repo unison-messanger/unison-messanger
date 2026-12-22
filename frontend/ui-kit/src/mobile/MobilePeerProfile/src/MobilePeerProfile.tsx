@@ -12,15 +12,17 @@ import styles from './MobilePeerProfile.module.css';
 
 export type MobilePeerProfileProps = PeerProfileProps;
 
-export function MobilePeerProfile({ displayName, presenceLabel, avatars, actions, details, attachments, labels, loading, error, notice, onRetry, origin, onClose }: MobilePeerProfileProps) {
-    const [expanded, setExpanded] = useState(avatars.length > 0);
+export function MobilePeerProfile({ displayName, presenceLabel, avatars, actions, details, attachments, labels, loading, error, notice, onRetry, origin, onClose, initiallyExpanded, onEdit, editLabel }: MobilePeerProfileProps) {
+    const [expanded, setExpanded] = useState(initiallyExpanded ?? avatars.length > 0);
     const { ref, close } = useProfileTransition(onClose, origin);
-    return <dialog ref={ref} className={styles.dialog} aria-label={labels.title} data-expanded={expanded || undefined}
+    return <dialog ref={ref} className={styles.dialog} aria-label={labels.title} data-expanded={expanded || undefined} data-actions={actions.length > 0 || undefined}
         onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }}>
         <div className={styles.scroll}>
             <header className={styles.toolbar}>
                 <button type="button" className={styles.roundButton} aria-label={labels.close} onClick={() => close()}><ChevronLeft width={26} height={26} /></button>
-                {expanded ? <button type="button" className={styles.roundButton} aria-label={labels.collapsePhoto} onClick={() => setExpanded(false)}><ChevronDown width={24} height={24} /></button> : null}
+                <div className={styles.toolbarActions}>{expanded ? <button type="button" className={styles.roundButton} aria-label={labels.collapsePhoto} onClick={() => setExpanded(false)}><ChevronDown width={24} height={24} /></button> : null}
+                    {onEdit ? <button type="button" className={styles.editButton} onClick={onEdit}><Text>{editLabel}</Text></button> : null}
+                </div>
             </header>
             <div className={styles.hero} data-expanded={expanded || undefined}>
                 <div className={styles.photo}>
@@ -35,7 +37,7 @@ export function MobilePeerProfile({ displayName, presenceLabel, avatars, actions
                     <Text as="h2" className={styles.name}>{displayName}</Text>
                     {presenceLabel ? <Text as="p" className={styles.presence}>{presenceLabel}</Text> : null}
                 </div>
-                <div className={styles.actions}><ProfileActions label={labels.actions} actions={actions.map(action => action.id === 'message' ? { ...action, onClick: () => close() } : action)} /></div>
+                {actions.length ? <div className={styles.actions}><ProfileActions label={labels.actions} actions={actions.map(action => action.id === 'message' ? { ...action, onClick: () => close() } : action)} /></div> : null}
             </div>
             <div className={styles.information}>
                 {loading ? <Text as="p" className={styles.feedback} role="status">{labels.loading}</Text> : null}
@@ -43,7 +45,7 @@ export function MobilePeerProfile({ displayName, presenceLabel, avatars, actions
                 {notice ? <Text as="p" className={styles.feedback} role="status">{notice}</Text> : null}
                 {details.length ? <ProfileDetails items={details} /> : null}
             </div>
-            <ProfileAttachments {...attachments} />
+            {attachments ? <ProfileAttachments {...attachments} /> : null}
         </div>
     </dialog>;
 }

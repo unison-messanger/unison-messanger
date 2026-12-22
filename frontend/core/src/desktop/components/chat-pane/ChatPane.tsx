@@ -52,6 +52,7 @@ import {
 } from 'react';
 import { ChatHeader } from './ChatHeader';
 import { DesktopChatPane } from '@unison-messanger/ui-kit';
+import { PeerProfile } from './PeerProfile';
 import type {
     ComposerAttachment,
     MessageComposerHandle,
@@ -72,7 +73,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const loading = useAppSelector(selectChatLoading);
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
-    const [dialog, setDialog] = useState<'search' | 'details' | null>(null);
+    const [dialog, setDialog] = useState<'search' | 'details' | 'profile' | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [replyTo, setReplyTo] = useState<Message | null>(null);
     const [lastReadAt, setLastReadAt] = useState<string | null>(null);
@@ -541,12 +542,16 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
 
     return (
         <DesktopChatPane
+            sidePanel={dialog === 'profile' && viewerId ? <PeerProfile key={chatId} chat={chat} presence={peerPresence} viewerId={viewerId}
+                onClose={() => setDialog(null)} onSearch={() => setDialog('search')}
+                onRefresh={() => dispatch(fetchChat(chatId)).unwrap()} onRefreshHistory={refreshMessages} /> : null}
             header={<ChatHeader
                 title={chat.title}
                 avatarUrl={chat.avatarUrl}
                 presence={peerPresence}
                 onSearchHistory={() => setDialog('search')}
                 onOpenDetails={() => setDialog('details')}
+                onOpenProfile={chat.type !== 'group' && chat.peerUserId ? () => setDialog(current => current === 'profile' ? null : 'profile') : undefined}
             />}
             alert={actionError}
             composer={<MessageComposer

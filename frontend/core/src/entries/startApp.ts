@@ -1,8 +1,10 @@
 import { loadInitialI18n, type InitialI18n } from '@/shared/i18n/catalogs';
 import { createTranslator } from '@/shared/i18n/lib/translator';
 import { showBootstrapError } from './showBootstrapError';
+import { applyThemePreference, readThemePreference } from '@/shared/lib/appearance';
 
 export async function startApp(loadApp: () => Promise<{ bootstrap: (initialI18n: InitialI18n) => void }>) {
+    applyThemePreference(readThemePreference());
     const [i18n, app] = await Promise.allSettled([loadInitialI18n(), loadApp()]);
     if (i18n.status === 'rejected') {
         showBootstrapError(i18n.reason);

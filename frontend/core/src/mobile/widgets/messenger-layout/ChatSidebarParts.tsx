@@ -1,27 +1,20 @@
 import type { FC, ReactNode } from 'react';
-import type { UserProfile } from '@/entities/user';
+import { useContactFlowLabels } from '@/features/contact-flows/labels';
 import { useTranslation } from '@/shared/i18n';
 import { MobileChatSidebarHeader, MessengerEmptyState } from '@unison-messanger/ui-kit';
 
 interface ChatSidebarHeaderProps {
-    profile: UserProfile;
-    onOpenProfile: () => void;
-    onCreateGroup: () => void;
+    onCompose: () => void;
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
 }
 
 export const ChatSidebarHeader: FC<ChatSidebarHeaderProps> = (props) => {
     const { t } = useTranslation();
+    const { labels } = useContactFlowLabels();
     return <MobileChatSidebarHeader
-        profile={{
-            name: props.profile.displayName,
-            avatarSrc: props.profile.avatar,
-            label: t('messenger.profile'),
-            onOpen: props.onOpenProfile,
-        }}
-        createGroupLabel={t('messenger.createGroup')}
-        onCreateGroup={props.onCreateGroup}
+        composeLabel={labels.compose}
+        onCompose={props.onCompose}
         searchPlaceholder={t('messenger.chatSearchPlaceholder')}
         searchQuery={props.searchQuery}
         onSearchQueryChange={props.onSearchQueryChange}

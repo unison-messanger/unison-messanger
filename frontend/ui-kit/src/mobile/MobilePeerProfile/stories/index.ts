@@ -37,3 +37,5 @@ export const WithoutPhoto: Story = { args: { avatars: [] }, render: args => crea
 export const Loading: Story = { args: { loading: true, details: [] }, render: args => createElement(Example, { args }) };
 export const Failed: Story = { args: { error: 'Не удалось загрузить профиль' }, render: args => createElement(Example, { args }) };
 export const LongName: Story = { args: { displayName: 'Александра-Екатерина Константинопольская' }, render: args => createElement(Example, { args }) };
+
+export const OwnProfile: Story = { args: { actions: [], attachments: undefined, initiallyExpanded: false, onEdit: () => {}, editLabel: 'Изменить', labels: { ...meta.args.labels, title: 'Мой профиль' } }, render: args => createElement(Example, { args }) };

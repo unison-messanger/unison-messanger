@@ -1,0 +1,5 @@
+.root { padding:0 16px 8px; flex-shrink:0; }
+.root button { width:100%; display:flex; align-items:center; gap:20px; text-align:left; color:var(--contact-accent,#0088ef); background:none; border:0; border-bottom:1px solid var(--settings-divider); padding:15px 8px; font-size:16px; cursor:pointer; }
+.root button:last-child { border:0; }
+.root button:hover { background:var(--button-ghost-hover); border-radius:12px; }
+.root button:disabled { opacity:.4; cursor:default; }

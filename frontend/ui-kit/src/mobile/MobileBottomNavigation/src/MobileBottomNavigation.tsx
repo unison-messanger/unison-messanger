@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, type AnchorHTMLAttributes, type CSSProperti
 import { useSlidingIndicator } from './sliding-indicator/useSlidingIndicator';
 import { Text } from '../../../common/Text/src';
 import styles from './MobileBottomNavigation.module.css';
+import { useColorScheme } from '../../../common/lib/useColorScheme';
 
 export interface MobileBottomNavigationItem {
     id: string;
@@ -25,6 +26,7 @@ export interface MobileBottomNavigationProps {
 }
 
 export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items, activeIndex, onActiveIndexChange, renderLink, label }) => {
+    const theme = useColorScheme();
     const id = `bottom-navigation-${useId().replace(/:/g, '')}`;
     const filterId = `${id}-filter`;
     const maskId = `${id}-inactive-mask`;
@@ -46,12 +48,12 @@ export const MobileBottomNavigation: FC<MobileBottomNavigationProps> = ({ items,
     const renderOption = (item: MobileBottomNavigationItem, index: number, interactive: boolean) => {
         const content = <>
             {item.lightIconSrc && <picture className={styles.icon}>
-                <source media="(prefers-color-scheme: dark)" srcSet={item.darkIconSrc || undefined} />
-                <img src={item.lightIconSrc || undefined} alt="" aria-hidden="true" />
+                <img src={(theme === 'dark' ? item.darkIconSrc || item.lightIconSrc : item.lightIconSrc) || undefined} alt="" aria-hidden="true" />
             </picture>}
             <Text>{item.label}</Text>
         </>;
-        const colorVars = { '--option-label-light': item.lightLabelColor, '--option-label-dark': item.darkLabelColor } as CSSProperties;
+        const colorVars = { '--option-label-light': item.lightLabelColor, '--option-label-dark': item.darkLabelColor,
+            '--option-label-current': theme === 'dark' ? item.darkLabelColor : item.lightLabelColor } as CSSProperties;
         const linkProps: MobileBottomNavigationLinkProps = {
             href: item.href,
             className: styles.option,

@@ -1,4 +1,4 @@
-.dialog, .dialog * { box-sizing: border-box; }
+.dialog, .dialog *, .panel, .panel * { box-sizing: border-box; }
 .dialog { position: fixed; inset: 0 0 0 auto; width: min(420px, 100vw); height: 100%; max-height: none; max-width: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--background); color: var(--foreground); font-family: var(--font-sans); box-shadow: -20px 0 70px rgb(0 0 0 / .18); }
 .dialog::backdrop { background: rgb(0 0 0 / .25); }
 .scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
@@ -20,6 +20,37 @@
 .roundButton:focus-visible { outline: 2px solid #4c6fff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .hero, .photo, .identity { transition: none; } }
 
-.dialog[data-expanded] .toolbar { padding-top: 30px; }
-.dialog[data-expanded] .roundButton { --icon-color: white; color: white; background: rgb(0 0 0 / .28); }
-.dialog[data-expanded] .roundButton > :first-child { filter: brightness(0) invert(1); }
+.scroll[data-expanded] .toolbar { padding-top: 30px; }
+.scroll[data-expanded] .roundButton { --icon-color: white; color: white; background: rgb(0 0 0 / .28); }
+.scroll[data-expanded] .roundButton > :first-child { filter: brightness(0) invert(1); }
+
+.toolbarActions { display: flex; align-items: center; gap: 8px; }
+.editButton { min-height: 44px; padding: 0 16px; border: 1px solid var(--settings-divider); border-radius: 24px; background: color-mix(in srgb, var(--background) 70%, transparent); color: var(--foreground); font: inherit; cursor: pointer; pointer-events: auto; backdrop-filter: blur(18px); }
+.editButton:focus-visible { outline: 2px solid var(--option-label-active); outline-offset: 3px; }
+.scroll[data-expanded] .editButton { color: white; background: rgb(0 0 0 / .28); }
+.scroll:not([data-actions]) { --profile-caption-bottom: 26px; --profile-counter-bottom: 100px; }
+
+.panel { width: 100%; height: 100%; min-height: 0; overflow: hidden; border-radius: 28px; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+.toolbarTitle { display: none; flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; }
+.panel .toolbar { height: 68px; margin: 0; align-items: center; gap: 8px; padding: 12px; background: color-mix(in srgb, var(--background) 94%, transparent); backdrop-filter: blur(18px); pointer-events: auto; }
+.panel .toolbarTitle { display: -webkit-box; }
+.panel .hero { padding-top: 16px; }
+.panel .photo { width: 120px; height: 120px; }
+.panel .identity { padding: 22px 20px 26px; }
+.panel .name { font-size: 24px; }
+.panel .presence { font-size: 14px; }
+.panel .roundButton { border: 0; background: transparent; color: var(--foreground); --icon-color: var(--foreground); }
+.panel .roundButton > :first-child { filter: none; }
+.panel .hero[data-expanded] { padding-top: 0; }
+.panel .hero[data-expanded] .photo { width: 100%; height: 360px; border-radius: 0; }
+.panel .information { padding-top: 8px; }
+
+.panel .scroll[data-expanded] .toolbar { padding: 12px; }
+.panel .scroll[data-expanded] .roundButton { color: var(--foreground); --icon-color: var(--foreground); background: transparent; }
+.panel .scroll[data-expanded] .roundButton > :first-child { filter: none; }
+.panel .scroll[data-expanded] .editButton { color: var(--foreground); background: var(--button-ghost-hover); }
+.logout { padding: 8px 16px 16px; }
+.logoutButton { width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 26px; background: color-mix(in srgb, var(--foreground) 5%, var(--background)); color: #e34f45; font: inherit; font-size: 15px; cursor: pointer; }
+.logoutButton:disabled { opacity: .5; cursor: wait; }
+.logoutButton:focus-visible { outline: 2px solid var(--option-label-active); outline-offset: 3px; }
+.logoutError { margin: 12px 8px 0; color: #e34f45; font-size: 13px; line-height: 1.5; }

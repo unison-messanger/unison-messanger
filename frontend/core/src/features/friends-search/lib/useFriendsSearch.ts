@@ -14,6 +14,7 @@ import {
 
 export function useFriendsSearch(query: string, chats: Chat[]) {
     const { t } = useTranslation();
+    const [attempt, setAttempt] = useState(0);
     const [debouncedQuery, setDebouncedQuery] = useState(query);
     const [fetchedUsers, setFetchedUsers] = useState<UserProfile[]>([]);
     const [isFetching, setIsFetching] = useState(false);
@@ -70,7 +71,7 @@ export function useFriendsSearch(query: string, chats: Chat[]) {
         return () => {
             cancelled = true;
         };
-    }, [debouncedQuery, t]);
+    }, [debouncedQuery, t, attempt]);
 
     const ownUserId = useMemo(() => {
         const token = getAccessToken();
@@ -96,6 +97,7 @@ export function useFriendsSearch(query: string, chats: Chat[]) {
     }, [queryReady, debounceCaughtUp, fetchedUsers, chats, ownUserId]);
 
     return {
+        retry: () => setAttempt(value => value + 1),
         localChats,
         globalUsers,
         isSearching: queryReady && (!debounceCaughtUp || isFetching),

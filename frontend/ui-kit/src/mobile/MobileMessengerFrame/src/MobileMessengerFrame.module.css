@@ -76,7 +76,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    .wallpaper {
+    :global(html:not([data-theme="light"])) .wallpaper {
         background-image: var(--chat-wallpaper-pattern-dark);
         background-repeat: repeat;
         background-position: top left;
@@ -88,3 +88,12 @@
     position: relative;
     z-index: 1;
 }
+
+:global(html[data-theme="dark"]) .wallpaper {
+    background-image: var(--chat-wallpaper-pattern-dark);
+    background-repeat: repeat;
+    background-position: top left;
+    background-size: 480px 320px;
+}
+
+.shell:has([data-settings-detail]) > nav { display: none; }

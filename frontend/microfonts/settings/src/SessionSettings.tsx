@@ -41,8 +41,9 @@ export const SessionSettings: FC<{
     fingerprint: string;
     locale: string;
     onLogout?: () => Promise<void>;
+    showSessions?: boolean;
 }> = ({
-    actions, fingerprint, locale, onLogout,
+    actions, fingerprint, locale, onLogout, showSessions = true,
 }) => {
     const labels = locale.startsWith('ru') ? copy.ru : copy.en;
     const [sessions, setSessions] = useState<DeviceSession[]>([]);
@@ -53,12 +54,12 @@ export const SessionSettings: FC<{
 
     useEffect(() => {
         let active = true;
-        void actions.readSessions().then(value => { if (active) setSessions(value); })
+        if (showSessions) void actions.readSessions().then(value => { if (active) setSessions(value); })
             .catch(() => { if (active) setFailed(true); });
         void actions.readEncryptionDevices().then(value => { if (active) setKeys(value); })
             .catch(() => { if (active) setFailed(true); });
         return () => { active = false; };
-    }, [actions]);
+    }, [actions, showSessions]);
 
     async function logout() {
         if (!onLogout || pending !== null) return;
@@ -93,14 +94,14 @@ export const SessionSettings: FC<{
     }
 
     return <>
-        <Text as="h3">{labels.sessions}</Text>
-        {onLogout && <Button variant="secondary" disabled={pending !== null} onClick={() => { void logout(); }}>
+        {showSessions ? <Text as="h3">{labels.sessions}</Text> : null}
+        {showSessions && onLogout && <Button variant="secondary" disabled={pending !== null} onClick={() => { void logout(); }}>
             {labels.logout}
         </Button>}
         {logoutFailed && <Text as="p" role="alert">{labels.logoutFailed}</Text>}
         {failed && <Text as="p" role="alert">{labels.failed}</Text>}
         {!sessions.length && !keys.length && !failed && <Text as="p">{labels.empty}</Text>}
-        {sessions.length > 0 && <ul className={styles.sessions}>
+        {showSessions && sessions.length > 0 && <ul className={styles.sessions}>
             {sessions.map(session => <li key={session.id} className={styles.item}>
                 <Text>{session.userAgent || labels.unknown}</Text>
                 <Text as="time" dateTime={session.lastSeenAt}>{new Date(session.lastSeenAt).toLocaleString(locale)}</Text>

@@ -51,7 +51,8 @@ export const SecuritySettings: FC<{
     actions: SecuritySettingsActions;
     locale: string;
     onLogout?: () => Promise<void>;
-}> = ({ actions, locale, onLogout }) => {
+    showSessions?: boolean;
+}> = ({ actions, locale, onLogout, showSessions = true }) => {
     const labels = locale.startsWith('ru') ? text.ru : text.en;
     const titleId = useId();
     const inputId = useId();
@@ -135,7 +136,7 @@ export const SecuritySettings: FC<{
                 <Text as="code" className={styles.fingerprint}>{fingerprint}</Text>
             </>}
             {fingerprintFailed && <Text as="p" role="alert">{labels.fingerprintError}</Text>}
-            <SessionSettings actions={actions} fingerprint={fingerprint} locale={locale} onLogout={onLogout} />
+            <SessionSettings actions={actions} fingerprint={fingerprint} locale={locale} onLogout={onLogout} showSessions={showSessions} />
         </section>
     );
 };

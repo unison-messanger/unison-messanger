@@ -22,3 +22,7 @@ export * from './MobileReactionMenu/src';
 export * from './OnboardingFormView/src';
 export * from './PhoneStep/src';
 export * from './SettingsView/src';
+
+export * from './MobileDeviceSessionsView/src';
+export * from './MobileContactsView/src';
+export * from './MobileGroupCreateView/src';

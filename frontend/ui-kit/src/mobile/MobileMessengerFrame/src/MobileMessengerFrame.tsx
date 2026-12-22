@@ -11,9 +11,10 @@ export interface MobileMessengerFrameProps {
     wallpaperPane?: boolean;
     overlay?: ReactNode;
     bottomNavigation?: ReactNode;
+    showBottomNavigationWithPane?: boolean;
 }
 
-export const MobileMessengerFrame: FC<MobileMessengerFrameProps> = ({ sidebar, children, showPane, wallpaperPane, overlay, bottomNavigation }) => {
+export const MobileMessengerFrame: FC<MobileMessengerFrameProps> = ({ sidebar, children, showPane, wallpaperPane, overlay, bottomNavigation, showBottomNavigationWithPane }) => {
     const [slideReady, setSlideReady] = useState(false);
     const [keepPaneContent, setKeepPaneContent] = useState(showPane);
     const paneContentRef = useRef<ReactNode>(children);
@@ -44,7 +45,7 @@ export const MobileMessengerFrame: FC<MobileMessengerFrameProps> = ({ sidebar, c
                 </div>
             </div>
             {overlay}
-            {showPane ? null : bottomNavigation}
+            {!showPane || showBottomNavigationWithPane ? bottomNavigation : null}
         </MessengerShell>
     );
 };

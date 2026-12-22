@@ -157,6 +157,8 @@ services:
         condition: service_healthy
       auth:
         condition: service_started
+      users:
+        condition: service_started
     healthcheck:
       test:
         - CMD
@@ -177,6 +179,7 @@ services:
       ALLOWED_ORIGINS: *public
       AUTH_GRPC_URL: auth:50051
       MEDIA_SERVICE_URL: http://media:8081
+      USERS_GRPC_URL: users:50052
       PUBLIC_BASE_URL: *public
       JWT_SECRET: *jwt
 

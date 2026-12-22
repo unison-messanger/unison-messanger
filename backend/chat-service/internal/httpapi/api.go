@@ -393,6 +393,8 @@ func queryInt(r *http.Request, name string) int {
 
 func (a *API) writeServiceError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, chat.ErrGroupContacts):
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "group_members_must_be_contacts"})
 	case errors.Is(err, chat.ErrInvalidInput):
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, chat.ErrForbidden):

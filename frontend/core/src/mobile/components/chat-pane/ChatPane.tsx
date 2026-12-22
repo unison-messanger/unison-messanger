@@ -7,7 +7,8 @@ import { selectChat, selectChatError, selectChatLoading, fetchChat } from '@/ent
 import { getUserIdFromAccessToken, selectUserProfile, type UserPreview } from '@/entities/user';
 import { useTranslation } from '@/shared/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
-import { MobileChatPane, MobileChatSearchToolbar } from '@unison-messanger/ui-kit';
+import { MobileChatPane, MobileChatSearchToolbar, type ProfileOrigin } from '@unison-messanger/ui-kit';
+import { PeerProfile } from './PeerProfile';
 import { ChatHeader } from './components/ChatHeader/ChatHeader';
 import { MessageComposer } from './MessageComposer';
 import { MessageList } from './MessageList';
@@ -36,7 +37,8 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
     const loading = useAppSelector(selectChatLoading);
     const error = useAppSelector(selectChatError);
     const ownProfile = useAppSelector(selectUserProfile);
-    const [dialog, setDialog] = useState<'search' | 'details' | null>(null);
+    const [dialog, setDialog] = useState<'search' | 'details' | 'profile' | null>(null);
+    const [profileOrigin, setProfileOrigin] = useState<ProfileOrigin>();
     const [searchQuery, setSearchQuery] = useState('');
     const [editingId, setEditingId] = useState<string | null>(null);
     const [historyWindow, setHistoryWindow] = useState<Message[] | null>(null);
@@ -221,6 +223,7 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                 onSearchHistory={() => { setSearchQuery(''); setDialog('search'); }}
                 isSearching={dialog === 'search'} searchValue={searchQuery} onSearchChange={setSearchQuery}
                 onCloseSearch={closeSearch}
+                onOpenProfile={chat.type !== 'group' && chat.peerUserId ? origin => { setProfileOrigin(origin); setDialog('profile'); } : undefined}
                 onOpenDetails={() => setDialog('details')} />}
             alert={actionError || (dialog === 'search' && search.statsError ? labels('failed') : null)}
             toolbar={<MobileChatSearchToolbar searching={dialog === 'search'} counterLabel={counterLabel}
@@ -266,6 +269,9 @@ export const ChatPane: FC<ChatPaneProps> = ({ chatId }) => {
                     search.select(id);
                     void jumpToMessage(id).then(() => search.setListMode(false), () => setActionError(labels('failed')));
                 }} /> : null}
+            {dialog === 'profile' && viewerId ? <PeerProfile key={chatId} chat={chat} presence={peerPresence} viewerId={viewerId}
+                origin={profileOrigin} onClose={() => setDialog(null)} onSearch={() => { setSearchQuery(''); setDialog('search'); }}
+                onRefresh={() => dispatch(fetchChat(chatId)).unwrap()} onRefreshHistory={refreshMessages} /> : null}
             {dialog === 'details' && viewerId ? <RoomDetailsDialog key={chatId}
                 chat={chat} viewerId={viewerId} onClose={() => setDialog(null)}
                 onRefresh={() => dispatch(fetchChat(chatId)).unwrap()}

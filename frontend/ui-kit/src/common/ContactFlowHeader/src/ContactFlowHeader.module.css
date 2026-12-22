@@ -1,0 +1,9 @@
+.root { display:flex; align-items:center; gap:8px; min-height:68px; padding:8px 12px; flex-shrink:0; }
+.heading { flex:1; min-width:0; text-align:center; }
+.title { font-size:18px; font-weight:650; }
+.subtitle { display:block; font-size:12px; color:var(--field-label); margin-top:3px; }
+.back,.action { border:0; background:none; color:var(--contact-accent,#0088ef); display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; cursor:pointer; padding:8px; border-radius:50px; }
+.action { font-size:15px; font-weight:600; }
+.back:hover,.action:hover { background:var(--button-ghost-hover); }
+.back:disabled,.action:disabled { opacity:.35; cursor:default; }
+.spacer { width:44px; }

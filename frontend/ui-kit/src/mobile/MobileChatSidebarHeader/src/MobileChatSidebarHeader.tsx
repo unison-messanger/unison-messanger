@@ -1,3 +1,4 @@
+import { ContactActionIcon } from '../../../common/ContactActionIcon/src';
 import { type FC } from 'react';
 import { Avatar } from '../../../common/Avatar/src';
 import { Button } from '../../../common/Button/src';
@@ -7,6 +8,8 @@ import { Search } from '../../../common/Search/src';
 import styles from './MobileChatSidebarHeader.module.css';
 
 export interface MobileChatSidebarHeaderProps {
+    composeLabel?: string;
+    onCompose?: () => void;
     profile?: { name: string; avatarSrc?: string; label: string; onOpen: () => void };
     createGroupLabel?: string;
     onCreateGroup?: () => void;
@@ -16,6 +19,8 @@ export interface MobileChatSidebarHeaderProps {
 }
 
 export const MobileChatSidebarHeader: FC<MobileChatSidebarHeaderProps> = ({
+    composeLabel,
+    onCompose,
     profile,
     createGroupLabel,
     onCreateGroup,
@@ -42,6 +47,7 @@ export const MobileChatSidebarHeader: FC<MobileChatSidebarHeaderProps> = ({
                     aria-label={searchPlaceholder}
                 />
             </div>
+            {composeLabel && onCompose ? <Button variant="icon" aria-label={composeLabel} onClick={onCompose}><ContactActionIcon kind="compose" /></Button> : null}
             {createGroupLabel && onCreateGroup ? (
                 <Button variant="secondary" onClick={onCreateGroup}><Text>{createGroupLabel}</Text></Button>
             ) : null}

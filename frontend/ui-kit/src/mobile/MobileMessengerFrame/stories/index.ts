@@ -29,3 +29,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const SlidingPane: Story = { render: () => createElement(SlidingExample) };
 export const OpenPane: Story = { args: { showPane: true, wallpaperPane: true } };
+export const SettingsNavigation: Story = { args: { showPane: true, showBottomNavigationWithPane: true,
+    bottomNavigation: createElement(Text, { style: { position: 'absolute', bottom: 20, left: 20 } }, 'Settings navigation'),
+} };

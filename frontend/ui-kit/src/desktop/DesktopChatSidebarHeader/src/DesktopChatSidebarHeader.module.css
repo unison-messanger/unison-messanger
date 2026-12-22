@@ -13,7 +13,7 @@
     align-items: center;
     gap: 12px;
     flex-shrink: 0;
-    padding: 16px 16px 16px 8px;
+    padding: 12px;
 }
 
 .searchInput {
@@ -41,6 +41,10 @@
 
 .searchInput input {
     padding-left: 40px;
+    min-height: 44px;
+    border-color: transparent;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--foreground) 5%, var(--background));
 }
 
 .menuButton {
@@ -81,3 +85,5 @@
     background: color-mix(in srgb, var(--border) 55%, transparent);
 }
 
+
+.searchInput input:focus { border-color: var(--field-border-focus); }
